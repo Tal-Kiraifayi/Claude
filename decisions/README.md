@@ -9,4 +9,5 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0003](0003-tdd-scope.md) | Test-first scope by kind of work | Accepted |
 | [0004](0004-no-automatic-rule-promotion.md) | Rule promotion is never fully automatic | Accepted |
 | [0005](0005-tiered-decision-model.md) | Tiered decision model adapts ITIL tiered support | Accepted |
-| [0006](0006-repository-is-source-of-truth.md) | This repository is the source of truth for the standards | Accepted |
+| [0006](0006-repository-is-source-of-truth.md) | This repository is the source of truth for the standards | Accepted (visibility superseded by 0007) |
+| [0007](0007-public-by-default.md) | Repositories are public by default | Accepted |

@@ -1,6 +1,6 @@
 # 0006. This repository is the source of truth for the standards
 
-- Status: Accepted
+- Status: Accepted; the visibility consequence is superseded by [0007](0007-public-by-default.md)
 - Date: 2026-12-04
 - Decider: owner
 

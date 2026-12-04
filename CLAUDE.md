@@ -6,5 +6,5 @@ This repository holds the standards themselves. Changing it changes how every se
 - Keep each file single-purpose. The SOP is loaded into every session, so keep it lean; depth goes in the on-demand files it points to.
 - Keep the owner's words in `insights/owner-commentary.md` exactly as given.
 - Paraphrase books and paid standards. Do not reproduce their text.
-- No personal data, private paths, client names or employer details in any file, even while the repository is private: it may become public.
+- This repository is public. No personal data, private paths, client names or employer details in any file, commit, issue or pull request.
 - When a cited source changes, update `education/reading-index.html` in the same change.

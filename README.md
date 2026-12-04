@@ -26,4 +26,4 @@ The premise: agent work deserves the same standardization that design patterns a
 
 ## Status
 
-Proposed standards under review by the owner, principle by principle. Private repository.
+Proposed standards under review by the owner, principle by principle. Public repository.
