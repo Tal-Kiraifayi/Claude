@@ -58,3 +58,11 @@ Led to: the clean code foundation (31 principles) and the 23 patterns. Decisions
 **9.** "We need to go ahead and let's create a new project for this. And we will call this Agentic Best Practice and Standards. We can call the first repository Claude, and these SOPs and heuristics will be specific to what we develop and use with you. Make sure to include the insights and heuristic best practices for ai use and governance from my msft resources and my own commentary"
 
 Led to: this repository, `insights/microsoft-guidance.md`, and this file.
+
+**10.** "Make repos public until I say private This is going to be shared anyway"
+
+Led to: this repository going public, and ADR 0007.
+
+**11.** "use CC BY 4.0 for the license"
+
+Led to: `LICENSE` and ADR 0008.

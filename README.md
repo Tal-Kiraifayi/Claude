@@ -27,3 +27,7 @@ The premise: agent work deserves the same standardization that design patterns a
 ## Status
 
 Proposed standards under review by the owner, principle by principle. Public repository.
+
+## License
+
+[CC BY 4.0](LICENSE): copy, adapt and share it, including commercially, with attribution to this repository and a note of what you changed. The license covers this repository's own writing; the standards and books it cites keep their own terms. See [ADR 0008](decisions/0008-license-cc-by-4.md).

@@ -17,5 +17,5 @@ This repository is public, and new repositories in this project are created publ
 
 - No personal data, private paths, client names or employer details in any file, commit, issue or pull request (repository instructions, `CLAUDE.md`).
 - A privacy scan runs before each push.
-- No license file yet, so default copyright applies: others can read but not reuse. Choosing a license is a separate decision.
+- No license file yet, so default copyright applies: others can read but not reuse. Choosing a license is a separate decision (taken in [0008](0008-license-cc-by-4.md)).
 - The reading index artifact is private until the owner shares it from its Share menu; its source in `education/` is readable here.
