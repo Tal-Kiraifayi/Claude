@@ -1,0 +1,526 @@
+<title>Standards Reading Index</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a reference shelf. Header with search and area filters, then one section per area of entries, then the term map. */
+:root {
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --fg: #1b2228;
+  --muted: #5b6670;
+  --line: #dde2e6;
+  --accent: #0f6b66;
+  --accent-soft: #e2f1ef;
+  --free: #1f7a3d;
+  --free-bg: #e5f4e9;
+  --reg: #8a5a00;
+  --reg-bg: #fbf0d9;
+  --paid: #4a5560;
+  --paid-bg: #e8ebee;
+  --font-head: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171b; --surface: #1a2126; --fg: #e4e9ec; --muted: #9aa6ae; --line: #2c353c;
+    --accent: #5cc8c0; --accent-soft: #173431;
+    --free: #7fd69a; --free-bg: #18301f; --reg: #f0c36a; --reg-bg: #33280f; --paid: #b5c0c8; --paid-bg: #262e34;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #1a2126; --fg: #e4e9ec; --muted: #9aa6ae; --line: #2c353c;
+  --accent: #5cc8c0; --accent-soft: #173431;
+  --free: #7fd69a; --free-bg: #18301f; --reg: #f0c36a; --reg-bg: #33280f; --paid: #b5c0c8; --paid-bg: #262e34;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+header.top { padding-block: 40px 20px; display: grid; gap: 12px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-head); font-size: clamp(30px, 5vw, 44px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-size: 24px; margin: 0; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0; font-weight: 600; }
+p { margin: 0; }
+.lede { max-width: 68ch; color: var(--muted); font-size: 16px; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+.how div { border-top: 2px solid var(--accent); padding-top: 8px; }
+.how b { display: block; font-size: 14px; }
+.how span { color: var(--muted); font-size: 14px; }
+
+.controls {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 12px; border-bottom: 1px solid var(--line); display: grid; gap: 10px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.search { display: flex; gap: 8px; align-items: center; }
+.search input {
+  flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg);
+}
+.search input:focus-visible, .chip:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.count { font-family: var(--font-mono); font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+section.area { padding-block: 28px 4px; display: grid; gap: 12px; }
+.area-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.area-head .n { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.area-note { color: var(--muted); font-size: 14px; max-width: 72ch; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.entry {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
+  display: grid; gap: 8px; align-content: start; min-width: 0;
+}
+.entry-head { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.badge { font-family: var(--font-mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+.badge.free { color: var(--free); background: var(--free-bg); }
+.badge.reg { color: var(--reg); background: var(--reg-bg); }
+.badge.paid, .badge.unk { color: var(--paid); background: var(--paid-bg); }
+.badge.unk { border: 1px dashed var(--paid); }
+.checknote { font-size: 12px; color: var(--muted); font-style: italic; }
+.meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.what { font-size: 14px; }
+.use { font-size: 13px; color: var(--muted); border-left: 2px solid var(--accent-soft); padding-left: 8px; }
+.use b { color: var(--fg); font-weight: 500; }
+.links { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+.links a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.empty { color: var(--muted); padding-block: 24px; }
+
+.terms { padding-block: 36px 0; display: grid; gap: 12px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.disp { font-family: var(--font-mono); font-size: 12px; }
+footer { padding-top: 32px; color: var(--muted); font-size: 13px; display: grid; gap: 6px; max-width: 72ch; }
+@media (prefers-reduced-motion: no-preference) { .chip { transition: background .15s, color .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Comply or explain · primary sources</div>
+    <h1>Standards Reading Index</h1>
+    <p class="lede">Every standard, framework and pattern our engineering standards rely on, linked to the body that publishes it. Use it to check any claim we make against the source, or to learn the subject yourself.</p>
+    <div class="how">
+      <div><b>Free</b><span>Read the full text online at no cost.</span></div>
+      <div><b>Free with sign-up</b><span>Free, but you must create an account.</span></div>
+      <div><b>Paid</b><span>The full text costs money. A free starting point is linked where one exists.</span></div>
+      <div><b>Check terms</b><span>The publisher's page doesn't say whether the full text is free.</span></div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search">
+      <label for="q" class="eyebrow" style="white-space:nowrap">Find</label>
+      <input id="q" type="search" placeholder="Name, term or publisher, for example change enablement" autocomplete="off">
+      <span class="count" id="count"></span>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by area"></div>
+  </div>
+
+  <main id="areas"></main>
+
+  <section class="terms" id="terms">
+    <div class="area-head"><h2>Term map</h2><span class="n">our words → the standard's words</span></div>
+    <p class="area-note">Where our standards once used a home-made name, this is the established term that replaced it, and whether we use the standard as written (Adopt), tailor it (Adapt) or replace it with a recorded reason (Deviate).</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Concept</th><th>Established term</th><th>Source</th><th>Disposition</th></tr></thead>
+        <tbody id="term-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const AREAS = [
+  { id: "craft", name: "Clean code foundation", note: "The base layer under every other standard: the Gang of Four's design principles and Robert C. Martin's Clean series, with one named counterpoint." },
+  { id: "service", name: "Service management", note: "How work is run, improved and changed once it is live. Our standards use these practice names for escalation, problem analysis and change." },
+  { id: "governance", name: "Governance and architecture", note: "How decisions are made, recorded and held to account, including the comply-or-explain rule itself." },
+  { id: "ai", name: "AI governance and security", note: "Risk, management systems and threat lists written for AI systems." },
+  { id: "agents", name: "Agent design and operations", note: "Choosing whether to build an agent, how to orchestrate it, and how mature its operations are." },
+  { id: "delivery", name: "Delivery and cost", note: "How work flows to production, how delivery is measured, and how cloud and AI spend is managed." },
+  { id: "design", name: "Code and decision design", note: "Patterns for structuring code, decisions and tests." },
+  { id: "protocols", name: "Protocols", note: "Internet standards that name mechanisms we would otherwise describe in our own words." },
+  { id: "foundations", name: "Foundational reading", note: "The books behind constraints-first thinking and DevOps." }
+];
+
+const ENTRIES = [
+  // Service management
+  { area: "service", name: "ITIL", publisher: "PeopleCert (formerly AXELOS)", version: "Version 5 is current (released February 2026); ITIL 4 is the previous version",
+    access: "paid", what: "The most widely used framework for IT service management: guiding principles, the service value system and 34 management practices.",
+    use: "Our practice names (incident, problem, change enablement, knowledge, service configuration management) come from ITIL 4. Training providers report that Version 5 keeps all 34 practices; check names against Version 5 before relying on them.",
+    url: "https://www.peoplecert.org/Frameworks-Professionals/ITIL-framework",
+    more: [{ label: "ITIL Version 5 explained", url: "https://www.peoplecert.org/itil-version-5-explained" }],
+    terms: ["change enablement", "incident", "problem", "known error", "standard change", "normal change", "tiered support", "functional escalation", "start where you are", "configuration item"] },
+  { area: "service", name: "ITIL Maturity Model", publisher: "PeopleCert", version: "Built on ITIL 4; a Version 5 update was not confirmed",
+    access: "paid", what: "A capability and maturity assessment for service management practices, delivered through accredited consulting partners.",
+    use: "Reference for rating practice capability alongside the MLOps maturity levels.",
+    url: "https://www.peoplecert.org/Organizations/Services/Drive-Organisational-Growth-ITIL-Maturity", terms: ["maturity", "capability"] },
+  { area: "service", name: "ISO/IEC 20000-1", publisher: "ISO and IEC", version: "Third edition, 2018; amendment 1, 2024",
+    access: "paid", check: "search", what: "The international requirements standard for a service management system, used for certification and audit.",
+    use: "Applies when service management has to be auditable, not just good practice.",
+    url: "https://www.iso.org/standard/70636.html", terms: ["service management system", "audit"] },
+  { area: "service", name: "KCS v6 Practices Guide", publisher: "Consortium for Service Innovation", version: "v6, 2016",
+    access: "free", what: "Knowledge-Centered Service: capture knowledge while solving problems (Solve Loop) and improve it over time (Evolve Loop). Licensed CC BY-NC 4.0.",
+    use: "Our curation loop is the KCS Evolve Loop: recurring answers become reviewed, reusable knowledge.",
+    url: "https://library.serviceinnovation.org/KCS/KCS_v6/KCS_v6_Practices_Guide", terms: ["evolve loop", "solve loop", "knowledge", "shift-left", "curation"] },
+  { area: "service", name: "Intelligent Swarming", publisher: "Consortium for Service Innovation", version: "",
+    access: "free", what: "An alternative to tiered support that routes each issue to the people best placed to solve it. The practices guide is free; courses are paid.",
+    use: "Considered and not used for decision tiers: it routes by expertise, while our tiers route by cost.",
+    url: "https://library.serviceinnovation.org/Intelligent_Swarming", terms: ["swarming", "tiered support"] },
+
+  // Governance and architecture
+  { area: "governance", name: "COBIT", publisher: "ISACA", version: "COBIT 7, released November 2026",
+    access: "reg", what: "A framework for governing and managing enterprise information and technology. Basic access to the core guides is free on ISACA's platform; assessment tools are paid.",
+    use: "Governance objectives above the ITIL practice level.",
+    url: "https://www.isaca.org/resources/cobit", terms: ["governance", "management objectives"] },
+  { area: "governance", name: "TOGAF Standard", publisher: "The Open Group", version: "10th Edition",
+    access: "unk", what: "An enterprise architecture standard, including architecture governance and compliance reviews.",
+    use: "Source of the term dispensation: a recorded, approved exception to an architecture standard.",
+    url: "https://www.opengroup.org/togaf", terms: ["dispensation", "architecture compliance", "governance"] },
+  { area: "governance", name: "Architecture decision records", publisher: "adr.github.io community", version: "",
+    access: "free", what: "Short records of one architecture decision each: context, decision, consequences. Includes templates such as MADR.",
+    use: "Every Deviate under comply or explain is written as an ADR.",
+    url: "https://adr.github.io/",
+    more: [{ label: "Nygard's original post (2011)", url: "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions" }],
+    terms: ["ADR", "MADR", "decision record", "deviate"] },
+  { area: "governance", name: "UK Corporate Governance Code", publisher: "Financial Reporting Council", version: "2024 edition",
+    access: "free", what: "The governance code for UK listed companies, built on the comply-or-explain principle.",
+    use: "Origin of comply or explain, which we borrow for engineering standards: follow the standard, or explain the departure.",
+    url: "https://www.frc.org.uk/library/standards-codes-policy/corporate-governance/uk-corporate-governance-code", terms: ["comply or explain"] },
+  { area: "governance", name: "Azure Well-Architected Framework", publisher: "Microsoft", version: "",
+    access: "free", what: "Five pillars (reliability, security, cost optimization, operational excellence, performance efficiency) with design guidance and review tools.",
+    use: "Quality bar for Azure workload design.", url: "https://learn.microsoft.com/azure/well-architected/", terms: ["pillars", "WAF"] },
+  { area: "governance", name: "Cloud Adoption Framework", publisher: "Microsoft", version: "",
+    access: "free", what: "Guidance for cloud strategy, planning, landing zones, governance and operations.",
+    use: "Landing zones and the AI agent adoption guidance below sit inside it.",
+    url: "https://learn.microsoft.com/azure/cloud-adoption-framework/", terms: ["landing zone", "CAF"] },
+
+  // AI governance and security
+  { area: "ai", name: "NIST AI Risk Management Framework", publisher: "NIST", version: "AI RMF 1.0 (NIST AI 100-1), January 2023; a revision is in progress",
+    access: "free", what: "A voluntary framework for managing AI risk through four functions: Govern, Map, Measure, Manage.",
+    use: "Risk vocabulary for AI work.", url: "https://www.nist.gov/itl/ai-risk-management-framework",
+    more: [{ label: "Framework PDF", url: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf" }, { label: "Playbook", url: "https://airc.nist.gov/airmf-resources/playbook/" }],
+    terms: ["govern", "map", "measure", "manage", "AI risk"] },
+  { area: "ai", name: "ISO/IEC 42001", publisher: "ISO and IEC", version: "First edition, 2023",
+    access: "paid", check: "search", what: "Requirements for an AI management system, certifiable like ISO 27001.",
+    use: "Applies when AI governance has to be certifiable.", url: "https://www.iso.org/standard/81230.html", terms: ["AI management system"] },
+  { area: "ai", name: "OWASP Top 10 for LLM Applications", publisher: "OWASP GenAI Security Project", version: "2025 list; the site also links a 2026 list and an agentic top 10",
+    access: "free", what: "The ten most serious security risks for applications built on language models, starting with LLM01 prompt injection. Licensed CC BY-SA 4.0.",
+    use: "Threat model for agent safeguards; prompt injection is named by its OWASP ID.",
+    url: "https://genai.owasp.org/llm-top-10/", terms: ["prompt injection", "LLM01", "security"] },
+  { area: "ai", name: "CAF: AI agent adoption strategy", publisher: "Microsoft", version: "",
+    access: "free", what: "When to use code, a model call, retrieval or an agent, with a decision tree from use case to solution type.",
+    use: "Our solution-type steps come from this decision tree.",
+    url: "https://learn.microsoft.com/azure/cloud-adoption-framework/ai-agents/executive-strategy", terms: ["decision tree", "single agent", "multi-agent"] },
+  { area: "ai", name: "CAF: Organizational readiness for AI agents", publisher: "Microsoft", version: "",
+    access: "free", what: "Ownership, prioritization (impact, desirability, feasibility), return on investment with a baseline, FinOps and skills.",
+    use: "Our worth-it check and ROI rules.",
+    url: "https://learn.microsoft.com/azure/cloud-adoption-framework/ai-agents/organizational-readiness", terms: ["ROI", "baseline", "prioritization", "ownership"] },
+  { area: "ai", name: "CAF: Architecture and governance for AI agents", publisher: "Microsoft", version: "",
+    access: "free", what: "Agents in landing zones, responsible AI, sovereignty, agent inventory, data and security governance.",
+    use: "Agent inventory, owner and risk classification.",
+    url: "https://learn.microsoft.com/azure/cloud-adoption-framework/ai-agents/architecture-governance", terms: ["inventory", "least privilege", "agent identity"] },
+  { area: "ai", name: "CAF: Operational standards for AI agents", publisher: "Microsoft", version: "",
+    access: "free", what: "Development, testing and evaluation, release and change, monitoring, incident response and cost standards for agents.",
+    use: "The basis of our agent lifecycle standard.",
+    url: "https://learn.microsoft.com/azure/cloud-adoption-framework/ai-agents/operational-standards", terms: ["suspension", "evaluation", "acceptance threshold", "cost per successful task", "retirement"] },
+
+  // Agent design and operations
+  { area: "agents", name: "AI agent orchestration patterns", publisher: "Microsoft, Azure Architecture Center", version: "",
+    access: "free", what: "The complexity ladder (direct model call, single agent, multi-agent) and five orchestration patterns: Sequential, Concurrent, Group chat, Handoff, Magentic.",
+    use: "Names for every orchestration choice, plus reliability, security and cost rules.",
+    url: "https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns", terms: ["sequential", "concurrent", "group chat", "maker-checker", "handoff", "magentic", "complexity ladder"] },
+  { area: "agents", name: "Building effective agents", publisher: "Anthropic", version: "December 2024",
+    access: "free", what: "Workflows versus agents, and five workflow patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer.",
+    use: "Source of orchestrator-workers, our model for a capable model directing cheaper workers.",
+    url: "https://www.anthropic.com/engineering/building-effective-agents", terms: ["orchestrator-workers", "evaluator-optimizer", "routing", "prompt chaining"] },
+  { area: "agents", name: "MLOps maturity model", publisher: "Microsoft, Azure Architecture Center", version: "",
+    access: "free", what: "Five levels from no MLOps to fully automated operations, assessed across people, model creation, release and integration.",
+    use: "Backbone of our maturity levels.",
+    url: "https://learn.microsoft.com/azure/architecture/ai-ml/guide/mlops-maturity-model", terms: ["maturity", "MLOps"] },
+  { area: "agents", name: "GenAIOps for organizations with MLOps investments", publisher: "Microsoft, Azure Architecture Center", version: "",
+    access: "free", what: "What carries over from MLOps to generative AI and what is new: prompts, retrieval, evaluation, gateways, token management.",
+    use: "Tells us to define workload-specific maturity levels with measurable exit criteria, which we did.",
+    url: "https://learn.microsoft.com/azure/architecture/ai-ml/guide/genaiops-for-mlops", terms: ["GenAIOps", "LLMOps", "evaluation"] },
+  { area: "agents", name: "GenAIOps maturity levels", publisher: "Microsoft, Azure Machine Learning", version: "",
+    access: "free", check: "search", what: "Four levels (initial, defined, managed, optimized) with a self-assessment.",
+    use: "Reference only: its guidance is built on Prompt flow, which Microsoft retires on 2027-04-20.",
+    url: "https://learn.microsoft.com/azure/machine-learning/prompt-flow/concept-llmops-maturity", terms: ["maturity", "assessment"] },
+  { area: "agents", name: "Model Context Protocol", publisher: "modelcontextprotocol.io", version: "",
+    access: "free", what: "An open standard for connecting AI applications to tools and data.",
+    use: "How agents reach tools.", url: "https://modelcontextprotocol.io/", terms: ["MCP", "tools"] },
+  { area: "agents", name: "Agent Skills specification", publisher: "agentskills.io (first developed by Anthropic)", version: "",
+    access: "free", what: "The SKILL.md folder format for reusable agent instructions, loaded on demand.",
+    use: "How instructions are packaged; skills are configuration items with tests.",
+    url: "https://agentskills.io/specification", terms: ["skills", "SKILL.md"] },
+  { area: "agents", name: "Claude Code subagents", publisher: "Anthropic", version: "",
+    access: "free", what: "How to define subagents in Claude Code, including the model each one runs on.",
+    use: "How cheaper worker models are assigned in practice.", url: "https://code.claude.com/docs/en/sub-agents", terms: ["subagent", "model"] },
+
+  // Delivery and cost
+  { area: "delivery", name: "The Scrum Guide", publisher: "Ken Schwaber and Jeff Sutherland", version: "2020",
+    access: "free", what: "The official definition of Scrum.", use: "Source of definition of done.",
+    url: "https://scrumguides.org/", terms: ["definition of done", "sprint"] },
+  { area: "delivery", name: "The Kanban Guide", publisher: "John Coleman and Daniel Vacanti", version: "May 2025",
+    access: "free", what: "The official guide to Kanban: visualize work, limit work in progress, manage flow.",
+    use: "Flow-based delivery.", url: "https://kanbanguides.org/", terms: ["WIP", "flow"] },
+  { area: "delivery", name: "DORA", publisher: "Google Cloud DORA program", version: "",
+    access: "free", what: "Research and four key delivery metrics: deployment frequency, lead time for changes, change failure rate, time to restore. Licensed CC BY 4.0.",
+    use: "Delivery health, and the change failure rate we apply to decision rules.",
+    url: "https://dora.dev/", terms: ["change failure rate", "lead time", "deployment frequency"] },
+  { area: "delivery", name: "FinOps Framework", publisher: "FinOps Foundation (Linux Foundation)", version: "",
+    access: "free", what: "Cloud financial management: principles, phases and capabilities. Licensed CC BY 4.0; training is paid.",
+    use: "Cost thresholds and showback for agent spend.", url: "https://www.finops.org/framework/", terms: ["cost", "showback", "chargeback"] },
+
+  // Code and decision design
+  { area: "craft", name: "Design Patterns (Gang of Four)", publisher: "Gamma, Helm, Johnson, Vlissides; Addison-Wesley", version: "1994",
+    access: "paid", check: "search", what: "Chapter 1 sets out the design principles (program to an interface, favor composition over inheritance, encapsulate what varies, the eight causes of redesign); the rest catalogues 23 patterns.",
+    use: "Principles G1 to G5 of our foundation, and the patterns we name instead of inventing our own.",
+    url: "https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-software-9780201633610", terms: ["strategy", "command", "patterns", "composition over inheritance", "program to an interface", "causes of redesign"] },
+  { area: "craft", name: "Clean Code", publisher: "Robert C. Martin; Addison-Wesley", version: "Second edition, October 2025; first edition 2008",
+    access: "paid", what: "Names, functions, comments, error handling, boundaries, tests, classes, simple design, and a catalogue of code smells. Free sample chapter from the publisher.",
+    use: "Principles C1 to C15 of our foundation, based on the first edition. The second edition's changes are still to be reviewed.",
+    url: "https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780135398579",
+    more: [{ label: "Free chapter: First Principles", url: "https://www.informit.com/articles/article.aspx?p=3222335" }, { label: "First edition", url: "https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780132350884" }],
+    terms: ["clean code", "boy scout rule", "meaningful names", "small functions", "smells", "TDD", "FIRST"] },
+  { area: "craft", name: "Clean Architecture", publisher: "Robert C. Martin; Pearson", version: "2017",
+    access: "paid", what: "SOLID at the module level, component cohesion and coupling principles, the dependency rule and the Humble Object pattern.",
+    use: "Principles S1 to S5 and A1 to A4. The model call is treated as a humble object at the edge.",
+    url: "https://www.informit.com/store/clean-architecture-a-craftsmans-guide-to-software-structure-9780134494166",
+    more: [{ label: "Free chapter: The Dependency Rule", url: "https://www.informit.com/articles/article.aspx?p=2832399" }],
+    terms: ["SOLID", "dependency rule", "humble object", "SRP", "dependency inversion", "components"] },
+  { area: "craft", name: "Agile Software Development: Principles, Patterns, and Practices", publisher: "Robert C. Martin; Pearson", version: "2002",
+    access: "paid", what: "Where Martin first set out the SOLID principles together, with worked examples.",
+    use: "The original statement of S1 to S5.",
+    url: "https://www.informit.com/store/agile-software-development-principles-patterns-and-9780135974445", terms: ["SOLID", "open-closed", "liskov", "interface segregation"] },
+  { area: "craft", name: "The Clean Coder", publisher: "Robert C. Martin; Prentice Hall", version: "2011",
+    access: "paid", what: "Professional conduct: saying no, committing precisely, estimating with ranges, testing, practice.",
+    use: "Principle P1, applied to agents as well as people: say no or escalate rather than fake done.",
+    url: "https://www.informit.com/store/clean-coder-a-code-of-conduct-for-professional-programmers-9780137081073",
+    more: [{ label: "Free sample chapter", url: "https://www.informit.com/articles/article.aspx?p=1715058" }],
+    terms: ["professionalism", "saying no", "estimation"] },
+  { area: "craft", name: "Clean Agile", publisher: "Robert C. Martin; Pearson", version: "2019",
+    access: "paid", what: "The original agile and XP practices: small releases, acceptance tests, test-driven development, refactoring, pairing.",
+    use: "Principle P2: small releases and acceptance tests.",
+    url: "https://www.informit.com/store/clean-agile-back-to-basics-9780135781869",
+    more: [{ label: "Free sample chapter", url: "https://www.informit.com/articles/article.aspx?p=2990402" }],
+    terms: ["XP", "acceptance tests", "small releases"] },
+  { area: "craft", name: "Clean Craftsmanship", publisher: "Robert C. Martin; Addison-Wesley", version: "2021",
+    access: "paid", what: "The five disciplines (TDD, refactoring, simple design, collaborative programming, acceptance tests), professional standards and ethics.",
+    use: "Principle P2: the disciplines every feature follows.",
+    url: "https://www.informit.com/store/clean-craftsmanship-disciplines-standards-and-ethics-9780136915713",
+    more: [{ label: "Free sample chapter", url: "https://www.informit.com/articles/article.aspx?p=3129448" }],
+    terms: ["disciplines", "TDD", "refactoring", "ethics"] },
+  { area: "craft", name: "A Philosophy of Software Design", publisher: "John Ousterhout", version: "Second edition, 2021",
+    access: "paid", what: "Complexity as the core problem; deep modules with simple interfaces; comments that capture design intent. The second edition adds a direct comparison with Clean Code.",
+    use: "The named counterpoint: deep modules and design-intent comments are accepted exceptions to Clean Code's size and comment rules (C3, C4).",
+    url: "https://web.stanford.edu/~ouster/cgi-bin/book.php", terms: ["deep modules", "complexity", "Ousterhout"] },
+  { area: "design", name: "The Clean Architecture", publisher: "Robert C. Martin", version: "August 2012 article",
+    access: "free", what: "The dependency rule: inner layers know nothing of outer ones.",
+    use: "Why the core stays free of platform and provider details.",
+    url: "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html", terms: ["dependency rule", "clean architecture"] },
+  { area: "design", name: "Hexagonal Architecture (Ports and Adapters)", publisher: "Alistair Cockburn", version: "2005",
+    access: "free", what: "The original article: the application talks to the world through ports, and adapters plug in behind them.",
+    use: "How one core supports several platforms and test stand-ins.",
+    url: "https://alistair.cockburn.us/hexagonal-architecture/", terms: ["ports", "adapters", "hexagonal"] },
+  { area: "design", name: "Cloud design patterns", publisher: "Microsoft, Azure Architecture Center", version: "",
+    access: "free", check: "search", what: "A catalogue of patterns for distributed systems, such as Ambassador, Circuit Breaker, Retry and Throttling.",
+    use: "Names for resilience and integration choices.",
+    url: "https://learn.microsoft.com/azure/architecture/patterns/", terms: ["ambassador", "circuit breaker", "throttling", "retry"] },
+  { area: "design", name: "DMN (Decision Model and Notation)", publisher: "Object Management Group", version: "1.6",
+    access: "unk", what: "The standard for modelling business decisions, including decision tables.",
+    use: "Tier 1 decision rules are written as DMN-style decision tables.",
+    url: "https://www.omg.org/dmn/", more: [{ label: "Specification page", url: "https://www.omg.org/spec/DMN" }],
+    terms: ["decision table", "rules"] },
+  { area: "design", name: "BPMN (Business Process Model and Notation)", publisher: "Object Management Group", version: "2.0.2",
+    access: "unk", what: "The standard notation for drawing business processes.",
+    use: "Process flows, where a diagram is needed.", url: "https://www.omg.org/spec/BPMN/", terms: ["process", "workflow"] },
+  { area: "design", name: "Behavior Trees in Robotics and AI", publisher: "Colledanchise and Ögren, arXiv", version: "2022 revision",
+    access: "free", what: "A book-length introduction to behaviour trees for controlling agents in games and robots.",
+    use: "Stock vocabulary for in-game agent behaviour.", url: "https://arxiv.org/abs/1709.00084", terms: ["behaviour tree", "selector"] },
+  { area: "design", name: "xUnit Test Patterns", publisher: "Gerard Meszaros; Addison-Wesley", version: "2007",
+    access: "paid", check: "search", what: "The catalogue of test patterns, including the test doubles: stub, fake, mock and spy.",
+    use: "Names for test stand-ins.",
+    url: "https://www.informit.com/store/xunit-test-patterns-refactoring-test-code-9780132800051",
+    more: [{ label: "Book page on martinfowler.com", url: "https://www.martinfowler.com/books/meszaros.html" }],
+    terms: ["test double", "fake", "stub", "mock"] },
+  { area: "design", name: "ISTQB Glossary", publisher: "ISTQB", version: "",
+    access: "free", check: "search", what: "The standard glossary of software testing terms.",
+    use: "Testing vocabulary.", url: "https://glossary.istqb.org/en_US/search", terms: ["testing", "glossary"] },
+
+  // Protocols
+  { area: "protocols", name: "RFC 6202: Long polling and streaming", publisher: "IETF", version: "April 2011, Informational",
+    access: "free", what: "Known issues and best practices for long polling and streaming over HTTP.",
+    use: "The established name for a wait-for-the-next-event call.", url: "https://www.rfc-editor.org/rfc/rfc6202", terms: ["long polling"] },
+  { area: "protocols", name: "RFC 8628: OAuth 2.0 Device Authorization Grant", publisher: "IETF", version: "August 2019, Proposed Standard",
+    access: "free", what: "How a device without a browser gets authorized by having the user enter a short code elsewhere.",
+    use: "Candidate standard to check before designing any custom pairing or link-code flow.",
+    url: "https://www.rfc-editor.org/rfc/rfc8628", terms: ["device code", "pairing", "link code", "OAuth"] },
+
+  // Foundations
+  { area: "foundations", name: "The Goal", publisher: "Eliyahu M. Goldratt and Jeff Cox; North River Press", version: "",
+    access: "paid", check: "search", what: "The novel that introduced the Theory of Constraints: find the bottleneck before optimizing anything else.",
+    use: "Why the model is treated as the constraint and spent only where judgement is needed. No official publisher page was found; the link is a library catalogue.",
+    url: "https://openlibrary.org/books/OL14869124M/The_goal", terms: ["theory of constraints", "bottleneck"] },
+  { area: "foundations", name: "The Phoenix Project", publisher: "Gene Kim, Kevin Behr, George Spafford; IT Revolution", version: "",
+    access: "paid", check: "search", what: "A novel about IT operations that introduced the Three Ways and the four types of work.",
+    use: "Flow, feedback and continual learning in our standards.",
+    url: "https://reader.itrevolution.com/library/phoenix-project",
+    more: [{ label: "Free excerpt (PDF)", url: "https://itrevolution.com/wp-content/uploads/2022/06/TPP5_excerpt.pdf" }],
+    terms: ["three ways", "four types of work", "DevOps"] }
+];
+
+const TERMS = [
+  { ours: "Decision tiers", term: "Tiered support with functional escalation", source: "ITIL", disp: "Adapt" },
+  { ours: "Escalate when no rule matches", term: "Functional escalation", source: "ITIL", disp: "Adopt" },
+  { ours: "Promotion loop", term: "Problem management; Evolve Loop; shift-left", source: "ITIL; KCS v6", disp: "Adopt" },
+  { ours: "Human approval gate", term: "Change authority; standard and normal changes", source: "ITIL change enablement", disp: "Adopt" },
+  { ours: "Logic as an asset", term: "Configuration item", source: "ITIL service configuration management", disp: "Adopt" },
+  { ours: "Smart brain, cheap hands", term: "Orchestrator-workers", source: "Anthropic; Azure orchestration guide", disp: "Adopt" },
+  { ours: "Generator with a reviewer", term: "Maker-checker (evaluator-optimizer)", source: "Azure orchestration guide; Anthropic", disp: "Adopt" },
+  { ours: "Rule override rate", term: "Change failure rate, applied to rules", source: "DORA", disp: "Adapt" },
+  { ours: "Kill switch", term: "Agent suspension", source: "CAF operational standards", disp: "Adopt" },
+  { ours: "Cost per decision", term: "Cost per successful task", source: "CAF operational standards", disp: "Adopt" },
+  { ours: "Maturity levels", term: "MLOps maturity model, extended per GenAIOps guidance", source: "Azure Architecture Center", disp: "Adapt" },
+  { ours: "Fully automatic rule promotion", term: "MLOps level 4 automated promotion", source: "Azure Architecture Center", disp: "Deviate: policy changes stay normal changes" },
+  { ours: "Recorded exception", term: "Architecture decision record; dispensation", source: "ADR; TOGAF", disp: "Adopt" },
+  { ours: "Follow the standard or say why", term: "Comply or explain", source: "UK Corporate Governance Code", disp: "Adopt" },
+  { ours: "Prompt injection", term: "LLM01 Prompt Injection", source: "OWASP Top 10 for LLM Applications", disp: "Adopt" },
+  { ours: "Escalation through the tiers", term: "Chain of Responsibility", source: "Design Patterns (GoF)", disp: "Adopt" },
+  { ours: "A cheaper model replacing a worker", term: "Liskov substitution, proven by the evaluation set", source: "SOLID", disp: "Adapt" },
+  { ours: "Thin model call, logic outside it", term: "Humble Object", source: "Clean Architecture", disp: "Adopt" },
+  { ours: "Large function kept whole on purpose", term: "Deep module", source: "A Philosophy of Software Design", disp: "Adapt of Clean Code C3" }
+];
+
+const CHECKED = "2026-12-04";
+
+const ACCESS = { free: "Free", reg: "Free with sign-up", paid: "Paid", unk: "Check terms" };
+let activeArea = "all";
+const q = document.getElementById("q");
+const chips = document.getElementById("chips");
+const areasEl = document.getElementById("areas");
+const countEl = document.getElementById("count");
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function link(href, text) {
+  const a = el("a", null, text);
+  a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+
+function renderChips() {
+  const all = [{ id: "all", name: "All areas" }].concat(AREAS);
+  for (const a of all) {
+    const b = el("button", "chip", a.name);
+    b.type = "button";
+    b.setAttribute("aria-pressed", a.id === activeArea ? "true" : "false");
+    b.addEventListener("click", () => {
+      activeArea = a.id;
+      for (const c of chips.children) c.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-pressed", "true");
+      render();
+    });
+    chips.appendChild(b);
+  }
+}
+
+function matches(e, needle) {
+  if (!needle) return true;
+  const hay = [e.name, e.publisher, e.what, e.use, e.version, (e.terms || []).join(" ")].join(" ").toLowerCase();
+  return needle.split(/\s+/).every(w => hay.includes(w));
+}
+
+function renderEntry(e) {
+  const card = el("article", "entry");
+  const head = el("div", "entry-head");
+  head.appendChild(el("h3", null, e.name));
+  head.appendChild(el("span", "badge " + e.access, ACCESS[e.access]));
+  card.appendChild(head);
+  card.appendChild(el("div", "meta", [e.publisher, e.version].filter(Boolean).join(" · ")));
+  card.appendChild(el("p", "what", e.what));
+  if (e.use) {
+    const u = el("p", "use");
+    const b = el("b", null, "How we use it: ");
+    u.appendChild(b);
+    u.appendChild(document.createTextNode(e.use));
+    card.appendChild(u);
+  }
+  const links = el("div", "links");
+  links.appendChild(link(e.url, e.access === "paid" ? "Official page" : "Read it"));
+  for (const extra of e.more || []) links.appendChild(link(extra.url, extra.label));
+  card.appendChild(links);
+  if (e.check === "search") card.appendChild(el("p", "checknote", "Link found through search; the page itself was not opened in our check."));
+  if (e.access === "unk") card.appendChild(el("p", "checknote", "The publisher's page does not state whether the full text is free."));
+  return card;
+}
+
+function render() {
+  const needle = q.value.trim().toLowerCase();
+  areasEl.textContent = "";
+  let shown = 0;
+  for (const a of AREAS) {
+    if (activeArea !== "all" && activeArea !== a.id) continue;
+    const items = ENTRIES.filter(e => e.area === a.id && matches(e, needle));
+    if (!items.length) continue;
+    shown += items.length;
+    const sec = el("section", "area");
+    const h = el("div", "area-head");
+    h.appendChild(el("h2", null, a.name));
+    h.appendChild(el("span", "n", items.length + (items.length === 1 ? " source" : " sources")));
+    sec.appendChild(h);
+    if (a.note) sec.appendChild(el("p", "area-note", a.note));
+    const list = el("div", "list");
+    items.forEach(e => list.appendChild(renderEntry(e)));
+    sec.appendChild(list);
+    areasEl.appendChild(sec);
+  }
+  if (!shown) areasEl.appendChild(el("p", "empty", "Nothing matches. Try a shorter word, or choose All areas."));
+  countEl.textContent = shown + " of " + ENTRIES.length;
+}
+
+function renderTerms() {
+  const body = document.getElementById("term-rows");
+  for (const t of TERMS) {
+    const tr = document.createElement("tr");
+    tr.appendChild(el("td", null, t.ours));
+    tr.appendChild(el("td", null, t.term));
+    tr.appendChild(el("td", null, t.source));
+    tr.appendChild(el("td", "disp", t.disp));
+    body.appendChild(tr);
+  }
+}
+
+function renderFoot() {
+  const f = document.getElementById("foot");
+  f.appendChild(el("p", null, "Links checked " + CHECKED + ". Standards are revised; use the current version the publisher lists. Paid standards are linked to the publisher's own page, never to copies."));
+  f.appendChild(el("p", null, "Books are listed by publisher page. Your library or employer's learning platform may carry them."));
+}
+
+q.addEventListener("input", render);
+renderChips();
+render();
+renderTerms();
+renderFoot();
+</script>

@@ -1,0 +1,12 @@
+# Decisions
+
+Architecture decision records in the MADR style (https://adr.github.io/). One decision per file, numbered, never renumbered. A decision that changes is superseded by a new record, not edited away.
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-comply-or-explain.md) | Standards first: comply or explain | Accepted |
+| [0002](0002-clean-code-foundation-scope.md) | Clean code foundation covers GoF and Martin's Clean series, with named exceptions | Accepted |
+| [0003](0003-tdd-scope.md) | Test-first scope by kind of work | Accepted |
+| [0004](0004-no-automatic-rule-promotion.md) | Rule promotion is never fully automatic | Accepted |
+| [0005](0005-tiered-decision-model.md) | Tiered decision model adapts ITIL tiered support | Accepted |
+| [0006](0006-repository-is-source-of-truth.md) | This repository is the source of truth for the standards | Accepted |
