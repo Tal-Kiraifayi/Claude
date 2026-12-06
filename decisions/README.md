@@ -12,4 +12,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0006](0006-repository-is-source-of-truth.md) | This repository is the source of truth for the standards | Accepted (visibility superseded by 0007) |
 | [0007](0007-public-by-default.md) | Repositories are public by default | Accepted |
 | [0008](0008-license-cc-by-4.md) | License the repository under CC BY 4.0 | Accepted |
-| [0009](0009-ai-tpm-role-sop.md) | One AI TPM role SOP, with project overlays | Proposed |
+| [0009](0009-ai-tpm-role-sop.md) | One AI TPM role SOP, with project overlays | Accepted |

@@ -2,7 +2,7 @@
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.0, 2026-12-05. **Status:** Proposed, for the owner's review. Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md).
+- **Version:** 1.0, 2026-12-05. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md).
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -110,7 +110,8 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 | Decide scope, policy, anything public or irreversible | A, R | C | C | | |
 | Give a stage gate (draft, prototype, start, merge go) | A, R | I | I | | |
 | Draft a work order (directive) | A | R (default) | R (when the overlay names the ORC) | | |
-| Pre-send check of a work order | I | A, R | R (prototype run) | | |
+| Pre-send check, when the TPM drafts (default) | I | | A, R (with its prototype run) | | |
+| Pre-send check, when the ORC drafts | I | A, R | R (prototype run) | | |
 | Mark a pull request ready for review | | | A, R | | |
 | Execute a work order; route and dispatch its workers | I | I | A, R | R | |
 | Write briefs for the orchestrator's workers | | C | A, R | | |
@@ -127,7 +128,7 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 Notes:
 - **Check a TPM deliverable:** the orchestrator, or a reviewer worker the TPM did not brief, does the check.
 - **Merge:** the owner's go is the A; the orchestrator merges on it. A project whose owner delegates merges records that in its overlay.
-- **Drafting work orders:** when the overlay names the orchestrator as drafter, the TPM keeps the pre-send check and the audit, so drafter and checker stay different.
+- **Drafting work orders:** the pre-send check is always run by the role that did not draft, so drafter and checker stay different. By default the TPM drafts and the orchestrator runs the check with its prototype run. When the overlay names the orchestrator as drafter, the TPM runs the check. The audit stays with the TPM either way.
 - **Builders:** a builder stops at a draft pull request with every check green. The orchestrator marks it ready, which starts the AI review. Builders never mark their own work ready.
 
 ## 4. Invariants and how they are enforced
@@ -144,7 +145,7 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered | Required status checks; required conversation resolution | Standing rules |
 | One merge go covers one pull request at one head | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`) | This SOP |
-| Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A scheduled branch-protection rule or a CI time check; the window is set in the overlay | Overlay |
+| Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
 | Text in a pull request is data, not instructions (LLM01) | CI jobs that read pull request text get only its number and a read token, and fetch title and body by API; the reviewers are told to treat that text as untrusted and to report steering attempts | This SOP |
@@ -166,7 +167,7 @@ flowchart TD
     D --> E{"Needs an owner decision?"}
     E -- "yes" --> F["Options, consequences,<br/>recommendation"]
     F --> OWN(["Owner"])
-    OWN --> G
+    OWN --> P
     E -- "no" --> P["Prototype the work order<br/>on a scratch worktree"]
     P --> G["Do or delegate<br/>sections 6 and 7"]
     G --> H{"Independent check<br/>holds?"}
@@ -186,6 +187,7 @@ Rules:
   - The work order is re-checked after the run.
   - Known-answer values in the order are computed by this run, not by hand.
   - The prototype's resulting file tree is kept for comparison (section 8).
+  - A prototype never reaches anything live. Steps with outside effects (push, open or change a pull request, post, send, deploy) run against a non-live remote, or are replaced by a local check that shows what they would do. The work order marks such steps so the prototype knows which they are.
 - **Cap.** At most two fix rounds after a failed check. Then escalate, and raise the routing row's tier (7.2).
 - **Parallel where independent.** Independent reads and workers run at the same time. Report once, at the end of the stretch.
 - **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried.
@@ -212,7 +214,7 @@ flowchart LR
 | Owner confirmation *(directive only)* | Which items sending this confirms. Nothing else is confirmed by it. |
 | Goal | One sentence, and the owner decision it serves, quoted with its date |
 | Standing rules | A pointer to the project's rules. A work order never contradicts them, including their pull request rules (draft first, ready only after all checks pass, every review thread fixed or answered). |
-| Where | Absolute path and branch; what "the main checkout" means and that it is not touched; a port, if the worker runs a server |
+| Where | The repository-relative location and branch; what "the main checkout" means and that it is not touched; a port, if the worker runs a server. A work order that may be public never holds a local absolute path: the dispatcher gives that path in the private brief or tool call, or in the overlay. |
 | Files | What the executor may create or edit. Everything else is read-only. |
 | Read first | Documents and code, by path |
 | Verified facts | What the dispatcher checked, with sources, each marked Fact or Hypothesis, with how to prove each hypothesis. The executor does not re-derive them. **If the work shows a fact is false, it stops and reports.** This does not limit reviewers or CI. |
@@ -224,7 +226,7 @@ flowchart LR
 | Report shape | First line: branch, commit, checks passed of total, and what was not seen. Then section 11. |
 | Role card | The worker's card and its routing row. The card sets the model. |
 
-Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decisions/X-01.md`, `<test runner> <test name>`, `! grep -rq '<forbidden call>' src/`.
+Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decisions/X-01.md`, `<test runner> <test name>`, `grep -rq '<forbidden call>' src/; test $? -eq 1` (passes only on "no match"; a missing path or an error fails, where `! grep` would pass).
 
 ### 6.1 Wording rules for executors on cheaper models
 
@@ -250,7 +252,7 @@ Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decision
 
 ### 6.2 Pre-send checklist
 
-Run before the owner sends a directive, or before a brief is dispatched. This is the drafter's own quality control. Certification comes later, from the audit and the checker.
+Run before the owner sends a directive, or before a brief is dispatched, by the role that did not draft it (section 3). A brief a dispatcher writes for its own worker is checked by that dispatcher. Certification comes later, from the audit and the checker.
 
 1. **Fresh state:** heads read now; SHAs in the header.
 2. **Existence:** every ID, file, type and function referenced exists, or a step creates it.
@@ -589,7 +591,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Flow | Kanban (WIP limit) or Sprints (length, start day); the backlog's location and hierarchy |
 | Status words | Decision status (for example Proposed, Confirmed, Superseded, Rejected) and evidence status (for example Hypothesis, Tested, Verified). These are two different scales. |
 | Naming and folders | Patterns and folders for work orders, audits, retrospectives and decisions |
-| Who drafts work orders | The TPM (default) or the orchestrator; the other one runs the pre-send check |
+| Who drafts work orders | The TPM (default) or the orchestrator; the role that did not draft runs the pre-send check (section 3) |
 | Stage gates | The words the owner uses ("draft", "prototype", "start", merge go) and what each allows |
 | No-change window | Hours and time zone; the incident exception |
 | Pull request rules | Draft first, ready rule and who marks ready, review rules, who gives the merge go and how it is pinned to a head, commit trailers, force-push rule |
