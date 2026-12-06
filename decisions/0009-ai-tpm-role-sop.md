@@ -30,5 +30,6 @@ Option 3. The SOP is `standards/ai_role_TPM.md`.
 
 - The method changes here, and projects pick up the change through their pointer.
 - Each project writes and keeps its overlay (section 16 of the SOP).
-- The SOP cites the IHI SBAR tool and the ReAct paper, which are added to the reading index.
+- The SOP cites the IHI SBAR tool, the ReAct paper and Saltzer and Schroeder (fail-safe defaults), which are added to the reading index.
+- A second pass folded in 19 gaps reported from the first project's practice: stage gates, prototype runs, two-sided and fail-closed checks, a no-change window, pinned merges, reviewer prompts read from the base commit, injection-safe CI, leak handling, question IDs, and who drafts work orders as an overlay choice.
 - Before publishing, an independent review checked the draft against both projects' sources and these standards: 39 findings, all acted on.
