@@ -1,6 +1,6 @@
 # 0013. Secrets management is its own standard
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-06
 - Decider: owner
 

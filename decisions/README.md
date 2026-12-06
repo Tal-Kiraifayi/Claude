@@ -16,4 +16,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0010](0010-team-method-plugin.md) | One shared team-method plugin; projects keep only overlays | Accepted |
 | [0011](0011-reading-index-on-github-pages.md) | Publish the reading index with GitHub Pages (renumbered from 0009) | Accepted |
 | [0012](0012-mit-for-code.md) | MIT for code; CC BY 4.0 stays for writing | Accepted |
-| [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Proposed |
+| [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Accepted |
