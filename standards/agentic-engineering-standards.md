@@ -1,8 +1,8 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.2.1, 2026-12-05. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.3, 2026-12-06. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
 
-Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011.
+Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013).
 
 ## 1. Principles
 
@@ -54,6 +54,7 @@ Look here first. Use the current version of each.
 | Code | Gang of Four *Design Patterns*; Clean Code; Clean Architecture; Ports and Adapters |
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
+| Secrets and credentials | ITIL information security management; OWASP Secrets Management Cheat Sheet; NIST SP 800-57 Part 1 and SP 800-63B-4; NIST SP 800-61 for leaks. Read `secrets-management-standards.md` (same folder) before creating, handing over, rotating or revoking any secret, and when one may have leaked |
 
 ## 4. Solution type
 
@@ -106,6 +107,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
 - **Before proposing anything bespoke,** produce the standards alignment table (section 2).
+- **Agents never see secret values** (`secrets-management-standards.md`, section 6).
 
 ## 8. Maturity
 
