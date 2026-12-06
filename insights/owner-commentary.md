@@ -66,3 +66,7 @@ Led to: this repository going public, and ADR 0007.
 **11.** "use CC BY 4.0 for the license"
 
 Led to: `LICENSE` and ADR 0008.
+
+**12.** "make it share able" (the reading index)
+
+Led to: the index served publicly with GitHub Pages, and ADR 0009.
