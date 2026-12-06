@@ -8,18 +8,18 @@ Status: <Proposed | Confirmed by the owner, date, owner's words>
 |---|---|
 | Repositories | Product: <repo, visibility>. Process: <repo, visibility>. Configuration store: <repo, folder> |
 | Standing rules | <CLAUDE.md, AGENTS.md, confirmed standards>; which outrank which SOP sections |
-| Flow | <Kanban with WIP limit N | Sprints of N weeks, start day>; backlog location and hierarchy |
+| Flow | <Kanban with WIP limit N \| Sprints of N weeks, start day>; backlog location and hierarchy |
 | Status words | Decisions: <…>. Evidence: <…> |
 | Naming and folders | Work orders: <pattern, folder>. Audits: <…>. Retrospectives: <…>. Decisions: <…> |
-| Who drafts work orders | <TPM (default) | orchestrator>; the role that did not draft runs the pre-send check |
+| Who drafts work orders | <TPM (default) \| orchestrator>; the role that did not draft runs the pre-send check |
 | Stage gates | <the owner's words: draft, prototype, start, merge go> |
-| No-change window | <hours, time zone, incident exception | none> |
+| No-change window | <hours, time zone, incident exception \| none> |
 | Pull request rules | <draft first, who marks ready, review rules, merge go, pinned head, trailers, force-push> |
 | AI reviewers | <first reviewer: where it runs, prompt from the base commit>; <second reviewer: model family, when> |
 | Definition of done for items | <checks, evidence type needed, manual cases, documents> |
 | Role cards and routing | `team-method:` cards; routing table at <path> |
 | Test environments | <servers, ports, data, how a tested build is made> |
-| TPM lifecycle | Owner: <…>. Risk: <…>. Permissions configured (SOP section 4): <…>. Maturity now / target: <…> |
+| TPM lifecycle | Owner: <…>. Risk: <…>. Permissions configured (SOP section 4): <…>. Acceptance thresholds: <…>. Stop criteria: <…>. Retirement criteria: <…>. Maturity now / target: <…> |
 
 ## Role-card notes
 

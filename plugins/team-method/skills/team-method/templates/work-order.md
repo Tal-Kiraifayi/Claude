@@ -5,6 +5,7 @@
 Owner confirmation (directive only): sending this confirms <items> only.
 Goal: <one sentence>; serves the owner's decision of <date>, "<owner's words>".
 Standing rules: <paths> at the expected head.
+Overlay: <absolute path to the project's overlay>; read its Role-card notes before acting.
 Where: <repository-relative location>, branch <name>; the main checkout is not touched. Port: <n or none>.
 Files: <may create or edit>. Everything else is read-only.
 Read first: <paths>.

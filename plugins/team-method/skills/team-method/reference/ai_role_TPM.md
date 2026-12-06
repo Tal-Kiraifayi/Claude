@@ -1,17 +1,17 @@
-<!-- Generated from standards/ai_role_TPM.md by scripts/sync-team-method.sh. Do not edit here. Relative links resolve in the standards repository. -->
+<!-- Generated from standards/ai_role_TPM.md by scripts/sync-team-method.sh. Do not edit here. Relative links point to the standards repository on GitHub. -->
 
 # Claude Code AI TPM role SOP
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.0, 2026-12-05. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md).
+- **Version:** 1.0, 2026-12-05. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md).
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
   - One project has a confirmed directives-and-audit SOP. It recorded 14 defects (11 in directives, 3 in context) and a mitigation for each.
   - Its later confirmed decisions moved directive writing from a planning chat to the orchestrator. The planning role kept postmortems, research and the standards. So who drafts work orders is an overlay choice here (section 3).
   - The other project has a playbook of routing, lessons and retrospectives.
-- **Read with:** [agentic-engineering-standards.md](agentic-engineering-standards.md) (comply or explain, tiers, definition of done) and [agent-lifecycle-standards.md](agent-lifecycle-standards.md). The TPM is itself an agent: section 16 holds its lifecycle fields.
+- **Read with:** [agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md) (comply or explain, tiers, definition of done) and [agent-lifecycle-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agent-lifecycle-standards.md). The TPM is itself an agent: section 16 holds its lifecycle fields.
 
 ## Contents
 
@@ -80,7 +80,7 @@ An addendum inside a started stage is not gated again. The TPM's output is bette
 
 ## 2. Standards alignment
 
-Comply or explain ([ADR 0001](../decisions/0001-comply-or-explain.md)). "AI TPM" is the owner's name for the role, an alias for the accountabilities below. ITIL practice names were taken from ITIL 4. The reading index notes that Version 5 is current and keeps the practices, so check a name against Version 5 before relying on it.
+Comply or explain ([ADR 0001](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0001-comply-or-explain.md)). "AI TPM" is the owner's name for the role, an alias for the accountabilities below. ITIL practice names were taken from ITIL 4. The reading index notes that Version 5 is current and keeps the practices, so check a name against Version 5 before relying on it.
 
 | Element | Standard, term, version | Disposition | Reason |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Notes:
 
 ## 4. Invariants and how they are enforced
 
-A rule that must never be broken is enforced in a layer the model cannot talk its way past: tools, permissions, hooks, branch protection, CI. Prose in a prompt is advisory ([agentic-engineering-standards.md](agentic-engineering-standards.md), sections 5 and 10).
+A rule that must never be broken is enforced in a layer the model cannot talk its way past: tools, permissions, hooks, branch protection, CI. Prose in a prompt is advisory ([agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md), sections 5 and 10).
 
 | Invariant | Enforced by (configure in this layer) | Advisory backup |
 |---|---|---|
@@ -185,7 +185,7 @@ Rules:
 - **Fresh state first.** Read the repository through git or the forge's API at its current head. A cached copy, a summary or an earlier report is not state.
 - **Baseline before change.** Count what is there, so the report can show a before and after.
 - **Prototype before dispatch.** For a directive, the drafter or a fork runs the work order's exact text on a scratch worktree before a builder starts:
-  - Every new check runs both ways: it fails on a deliberately bad probe and passes on the good state.
+  - Every new check runs both ways: it fails against a deliberately broken target state (the rule removed or reversed) and passes on the good state.
   - Fail-closed checks are confirmed to fail when they cannot run.
   - The work order is re-checked after the run.
   - Known-answer values in the order are computed by this run, not by hand.
@@ -479,7 +479,7 @@ Rules:
 
 - **Shift-left:** a correction the owner makes twice becomes a rule, template or skill (KCS Evolve Loop).
 - **Standard change:** a new routing row or wording rule inside bounds the owner has approved is a standard change, and the TPM may make it with its test or evidence.
-- **Normal change:** a rule that changes policy or an invariant is a normal change and needs the owner ([ADR 0004](../decisions/0004-no-automatic-rule-promotion.md)).
+- **Normal change:** a rule that changes policy or an invariant is a normal change and needs the owner ([ADR 0004](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0004-no-automatic-rule-promotion.md)).
 - **Process changes** ship in their own pull request, with the retrospective entry that motivated them.
 - **Upstream:** a lesson that is not project-specific is abstracted (names, paths, counts and internal details removed) and offered to this repository at a retrospective.
 
@@ -603,7 +603,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Definition of done for items | Checks, the evidence type needed, manual cases, documents |
 | Role cards and routing | Which cards exist, their models, the routing table's location |
 | Test environments | Servers, ports, data, and how a tested build is made |
-| TPM lifecycle | Accountable owner, risk class, permissions configured (section 4), acceptance thresholds, stop and retirement criteria, maturity now and target ([agent-lifecycle-standards.md](agent-lifecycle-standards.md)) |
+| TPM lifecycle | Accountable owner, risk class, permissions configured (section 4), acceptance thresholds, stop and retirement criteria, maturity now and target ([agent-lifecycle-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agent-lifecycle-standards.md)) |
 | Deviations | Each rule of this SOP the project does differently, with the reason and when to revisit it |
 
 ## 17. Definition of done for TPM work
@@ -645,7 +645,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Term here | Standard term | Note |
 |---|---|---|
 | AI TPM | Scrum Master accountability, split; conformance reviewer | The owner's name for the role |
-| ORC, orchestrator | Developers' lead in this setup; the orchestrator of orchestrator-workers (Anthropic) | In [agentic-engineering-standards.md](agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. Here the TPM orchestrates its own workers and the ORC orchestrates execution. Each is the orchestrator of its own workers. |
+| ORC, orchestrator | Developers' lead in this setup; the orchestrator of orchestrator-workers (Anthropic) | In [agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. Here the TPM orchestrates its own workers and the ORC orchestrates execution. Each is the orchestrator of its own workers. |
 | Work order, directive | Work order (ITIL) | A file with step IDs |
 | Brief | Work order to a worker | Section 6 template |
 | Expected head SHA | Configuration baseline (ITIL service configuration management) | The state the order was written against |
@@ -664,13 +664,13 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
 | Stage gate | Phase-gate go or no-go decision | Section 1 |
 | Prototype run | Dry run; known-answer test | Section 5 |
-| Two-sided check | A test shown to fail on a bad input and pass on a good one | Section 6.1 |
+| Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one | Section 6.1 |
 | Fail closed | Fail-safe defaults (Saltzer and Schroeder) | Section 4 |
 | No-change window | Change freeze (ITIL change schedule) | Section 4 |
 
 ## 20. Sources
 
-Every source is in the Standards Reading Index, published at https://tal-kiraifayi.github.io/Claude/education/reading-index.html (source: [education/reading-index.html](../education/reading-index.html)):
+Every source is in the Standards Reading Index, published at https://tal-kiraifayi.github.io/Claude/education/reading-index.html (source: [education/reading-index.html](https://github.com/Tal-Kiraifayi/Claude/blob/main/education/reading-index.html)):
 - Scrum Guide 2020; Kanban Guide;
 - ITIL 4 and Version 5; KCS v6; TOGAF Standard 10th Edition; ISTQB Glossary;
 - DORA; CAF AI agents; Azure AI agent orchestration patterns;

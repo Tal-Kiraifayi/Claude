@@ -183,7 +183,7 @@ Rules:
 - **Fresh state first.** Read the repository through git or the forge's API at its current head. A cached copy, a summary or an earlier report is not state.
 - **Baseline before change.** Count what is there, so the report can show a before and after.
 - **Prototype before dispatch.** For a directive, the drafter or a fork runs the work order's exact text on a scratch worktree before a builder starts:
-  - Every new check runs both ways: it fails on a deliberately bad probe and passes on the good state.
+  - Every new check runs both ways: it fails against a deliberately broken target state (the rule removed or reversed) and passes on the good state.
   - Fail-closed checks are confirmed to fail when they cannot run.
   - The work order is re-checked after the run.
   - Known-answer values in the order are computed by this run, not by hand.
@@ -662,7 +662,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
 | Stage gate | Phase-gate go or no-go decision | Section 1 |
 | Prototype run | Dry run; known-answer test | Section 5 |
-| Two-sided check | A test shown to fail on a bad input and pass on a good one | Section 6.1 |
+| Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one | Section 6.1 |
 | Fail closed | Fail-safe defaults (Saltzer and Schroeder) | Section 4 |
 | No-change window | Change freeze (ITIL change schedule) | Section 4 |
 

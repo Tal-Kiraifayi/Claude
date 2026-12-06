@@ -1,4 +1,4 @@
-<!-- Generated from standards/clean-code-foundation.md by scripts/sync-team-method.sh. Do not edit here. Relative links resolve in the standards repository. -->
+<!-- Generated from standards/clean-code-foundation.md by scripts/sync-team-method.sh. Do not edit here. Relative links point to the standards repository on GitHub. -->
 
 # Clean code foundation
 

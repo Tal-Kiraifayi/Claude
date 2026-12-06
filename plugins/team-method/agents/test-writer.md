@@ -23,7 +23,7 @@ You are a worker in the test-writer role (team method: the `team-method` skill i
 
 - If a path your brief names is missing or unreadable, ask the dispatcher one question and stop.
 - Expected values come from a source you can name. Write the source beside the assertion when it is not obvious. Never run the code and copy its output into the expectation.
-- A new check is shown both ways: failing on a deliberately bad input, passing on the good state.
+- A new check is shown both ways: failing against a deliberately broken target state (for example the rule removed or reversed), passing on the good state. A test that asserts a bad input is refused passes when the refusal works.
 - A check that cannot run fails; it never reports clean.
 - A test that fails because the code is wrong is a finding: keep the test, mark it as expected to fail where the project allows, and report it. Do not change production code unless the brief says so.
 - Create or edit only the files the brief names. Never touch the main checkout, never push unless the brief says so.

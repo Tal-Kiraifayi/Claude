@@ -24,6 +24,11 @@ case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approv
 # Wait for checks to finish (up to 10 minutes); gh exits non-zero if one fails or none are reported.
 timeout 600 gh pr checks "$pr" --repo "$repo" --watch --interval 20 > /dev/null 2>&1 \
   || fail "a check failed, none were reported, or the checks did not finish in 10 minutes"
+# The watch does not fail on a cancelled check: read every result. Allow pass, and skipping (a check that
+# chose not to run, such as a review bot on a trivial change); refuse fail, cancel and pending.
+not_passed=$(gh pr checks "$pr" --repo "$repo" --json name,bucket -q '[.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.name)=\(.bucket)"] | join(", ")') \
+  || fail "cannot read check results"
+[ -z "$not_passed" ] || fail "checks not passed: $not_passed"
 
 # Read threads after the checks: a review bot opens its threads when its run finishes.
 query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}'

@@ -1,4 +1,4 @@
-<!-- Generated from standards/gof-patterns.md by scripts/sync-team-method.sh. Do not edit here. Relative links resolve in the standards repository. -->
+<!-- Generated from standards/gof-patterns.md by scripts/sync-team-method.sh. Do not edit here. Relative links point to the standards repository on GitHub. -->
 
 # The 23 Gang of Four patterns, applied
 

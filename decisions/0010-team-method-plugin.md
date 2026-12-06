@@ -39,7 +39,7 @@ Option 3. The plugin is `team-method` in the `agentic-standards` marketplace, at
 - `standards/` stays the source of truth. After editing `ai_role_TPM.md`, `clean-code-foundation.md` or `gof-patterns.md`, run `scripts/sync-team-method.sh` in the same change. CI fails otherwise.
 - The SOP gains three rules with this change:
   - a documentation worker with no shell writes in the dispatcher's worktree, and the dispatcher commits;
-  - replying to or resolving a review thread on a public repository needs the owner's go;
+  - replying to or resolving a review thread on a public repository needs the owner's go, unless a confirmed project rule names who answers and resolves threads;
   - the starter routing table names the design-judgement refactorer row.
 - A project's own cards retire once it has switched its routing table to `team-method:` cards and moved its card-specific facts into its overlay.
 - The plugin is public, so cards and templates hold no project facts, names or paths.

@@ -13,11 +13,18 @@ files="ai_role_TPM.md clean-code-foundation.md gof-patterns.md"
 mode="${1:-write}"
 case "$mode" in write | --check) ;; *) echo "FAIL: unknown option '$mode'; use --check or no option"; exit 1;; esac
 
+export REPO_URL="https://github.com/Tal-Kiraifayi/Claude/blob/main"
+command -v perl > /dev/null || { echo "FAIL: perl is needed to rewrite links"; exit 1; }
+
 status=0
 for f in $files; do
   src="standards/$f"
   [ -f "$src" ] || { echo "FAIL: missing source $src"; exit 1; }
-  expected=$(printf '<!-- Generated from %s by scripts/sync-team-method.sh. Do not edit here. Relative links resolve in the standards repository. -->\n\n' "$src"; cat "$src")
+  # Rewrite relative links to the standards repository on GitHub, so they resolve in an installed plugin.
+  body=$(perl -pe 's{\]\((?!https?://|#|mailto:)\.\./}{]($ENV{REPO_URL}/}g; s{\]\((?!https?://|#|mailto:)}{]($ENV{REPO_URL}/standards/}g' "$src") \
+    || { echo "FAIL: cannot read $src"; exit 1; }
+  [ -n "$body" ] || { echo "FAIL: $src is empty"; exit 1; }
+  expected=$(printf '<!-- Generated from %s by scripts/sync-team-method.sh. Do not edit here. Relative links point to the standards repository on GitHub. -->\n\n%s' "$src" "$body")
   if [ "$mode" = "--check" ]; then
     [ -f "$dest/$f" ] || { echo "FAIL: $dest/$f is missing"; status=1; continue; }
     [ "$(cat "$dest/$f")" = "$expected" ] || { echo "FAIL: $dest/$f differs from $src; run scripts/sync-team-method.sh"; status=1; }
@@ -28,7 +35,7 @@ done
 
 # A file in the copies folder that no source produces is stale.
 if [ -d "$dest" ]; then
-  for path in "$dest"/*; do
+  for path in "$dest"/* "$dest"/.[!.]* "$dest"/..?*; do
     [ -e "$path" ] || continue
     base=$(basename "$path")
     case " $files " in
