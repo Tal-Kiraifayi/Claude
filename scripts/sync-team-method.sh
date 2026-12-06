@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Copy the standards the team-method plugin carries into its skill folder, as generated files.
 # The standards in standards/ are the source of truth; the copies exist because an installed
 # plugin can read only files inside its own folder.

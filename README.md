@@ -34,3 +34,5 @@ Proposed standards under review by the owner, principle by principle. Public rep
 ## License
 
 [CC BY 4.0](LICENSE): copy, adapt and share it, including commercially, with attribution to this repository and a note of what you changed. The license covers this repository's own writing; the standards and books it cites keep their own terms. See [ADR 0008](decisions/0008-license-cc-by-4.md).
+
+Code (scripts, CI workflows) is under the [MIT License](LICENSE-CODE); each code file says so in an `SPDX-License-Identifier: MIT` line. See [ADR 0012](decisions/0012-mit-for-code.md).

@@ -69,4 +69,4 @@ Led to: `LICENSE` and ADR 0008.
 
 **12.** "make it share able" (the reading index)
 
-Led to: the index served publicly with GitHub Pages, and ADR 0009.
+Led to: the index served publicly with GitHub Pages, and ADR 0011 (numbered 0009 until it was renumbered on 2026-12-05).
