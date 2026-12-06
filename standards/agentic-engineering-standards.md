@@ -1,8 +1,8 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.2, 2026-12-05. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.2.1, 2026-12-05. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
 
-Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages.
+Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011.
 
 ## 1. Principles
 
@@ -168,7 +168,7 @@ Rules:
 
 ## 12. Sources
 
-**Education index (every source below and in the register, with publisher links, access and version):** source file `education/reading-index.html` in this repository, published publicly at https://tal-kiraifayi.github.io/Claude/education/reading-index.html (GitHub Pages, ADR 0009). Links were checked on 2026-12-04; when a source is revised, update the index and this file together.
+**Education index (every source below and in the register, with publisher links, access and version):** source file `education/reading-index.html` in this repository, published publicly at https://tal-kiraifayi.github.io/Claude/education/reading-index.html (GitHub Pages, ADR 0011). Links were checked on 2026-12-04; when a source is revised, update the index and this file together.
 
 Standards bodies and frameworks: ITIL 4 (PeopleCert / AXELOS); ISO/IEC 20000-1; ISO/IEC 42001; KCS v6 (Consortium for Service Innovation); COBIT (ISACA); TOGAF (The Open Group); NIST AI RMF 1.0; OWASP Top 10 for LLM Applications; Scrum Guide; DORA; OMG DMN and BPMN.
 

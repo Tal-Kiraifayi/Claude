@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: team-method sync
 on:
   pull_request:

@@ -1,4 +1,6 @@
-# 0009. Publish the reading index with GitHub Pages
+# 0011. Publish the reading index with GitHub Pages
+
+> Renumbered from 0009 on 2026-12-05, at the owner's request ("Resolve dupe adr pls"). Two writers took 0009 on the same evening; [0009](0009-ai-tpm-role-sop.md) merged first, so this record moved to the next free number. Its content is unchanged.
 
 - Status: Accepted
 - Date: 2026-12-05

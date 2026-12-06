@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # Merge a pull request only when every gate holds, pinned to the head the owner approved.
 # Gates, in order: the head is the approved one; every check has finished and none failed;
 # no review thread is unresolved. Fails closed: if a gate cannot be read, it does not merge.
