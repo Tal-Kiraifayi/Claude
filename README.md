@@ -17,14 +17,14 @@ The premise: agent work deserves the same standardization that design patterns a
 | [insights/microsoft-guidance.md](insights/microsoft-guidance.md) | Heuristics from Microsoft's CAF and Azure Architecture Center guidance on agents, MLOps and GenAIOps, mapped to where each lands |
 | [insights/owner-commentary.md](insights/owner-commentary.md) | The owner's direction in their own words, and what each part led to |
 | [decisions/](decisions/) | Architecture decision records |
-| [education/reading-index.html](education/reading-index.html) | Source of the Standards Reading Index: every standard cited here, linked to its publisher |
+| [Standards Reading Index](https://tal-kiraifayi.github.io/Claude/education/reading-index.html) | Every standard cited here, linked to its publisher. Public page; source in [education/reading-index.html](education/reading-index.html) |
 
 ## How to change a standard
 
 1. Change the file here. Bump its version line.
 2. Record any decision as a new ADR in `decisions/`; supersede, don't rewrite.
 3. If you changed `standards/ai_role_TPM.md`, `clean-code-foundation.md` or `gof-patterns.md`, run `scripts/sync-team-method.sh` in the same change; CI checks the plugin copies ([ADR 0010](decisions/0010-team-method-plugin.md)).
-4. If a cited source changes, update `education/reading-index.html` in the same change and republish the index.
+4. If a cited source changes, update `education/reading-index.html` in the same change. GitHub Pages republishes it on push.
 5. Every principle is open to review by its ID (for example "C3: emphasize…").
 
 ## Status

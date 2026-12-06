@@ -13,4 +13,5 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0007](0007-public-by-default.md) | Repositories are public by default | Accepted |
 | [0008](0008-license-cc-by-4.md) | License the repository under CC BY 4.0 | Accepted |
 | [0009](0009-ai-tpm-role-sop.md) | One AI TPM role SOP, with project overlays | Accepted |
+| [0009](0009-reading-index-on-github-pages.md) | Publish the reading index with GitHub Pages | Accepted |
 | [0010](0010-team-method-plugin.md) | One shared team-method plugin; projects keep only overlays | Proposed |

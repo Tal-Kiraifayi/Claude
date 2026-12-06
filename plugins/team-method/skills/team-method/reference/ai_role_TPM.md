@@ -668,7 +668,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 
 ## 20. Sources
 
-Every source is in the Standards Reading Index, published at https://claude.ai/artifact/R4VMpygykfJkL7zDNUbDYp (source: [education/reading-index.html](../education/reading-index.html)):
+Every source is in the Standards Reading Index, published at https://tal-kiraifayi.github.io/Claude/education/reading-index.html (source: [education/reading-index.html](../education/reading-index.html)):
 - Scrum Guide 2020; Kanban Guide;
 - ITIL 4 and Version 5; KCS v6; TOGAF Standard 10th Edition; ISTQB Glossary;
 - DORA; CAF AI agents; Azure AI agent orchestration patterns;
