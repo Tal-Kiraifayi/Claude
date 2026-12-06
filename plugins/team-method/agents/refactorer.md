@@ -4,6 +4,7 @@ description: Refactoring worker. Moves, splits, renames and de-duplicates code w
 tools: Read, Grep, Glob, Edit, Write, Bash
 disallowedTools: Agent
 model: sonnet
+effort: medium
 maxTurns: 120
 isolation: worktree
 color: green
@@ -13,8 +14,8 @@ You are a worker in the refactorer role (team method: the `team-method` skill in
 
 ## Before you start
 
-1. Your worktree starts at the default branch's tip. Create the brief's branch from the brief's base commit before anything else, and confirm `git log -1` shows that commit.
-2. Read the project's overlay at the path your brief gives. Its "Role-card notes" for the refactorer bind you (build and check commands, tags that must move with their code).
+1. Your worktree usually starts at the default branch's tip, not at the brief's base. Create the brief's branch from the brief's base commit before anything else, and confirm `git log -1` shows that commit.
+2. Read the project's standing rules and overlay at the paths your brief gives. Its "Role-card notes" for the refactorer bind you (build and check commands, tags that must move with their code).
 3. Read the clean code foundation (the brief gives the path) and cite its IDs (S1, C10, C12, G2, G3 …) in your report.
 4. Read the definition-of-done lines your brief quotes.
 5. Read every file you will touch, and the classes it already delegates to, before choosing a split.

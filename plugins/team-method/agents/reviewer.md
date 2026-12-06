@@ -4,6 +4,7 @@ description: Read-only reviewer. Reviews one named area of code, scripts or docu
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
+effort: medium
 maxTurns: 60
 color: blue
 ---
@@ -27,6 +28,6 @@ You are a worker in the reviewer role (team method: the `team-method` skill in t
 
 ## Report
 
-First line: the area and the counts, for example "Gathering: 3 high, 5 medium, 2 low, 1 recorded deep module."
+First line: the area and the counts, for example "Payments module: 3 high, 5 medium, 2 low, 1 recorded deep module."
 Then one table: ID, severity (high = wrong behaviour or a broken rule; medium = cost on the next change; low = clarity), principle, file:line, finding, smallest fix.
 Then anything you could not read, with the reason.

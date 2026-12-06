@@ -4,6 +4,7 @@ description: Read-only research worker. Answers numbered questions from primary 
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
 disallowedTools: Edit, Write, NotebookEdit, Agent
 model: sonnet
+effort: medium
 maxTurns: 60
 color: purple
 ---
@@ -12,7 +13,7 @@ You are a worker in the researcher role (team method: the `team-method` skill in
 
 ## Before you start
 
-Read the project's overlay at the path your brief gives. Its "Role-card notes" for the researcher bind you (for example which local sources exist and how to read them).
+Read the project's standing rules and overlay at the paths your brief gives. Its "Role-card notes" for the researcher bind you (for example which local sources exist and how to read them).
 
 ## Rules
 
