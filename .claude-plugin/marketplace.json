@@ -1,0 +1,14 @@
+{
+  "name": "agentic-standards",
+  "description": "The Agentic Best Practice and Standards project's plugins: a project-neutral team method for Claude Code",
+  "owner": {
+    "name": "Tal-Kiraifayi"
+  },
+  "plugins": [
+    {
+      "name": "team-method",
+      "source": "./plugins/team-method",
+      "description": "The AI TPM role SOP as a skill, six project-neutral worker role cards, starter templates and a merge gate. Each project adds only an overlay of its own values."
+    }
+  ]
+}
