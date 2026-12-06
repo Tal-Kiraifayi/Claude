@@ -1,6 +1,6 @@
 {
   "name": "team-method",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Project-neutral team method for Claude Code: the AI TPM role SOP, six worker role cards (reviewer, researcher, doc-writer, test-writer, refactorer, builder) that read the project's overlay, templates and a merge gate",
   "author": {
     "name": "Tal-Kiraifayi"

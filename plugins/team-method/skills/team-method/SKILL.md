@@ -31,8 +31,8 @@ One method for every project; each project adds only an overlay of its own value
 ## Rules that hold without reading further
 
 - A confirmed project standard outranks this method inside its project; the overlay records the difference.
-- Dispatch through a role card and pass no model at call time, unless the routing table says so.
+- Dispatch through a role card and pass no model at call time, unless the routing table says so. A project's confirmed model rule wins through its routing row (SOP section 7.1).
 - The checker is never the maker. A worker's report is a finding until the dispatcher has checked it.
 - Merge only through the merge gate, on the owner's go for that pull request at that head.
-- Replying to or resolving review threads on a public repository needs the owner's go (SOP section 4).
+- Replying to or resolving review threads on a public repository needs the owner's go, unless a confirmed project rule says who does it (SOP section 4; the overlay names the rule).
 - Escalate by SOP section 12: the owner decides scope, policy, money, access, anything public or irreversible, pending decisions, gaps in the spec, missing stage gates, and how it feels to use; anything unresolved goes to the owner too.
