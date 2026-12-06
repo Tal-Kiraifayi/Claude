@@ -608,6 +608,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 - [ ] Every claim has a source, a label and an evidence type; nothing unverified is reported as fact.
 - [ ] Deliverables were checked by someone who did not make them, within the round cap.
 - [ ] Diagrams were looked at as rendered by the renderer the reader uses, at its current version. Newer diagram types can fail in an older renderer.
+- [ ] Every decision node in a process diagram tests one condition, and mandatory gates come first. A node such as "tree matches and all checks green" draws a path around the gate. A second reviewer flagged exactly that as a high-severity finding.
 - [ ] A source that could not be fetched (too large, blocked, a download) is cited by title and marked Not verified. Download it only after asking.
 - [ ] Public content passed a privacy scan before it was pushed.
 - [ ] The dispatch log, lessons and retrospective are updated.
@@ -631,6 +632,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Process notes committed to a public product repository | The process repository, unless a confirmed project standard says otherwise |
 | A lesson recorded but never turned into a change | A countermeasure with a status, reviewed at each retrospective |
 | Copying the method into each project | This SOP plus a project overlay |
+| A diagram decision that tests two conditions at once | One condition per node, mandatory gates first |
 
 ## 19. Glossary
 
