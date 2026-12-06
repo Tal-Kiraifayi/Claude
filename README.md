@@ -12,6 +12,7 @@ The premise: agent work deserves the same standardization that design patterns a
 | [standards/gof-patterns.md](standards/gof-patterns.md) | All 23 GoF patterns, applied to code, scripts, IaC and agents |
 | [standards/agentic-engineering-standards.md](standards/agentic-engineering-standards.md) | The SOP loaded into every session: comply or explain, standards register, solution type, tiered decisions, curation, maturity, definition of done |
 | [standards/agent-lifecycle-standards.md](standards/agent-lifecycle-standards.md) | Read before building or running an agent: worth-it check, ownership, orchestration rules, testing, change, monitoring, incidents, cost |
+| [standards/ai_role_TPM.md](standards/ai_role_TPM.md) | The AI TPM role SOP: what a planning, work-order and audit session owns beside an orchestrator, its loop, work-order template, audits, learning loop, reporting and escalation, with a project overlay |
 | [insights/microsoft-guidance.md](insights/microsoft-guidance.md) | Heuristics from Microsoft's CAF and Azure Architecture Center guidance on agents, MLOps and GenAIOps, mapped to where each lands |
 | [insights/owner-commentary.md](insights/owner-commentary.md) | The owner's direction in their own words, and what each part led to |
 | [decisions/](decisions/) | Architecture decision records |
