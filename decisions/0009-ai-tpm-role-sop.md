@@ -1,6 +1,6 @@
 # 0009. One AI TPM role SOP, with project overlays
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-05: "accept PR 8")
 - Date: 2026-12-05
 - Decider: owner
 
