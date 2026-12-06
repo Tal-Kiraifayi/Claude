@@ -22,14 +22,35 @@ head=$(gh pr view "$pr" --repo "$repo" --json headRefOid -q .headRefOid) || fail
 [[ "$head" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected head '$head'"
 case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approved";; esac
 
-# Wait for checks to finish (up to 10 minutes); gh exits non-zero if one fails or none are reported.
-timeout 600 gh pr checks "$pr" --repo "$repo" --watch --interval 20 > /dev/null 2>&1 \
-  || fail "a check failed, none were reported, or the checks did not finish in 10 minutes"
-# The watch does not fail on a cancelled check: read every result. Allow pass, and skipping (a check that
-# chose not to run, such as a review bot on a trivial change); refuse fail, cancel and pending.
-not_passed=$(gh pr checks "$pr" --repo "$repo" --json name,bucket -q '[.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.name)=\(.bucket)"] | join(", ")') \
-  || fail "cannot read check results"
-[ -z "$not_passed" ] || fail "checks not passed: $not_passed"
+# Wait for every check to finish: up to GATE_TIMEOUT seconds (default 600), reading every GATE_INTERVAL (default 20).
+# Allow pass, and skipping (a check that chose not to run, such as a review bot on a trivial change).
+# Refuse at once on fail or cancel. Keep waiting while any other state is shown or no check is reported yet.
+# Why a loop and not `gh pr checks --watch`: the watch returned while a check that registered late was still
+# pending, so the gate refused early (2026-12-06). Done means two reads in a row, one interval apart, show the
+# same checks, each passed or skipped: a check that registers late is seen before the merge.
+timeout_s="${GATE_TIMEOUT:-600}"; interval_s="${GATE_INTERVAL:-20}"
+[[ "$timeout_s" =~ ^[0-9]+$ && "$interval_s" =~ ^[1-9][0-9]*$ ]] || fail "GATE_TIMEOUT and GATE_INTERVAL must be whole seconds"
+classify='(sort_by(.name) | map("\(.name)=\(.bucket)") | join(", ")) as $s
+  | (if length == 0 then "NONE"
+     elif any(.[]; .bucket == "fail" or .bucket == "cancel") then "FAIL"
+     elif all(.[]; .bucket == "pass" or .bucket == "skipping") then "DONE"
+     else "WAIT" end) + " " + $s'
+deadline=$(( $(date +%s) + timeout_s )); last_done=""
+while :; do
+  out=$(gh pr checks "$pr" --repo "$repo" --json name,bucket -q "$classify" 2>&1); rc=$?
+  if [ $rc -ne 0 ]; then
+    case "$out" in *"no checks reported"*) out="NONE ";; *) fail "cannot read check results: $out";; esac
+  fi
+  state="${out%% *}"; seen="${out#* }"
+  case "$state" in
+    FAIL) fail "checks not passed: $seen";;
+    DONE) [ "$seen" = "$last_done" ] && break; last_done="$seen";;
+    NONE | WAIT) last_done="";;
+    *) fail "unexpected check state '$out'";;
+  esac
+  [ "$(date +%s)" -lt "$deadline" ] || fail "checks did not finish in ${timeout_s}s: ${seen:-none reported}"
+  sleep "$interval_s"
+done
 
 # Read threads after the checks: a review bot opens its threads when its run finishes.
 query='query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){pullRequest(number:$pr){reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved}}}}}'

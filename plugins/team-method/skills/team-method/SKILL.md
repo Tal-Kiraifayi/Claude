@@ -21,7 +21,7 @@ One method for every project; each project adds only an overlay of its own value
 | Check a deliverable or a report | SOP section 8 |
 | Audit what was built against what was asked | SOP section 9 |
 | Record a lesson or a retrospective | SOP section 10; [templates/lessons-register.md](templates/lessons-register.md), [templates/retrospective-day.md](templates/retrospective-day.md), [templates/dispatch-log.md](templates/dispatch-log.md) |
-| Merge | `bash scripts/merge-gated.sh <owner/repo> <pr> <approved-sha> [--check-only]` from this skill's folder |
+| Merge | `bash scripts/merge-gated.sh <owner/repo> <pr> <approved-sha> [--check-only]` from this skill's folder. It waits while checks are pending (`GATE_TIMEOUT`, default 600 seconds; `GATE_INTERVAL`, default 20) and refuses at once on a failed or cancelled check |
 | Design or review code | [reference/clean-code-foundation.md](reference/clean-code-foundation.md), [reference/gof-patterns.md](reference/gof-patterns.md) |
 
 ## Role cards in this plugin

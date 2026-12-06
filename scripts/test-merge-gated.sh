@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Tests for the team-method merge gate, against a stub `gh` that replays check states read by read.
+# Needs bash and jq (the stub applies the gate's own jq filters, as gh does).
+#
+# Usage: test-merge-gated.sh [path-to-merge-gated.sh]
+# Prints one line per case and ends with "ALL PASS" or "FAILED: n"; exits non-zero on any failure.
+set -u
+
+here="$(cd "$(dirname "$0")" && pwd)"
+gate="${1:-$here/../plugins/team-method/skills/team-method/scripts/merge-gated.sh}"
+[ -f "$gate" ] || { echo "no gate script at $gate" >&2; exit 2; }
+command -v jq > /dev/null || { echo "jq is needed" >&2; exit 2; }
+
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+head_sha="0123456789abcdef0123456789abcdef01234567"
+
+# The stub: `pr view` gives the head, `pr checks` gives the next line of $STUB/checks (a JSON array, or
+# NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge.
+mkdir -p "$work/bin"
+cat > "$work/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+filter() { while [ $# -gt 0 ]; do [ "$1" = "-q" ] && { printf '%s' "$2"; return; }; shift; done; }
+case "$1 $2" in
+  "pr view") echo "$STUB_HEAD";;
+  "pr checks")
+    n=$(( $(cat "$STUB/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$STUB/reads"
+    line=$(sed -n "${n}p" "$STUB/checks"); [ -n "$line" ] || line=$(tail -n 1 "$STUB/checks")
+    case "$line" in
+      NOCHECKS) echo "no checks reported on the 'topic' branch" >&2; exit 1;;
+      ERROR) echo "HTTP 502: Bad Gateway" >&2; exit 1;;
+    esac
+    printf '%s' "$line" | jq -r "$(filter "$@")";;
+  "api graphql") jq -r "$(filter "$@")" < "$STUB/threads";;
+  "pr merge") echo merged > "$STUB/merged";;
+  *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
+esac
+STUB
+chmod +x "$work/bin/gh"
+
+no_threads='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":true}]}}}}}'
+one_thread='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":false}]}}}}}'
+
+failures=0
+# run_case <name> <expected text> <checks lines, one per read> [threads json] [approved sha] [mode] [interval] [timeout]
+run_case() {
+  local name="$1" expect="$2" checks="$3" threads="${4:-$no_threads}" approved="${5:-$head_sha}" mode="${6---check-only}"
+  local interval="${7:-1}" timeout_s="${8:-4}"
+  local dir="$work/$name"; mkdir -p "$dir"
+  printf '%s\n' "$checks" > "$dir/checks"; printf '%s' "$threads" > "$dir/threads"
+  local out
+  out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" GATE_INTERVAL="$interval" GATE_TIMEOUT="$timeout_s" \
+        bash "$gate" owner/repo 7 "$approved" $mode 2>&1)
+  if [[ "$out" == *"$expect"* ]]; then echo "pass  $name"
+  else echo "FAIL  $name: expected '$expect', got '$out'"; failures=$((failures + 1)); fi
+}
+
+p='{"name":"build","bucket":"pass"}'
+run_case late_check_that_fails "checks not passed: build=pass, neoforge=fail" "[$p]
+[$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
+[$p,{\"name\":\"neoforge\",\"bucket\":\"fail\"}]"
+run_case late_check_that_passes "ALL GATES HOLD" "[$p]
+[$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
+[$p,{\"name\":\"neoforge\",\"bucket\":\"pass\"}]"
+run_case pending_then_pass "ALL GATES HOLD" '[{"name":"build","bucket":"pending"}]
+[{"name":"build","bucket":"pass"}]'
+run_case fail_refused_at_once "checks not passed: build=fail" '[{"name":"build","bucket":"fail"}]'
+run_case cancel_refused "checks not passed: build=cancel" '[{"name":"build","bucket":"cancel"}]'
+run_case skipping_allowed "ALL GATES HOLD" "[$p,{\"name\":\"CodeRabbit\",\"bucket\":\"skipping\"}]"
+run_case none_reported_then_pass "ALL GATES HOLD" "NOCHECKS
+[$p]"
+run_case none_reported_ever "did not finish in 3s: none reported" "NOCHECKS" "$no_threads" "$head_sha" --check-only 1 3
+run_case pending_forever "did not finish in 3s: build=pending" '[{"name":"build","bucket":"pending"}]' "$no_threads" "$head_sha" --check-only 1 3
+run_case unknown_state_never_passes "did not finish in 3s" '[{"name":"build","bucket":"neutral"}]' "$no_threads" "$head_sha" --check-only 1 3
+run_case read_error_refused "cannot read check results" "ERROR"
+run_case open_thread_refused "1 review thread(s) unresolved" "[$p]" "$one_thread"
+run_case other_head_refused "is not the approved" "[$p]" "$no_threads" "fedcba9876543210fedcba9876543210fedcba98"
+run_case bad_interval_refused "must be whole seconds" "[$p]" "$no_threads" "$head_sha" --check-only 0
+run_case merges_when_all_hold "MERGED owner/repo#7" "[$p]" "$no_threads" "$head_sha" ""
+[ -f "$work/merges_when_all_hold/merged" ] || { echo "FAIL  merges_when_all_hold: no merge call"; failures=$((failures + 1)); }
+[ ! -f "$work/late_check_that_fails/merged" ] || { echo "FAIL  late_check_that_fails: merged"; failures=$((failures + 1)); }
+
+if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $failures"; exit 1; fi
