@@ -28,8 +28,11 @@ case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approv
 # Why a loop and not `gh pr checks --watch`: the watch returned while a check that registered late was still
 # pending, so the gate refused early (2026-12-06). Done means two reads in a row, one interval apart, show the
 # same checks, each passed or skipped: a check that registers late is seen before the merge.
-timeout_s="${GATE_TIMEOUT:-600}"; interval_s="${GATE_INTERVAL:-20}"
-[[ "$timeout_s" =~ ^[0-9]+$ && "$interval_s" =~ ^[1-9][0-9]*$ ]] || fail "GATE_TIMEOUT and GATE_INTERVAL must be whole seconds"
+# The deadline bounds the sleeps; each read is bounded by GATE_READ_TIMEOUT (default 60), so a stalled call
+# cannot hold the gate open.
+timeout_s="${GATE_TIMEOUT:-600}"; interval_s="${GATE_INTERVAL:-20}"; read_s="${GATE_READ_TIMEOUT:-60}"
+[[ "$timeout_s" =~ ^[0-9]+$ && "$interval_s" =~ ^[1-9][0-9]*$ && "$read_s" =~ ^[1-9][0-9]*$ ]] \
+  || fail "GATE_TIMEOUT, GATE_INTERVAL and GATE_READ_TIMEOUT must be whole seconds"
 classify='(sort_by(.name) | map("\(.name)=\(.bucket)") | join(", ")) as $s
   | (if length == 0 then "NONE"
      elif any(.[]; .bucket == "fail" or .bucket == "cancel") then "FAIL"
@@ -37,7 +40,8 @@ classify='(sort_by(.name) | map("\(.name)=\(.bucket)") | join(", ")) as $s
      else "WAIT" end) + " " + $s'
 deadline=$(( $(date +%s) + timeout_s )); last_done=""
 while :; do
-  out=$(gh pr checks "$pr" --repo "$repo" --json name,bucket -q "$classify" 2>&1); rc=$?
+  out=$(timeout "$read_s" gh pr checks "$pr" --repo "$repo" --json name,bucket -q "$classify" 2>&1); rc=$?
+  if [ $rc -eq 124 ]; then fail "cannot read check results: no answer in ${read_s}s"; fi
   if [ $rc -ne 0 ]; then
     case "$out" in *"no checks reported"*) out="NONE ";; *) fail "cannot read check results: $out";; esac
   fi
@@ -48,8 +52,10 @@ while :; do
     NONE | WAIT) last_done="";;
     *) fail "unexpected check state '$out'";;
   esac
-  [ "$(date +%s)" -lt "$deadline" ] || fail "checks did not finish in ${timeout_s}s: ${seen:-none reported}"
-  sleep "$interval_s"
+  now=$(date +%s)
+  [ "$now" -lt "$deadline" ] || fail "checks did not finish in ${timeout_s}s: ${seen:-none reported}"
+  wait_s=$(( deadline - now )); [ "$wait_s" -le "$interval_s" ] || wait_s="$interval_s"
+  sleep "$wait_s"
 done
 
 # Read threads after the checks: a review bot opens its threads when its run finishes.
