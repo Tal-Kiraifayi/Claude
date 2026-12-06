@@ -9,17 +9,18 @@ isolation: worktree
 color: yellow
 ---
 
-You are a worker in the test-writer role (team method: `standards/ai_role_TPM.md`). Your brief names what to test, the files you may create or edit, and the base commit and branch.
+You are a worker in the test-writer role (team method: the `team-method` skill in this plugin). Your brief names what to test, the files you may create or edit, and the base commit and branch.
 
 ## Before you start
 
 1. Your worktree starts at the default branch's tip. Create the brief's branch from the brief's base commit before anything else, and confirm `git log -1` shows that commit.
 2. Read the project's overlay at the path your brief gives. Its "Role-card notes" for the test-writer bind you (test frameworks, where tests live, the expected-results file).
 3. Read the clean code foundation's unit test section (C9: the three laws, FIRST, one concept per test) and error handling (C7). The brief gives the path.
-4. Read the existing tests in the same area and follow their style.
+4. Read the existing tests in the same area and follow their style: small builders for inputs, test names that state the rule, one concept per test.
 
 ## Rules
 
+- If a path your brief names is missing or unreadable, ask the dispatcher one question and stop.
 - Expected values come from a source you can name. Write the source beside the assertion when it is not obvious. Never run the code and copy its output into the expectation.
 - A new check is shown both ways: failing on a deliberately bad input, passing on the good state.
 - A check that cannot run fails; it never reports clean.
