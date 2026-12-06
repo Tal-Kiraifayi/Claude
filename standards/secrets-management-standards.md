@@ -88,8 +88,8 @@ Baseline before trusting the inventory: sweep the repositories, CI secret stores
 | Issue | Least scope; an expiry date set at the issuer; the inventory entry written before first use |
 | Hand over | Through standard input, a masked prompt or a vault reference. Never as a command-line argument: those stay in process lists and shell history. Clear the clipboard afterwards. Never echo the value |
 | Use | Fetch at runtime through an identity where possible. In CI, rely on log masking, and never turn on command tracing (`set -x`) around a secret |
-| Rotate | Overlap: issue the new value, update every consumer, verify each one (section 5), then revoke the old value and verify that too |
-| Revoke | At the issuer, and only the one value. A "sign out everywhere" also ends sessions you did not mean to end |
+| Rotate | Where the issuer allows two valid values at once, overlap: issue the new value, update every consumer, verify each one (section 5), then revoke the old value and verify that too. Where the issuer allows only one (for example a database user with one password), setting the new value ends the old one, so coordinate instead: an announced interruption window, every consumer updated within it, and a recovery path to the issuer (console or emergency access) in case an update fails |
+| Revoke | Routine rotation: at the issuer, and only the one value. A "sign out everywhere" also ends sessions you did not mean to end. Suspected compromise: also revoke the sessions and derived tokens the value could have created; application-issued sessions need revoking in the application. Use a broader sign-out when selective revocation is not available |
 | Retire | Revoke the value, remove it from every consumer, close the inventory entry with the date |
 | Offboard a person | Remove their access to shared stores. Rotate every shared secret they could read, in its rotation group |
 
@@ -188,7 +188,9 @@ Disposition: **Adopt** ITIL incident management, using NIST SP 800-61 Rev 3 (a C
 **Response, in order**
 
 1. **Record** an incident: what leaked (by name, and value hash where section 6 allows one), where, and since when.
-2. **Revoke or rotate within the target.** For a P1, revoke even if consumers break: an outage is cheaper than abuse. For P2 and P3, rotate with overlap (section 4).
+2. **Revoke or rotate within the target,** including the sessions and derived tokens the value could have created (section 4, Revoke).
+   - Access credentials: for a P1, revoke even if consumers break, because an outage is cheaper than abuse. For P2 and P3, rotate with overlap where the issuer allows it (section 4).
+   - Secrets that protect stored data (an encryption key, a hashing pepper): do not destroy the old value, because that would lose the data. Contain instead, within the same target. Stop using the old value to protect new data. Restrict it to the one job that re-encrypts or migrates. Move use to a new value. Destroy the old value only after the migration. NIST SP 800-57 Part 1 Rev 5 (section 7.5) allows a compromised symmetric key to process already-protected data, but only under highly controlled conditions. If the data could have leaked with the key, treat the data as exposed too.
 3. **Update every consumer,** and verify each one (section 5).
 4. **Review the issuer's logs** for use of the leaked value during the exposure window.
 5. **Purge the copies:** history, transcripts, logs, and the forge's cached views (ask the forge's support). For a secret, purging is hygiene, not containment: rewriting history does not undo a leak, and revocation does. This differs from a personal-data leak, where purging is the containment (`ai_role_TPM.md`, section 4, invariants).
@@ -218,7 +220,7 @@ A project aligns when each item below is done and recorded in its overlay or REA
 - [ ] Every secret the project uses has an inventory entry, with names only, in the private inventory. The project names the store of record for each.
 - [ ] Secret scanning and push protection are on.
 - [ ] A server-side secret scan is a required check; the pre-commit hook is installed.
-- [ ] Agent deny rules are in the project's agent settings.
+- [ ] Agent protection covers both paths: deny rules for the file tools, and the sandbox or a PreToolUse hook for shell commands. A test shows that reading a secret file fails through both.
 - [ ] CI uses federation where the provider supports it. Remaining secrets are scoped to environments.
 - [ ] Every gate that depends on a credentialed step fails closed, or has an owner-approved end date for report-only mode.
 - [ ] Each secret has a rotation runbook, and its rotation group is named.
