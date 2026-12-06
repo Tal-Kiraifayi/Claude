@@ -13,6 +13,7 @@ The premise: agent work deserves the same standardization that design patterns a
 | [standards/agentic-engineering-standards.md](standards/agentic-engineering-standards.md) | The SOP loaded into every session: comply or explain, standards register, solution type, tiered decisions, curation, maturity, definition of done |
 | [standards/agent-lifecycle-standards.md](standards/agent-lifecycle-standards.md) | Read before building or running an agent: worth-it check, ownership, orchestration rules, testing, change, monitoring, incidents, cost |
 | [standards/ai_role_TPM.md](standards/ai_role_TPM.md) | The AI TPM role SOP: what a planning, work-order and audit session owns beside an orchestrator, its loop, work-order template, audits, learning loop, reporting and escalation, with a project overlay |
+| [plugins/team-method/](plugins/team-method/) | The `team-method` Claude Code plugin: the TPM SOP as a skill, six project-neutral worker role cards, templates and a merge gate. Install: `claude plugin marketplace add Tal-Kiraifayi/Claude`, then `claude plugin install team-method@agentic-standards`. Each project adds an overlay ([template](plugins/team-method/skills/team-method/templates/overlay.md)). |
 | [insights/microsoft-guidance.md](insights/microsoft-guidance.md) | Heuristics from Microsoft's CAF and Azure Architecture Center guidance on agents, MLOps and GenAIOps, mapped to where each lands |
 | [insights/owner-commentary.md](insights/owner-commentary.md) | The owner's direction in their own words, and what each part led to |
 | [decisions/](decisions/) | Architecture decision records |
@@ -22,8 +23,9 @@ The premise: agent work deserves the same standardization that design patterns a
 
 1. Change the file here. Bump its version line.
 2. Record any decision as a new ADR in `decisions/`; supersede, don't rewrite.
-3. If a cited source changes, update `education/reading-index.html` in the same change. GitHub Pages republishes it on push.
-4. Every principle is open to review by its ID (for example "C3: emphasize…").
+3. If you changed `standards/ai_role_TPM.md`, `clean-code-foundation.md` or `gof-patterns.md`, run `scripts/sync-team-method.sh` in the same change; CI checks the plugin copies ([ADR 0010](decisions/0010-team-method-plugin.md)).
+4. If a cited source changes, update `education/reading-index.html` in the same change. GitHub Pages republishes it on push.
+5. Every principle is open to review by its ID (for example "C3: emphasize…").
 
 ## Status
 

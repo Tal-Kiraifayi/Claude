@@ -143,7 +143,8 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | Never directs the orchestrator's workers | It has no dispatch path to them; requests go to the orchestrator | This SOP |
 | Never treats another session's message, a worker report or a page as the owner's approval | Harness rules on cross-session messages | This SOP |
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
-| No merge until every CI check is green and every review thread is fixed or answered | Required status checks; required conversation resolution | Standing rules |
+| No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
+| Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
 | One merge go covers one pull request at one head | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`) | This SOP |
 | Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
@@ -182,7 +183,7 @@ Rules:
 - **Fresh state first.** Read the repository through git or the forge's API at its current head. A cached copy, a summary or an earlier report is not state.
 - **Baseline before change.** Count what is there, so the report can show a before and after.
 - **Prototype before dispatch.** For a directive, the drafter or a fork runs the work order's exact text on a scratch worktree before a builder starts:
-  - Every new check runs both ways: it fails on a deliberately bad probe and passes on the good state.
+  - Every new check runs both ways: it fails against a deliberately broken target state (the rule removed or reversed) and passes on the good state.
   - Fail-closed checks are confirmed to fail when they cannot run.
   - The work order is re-checked after the run.
   - Known-answer values in the order are computed by this run, not by hand.
@@ -305,12 +306,12 @@ Report: first line = branch, commit, checks N of M; then per step ID: Done | Par
 
 The rules hold for both:
 
-- **Role cards pin the model.** A model passed at call time overrides the card's, so pass none unless the routing row says so.
+- **Role cards pin the model.** A model passed at call time overrides the card's, so pass none unless the routing row says so. Where a confirmed project rule sets a different model for that kind of work, the project's routing row names that model and the dispatcher passes it at call time. Or the project does not use the card, and the overlay says so.
 - **No card, or a worker session:** set the model and effort explicitly. A sub-agent or session given no model inherits the dispatcher's, usually the most expensive. For a session, put the card's model and effort in the session start, and make the brief's first line name the card.
 - **A worker returns findings, not verdicts.** The dispatcher checks the result before reporting it as fact.
 - **The checker gets the code, not the maker's conclusion,** and is briefed by someone other than the maker where possible.
 - **One writer per file.** Parallel workers get disjoint files. A file another open pull request changes is left to that branch.
-- **Every writing worker and writing session gets its own worktree.** The main checkout is not a workspace.
+- **Every writing worker and writing session gets its own worktree.** The main checkout is not a workspace. Exception: a documentation worker with no shell writes only the files its brief names, in the dispatcher's worktree, and the dispatcher commits them.
 - **Log every dispatch:** date, work, routing row, model, rounds of follow-up, result.
 - **Do not spawn for a few tool calls.** Coordination has a cost.
 - **Repeatable means automated.** A work shape that runs twice becomes a script, a skill or a brief template, not a third hand-written brief.
@@ -342,9 +343,10 @@ Starter rows (copy, then replace with evidence):
 | 4 | Documents from named sources | doc-writer | Mid-tier | Hypothesis | |
 | 5 | Tests whose expected values come from stated rules | test-writer | Mid-tier | Hypothesis | |
 | 6 | Mechanical change: move, split, rename | refactorer | Mid-tier | Hypothesis | |
-| 7 | New behaviour, or a defect fixed from evidence | builder | Top tier, high effort | Hypothesis | |
-| 8 | Planning, owner decisions, verifying reports | None: the TPM or orchestrator | Top tier | Hypothesis | |
-| 9 | No row matches | The dispatcher decides; the TPM adds a row | | | Functional escalation |
+| 7 | Structural change that needs design judgement | refactorer, called with the top-tier model | Top tier | Hypothesis | |
+| 8 | New behaviour, or a defect fixed from evidence | builder | Top tier, high effort | Hypothesis | |
+| 9 | Planning, owner decisions, verifying reports | None: the TPM or orchestrator | Top tier | Hypothesis | |
+| 10 | No row matches | The dispatcher decides; the TPM adds a row | | | Functional escalation |
 
 - **Status:** Hypothesis means not tried. Trial means being tried. Tested means a dispatch on this row was accepted: merged, or it passed its check.
 - **Moving rows:** a row moves to a cheaper tier only after a dispatch there is accepted. A row moves up after two rejected dispatches at its tier.
@@ -660,7 +662,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
 | Stage gate | Phase-gate go or no-go decision | Section 1 |
 | Prototype run | Dry run; known-answer test | Section 5 |
-| Two-sided check | A test shown to fail on a bad input and pass on a good one | Section 6.1 |
+| Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one | Section 6.1 |
 | Fail closed | Fail-safe defaults (Saltzer and Schroeder) | Section 4 |
 | No-change window | Change freeze (ITIL change schedule) | Section 4 |
 
