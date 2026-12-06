@@ -208,7 +208,7 @@ flowchart LR
 
 | Field | What it holds |
 |---|---|
-| Header | Target branch or pull request. **Expected head SHA**: the executor stops if it differs. Which earlier work orders this supersedes. For a worker in its own worktree, the **base commit** it should start from. In Claude Code a worktree made for a sub-agent was seen to start at the dispatcher's commit, not the default branch, so verify it in your harness. |
+| Header | Target branch or pull request. **Expected head SHA**: the executor stops if it differs. Which earlier work orders this supersedes. For a worker in its own worktree, the **base commit** it should start from. In Claude Code a worktree made for a sub-agent starts at the tip of the default branch, on a branch of its own, whatever the dispatcher has checked out (seen in the worktree's reflog). So the brief tells the worker to create its branch from the base commit; verify this in your harness. |
 | Owner confirmation *(directive only)* | Which items sending this confirms. Nothing else is confirmed by it. |
 | Goal | One sentence, and the owner decision it serves, quoted with its date |
 | Standing rules | A pointer to the project's rules. A work order never contradicts them, including their pull request rules (draft first, ready only after all checks pass, every review thread fixed or answered). |
