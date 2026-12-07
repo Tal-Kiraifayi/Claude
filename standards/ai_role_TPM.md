@@ -2,7 +2,7 @@
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8), set by the owner on 2026-12-06.
+- **Version:** 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -382,10 +382,12 @@ An item is done when its manual cases have been run as a user, not when its auto
 
 **The second reviewer** is a code reviewer from another model family, run after each wave of merges or on each pull request as the overlay says. It is adversarial, and it is not a conformance auditor: conformance is section 9.
 
-**The automated review budget.** A hosted review bot on a free plan allows a few reviews per developer per hour, on a rolling window, and every push to a pull request that is not a draft spends one. Sessions that push under one person's account share that person's allowance across every repository. The owner set three rules on 2026-12-06 ("Yes, lets do 1 2 3 to maximize coderabbit free tier"):
-1. A pull request stays a draft until its fix rounds are done, and is marked ready once.
+**The automated review budget.** A hosted review bot on a free plan allows a few reviews per developer per hour, on a rolling window, and every push to a pull request that is not a draft spends one. Sessions that push under one person's account share that person's allowance across every repository. The owner set three rules on 2026-12-06 ("Yes, lets do 1 2 3 to maximize coderabbit free tier"; the three options are in `insights/owner-commentary.md`, entry 13):
+1. A pull request stays a draft until its fix rounds before review are done (CI fixes, the builder's own check, and the findings of any independent review run on the draft), and is then marked ready once. Findings that arrive after it is ready are fixed in place: the pull request stays ready, and rule 2 applies.
 2. Each fix round goes up as one push, not one push per commit.
-3. The hosted bot is one reviewer among several. Where another independent review ran on the head being merged, the bot's review is not a merge requirement. That review can be an independent reviewer session, a second model family, or the project's own AI review job. Its open threads still block the merge until they are fixed or answered and resolved. Each merge question names the reviews that ran on the head.
+3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job. The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
+
+How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) treats a skipped or neutral check as passing, waits on a pending one, and refuses a failed one. If the bot's check is pending or failed only because its allowance ran out, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
 
 ## 9. Conformance audits
 

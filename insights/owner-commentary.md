@@ -73,4 +73,6 @@ Led to: the index served publicly with GitHub Pages, and ADR 0011 (numbered 0009
 
 **13.** (2026-12-06, on the hosted review bot's hourly limit) "Yes, lets do 1 2 3 to maximize coderabbit free tier. Lets pass this best practice as new update to SOP for all TPM ORC going forward."
 
+The three options the owner answered, as put to them: (1) keep pull requests as drafts until their fix rounds are done, then mark them ready once; (2) push each fix round as one push; (3) treat the hosted review bot as an extra, not a merge requirement, where other independent review ran.
+
 Led to: the automated review budget in `ai_role_TPM.md`, section 8.
