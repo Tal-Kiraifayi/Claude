@@ -70,3 +70,7 @@ Led to: `LICENSE` and ADR 0008.
 **12.** "make it share able" (the reading index)
 
 Led to: the index served publicly with GitHub Pages, and ADR 0011 (numbered 0009 until it was renumbered on 2026-12-05).
+
+**13.** (2026-12-06, on the hosted review bot's hourly limit) "Yes, lets do 1 2 3 to maximize coderabbit free tier. Lets pass this best practice as new update to SOP for all TPM ORC going forward."
+
+Led to: the automated review budget in `ai_role_TPM.md`, section 8.

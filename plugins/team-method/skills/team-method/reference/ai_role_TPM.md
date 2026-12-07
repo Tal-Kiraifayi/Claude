@@ -4,7 +4,7 @@
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.0, 2026-12-05. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md).
+- **Version:** 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8), set by the owner on 2026-12-06.
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -383,6 +383,11 @@ An item is done when its manual cases have been run as a user, not when its auto
 - a pull request tree that differs from the prototype's, with no explanation.
 
 **The second reviewer** is a code reviewer from another model family, run after each wave of merges or on each pull request as the overlay says. It is adversarial, and it is not a conformance auditor: conformance is section 9.
+
+**The automated review budget.** A hosted review bot on a free plan allows a few reviews per developer per hour, on a rolling window, and every push to a pull request that is not a draft spends one. Sessions that push under one person's account share that person's allowance across every repository. The owner set three rules on 2026-12-06 ("Yes, lets do 1 2 3 to maximize coderabbit free tier"):
+1. A pull request stays a draft until its fix rounds are done, and is marked ready once.
+2. Each fix round goes up as one push, not one push per commit.
+3. The hosted bot is one reviewer among several. Where another independent review ran on the head being merged, the bot's review is not a merge requirement. That review can be an independent reviewer session, a second model family, or the project's own AI review job. Its open threads still block the merge until they are fixed or answered and resolved. Each merge question names the reviews that ran on the head.
 
 ## 9. Conformance audits
 
