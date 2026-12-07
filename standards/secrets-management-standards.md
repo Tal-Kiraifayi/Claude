@@ -299,7 +299,7 @@ A project aligns when each item below is done and recorded in its overlay or REA
 | Value hash | No standard term found (key fingerprints are a different thing) | Adapt | A local term, kept distinct from key fingerprints and limited to high-entropy secrets |
 | Controls cross-reference | NIST CSF 2.0 PR.AA; NIST SP 800-53 Rev 5 IA-5 and SC-12; CIS Controls v8.1, controls 5 and 6; ISO/IEC 27001:2022 Annex A controls on authentication information and use of cryptography | Adopt | Control IDs for audits; no requirement beyond them |
 
-No Deviate rows. ADR 0013 records the decision to hold this as its own standard.
+No Deviate rows. ADR 0015 records one per-case Deviate from SE:09, for one kept CI secret. ADR 0013 records the decision to hold this as its own standard.
 
 ## 14. Sources
 
