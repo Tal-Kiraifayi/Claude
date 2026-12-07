@@ -270,7 +270,7 @@ A project aligns when each item below is done and recorded in its overlay or REA
 | Detection | Secret scanning and push protection (GitHub); a secret scanner as a CI check and a pre-commit hook (gitleaks as the example) | Adopt | Tier 0 controls |
 | Emergency access | Microsoft Entra emergency access accounts | Adapt | Extended from cloud tenants to the personal password manager kit |
 | Agent rules | OWASP Top 10 for LLM Applications 2025, LLM01 and LLM02 | Adapt | Agents add exposure surfaces (context, transcripts, screens) that the base standards do not name |
-| Project tiers | ITIL 4 tailoring of practices | Adapt | Every tier keeps all nine onboarding items; only the evidence and traceability scale with the project's regulation (ADR 0014) |
+| Project tiers | ITIL 4 tailoring of practices | Adapt | Every tier keeps all nine onboarding items. What scales with the project's regulation is the evidence, the traceability, the runbook depth (a shared format, or one per secret) and how a report-only end date is recorded (ADR 0014) |
 | Value hash | No standard term found (key fingerprints are a different thing) | Adapt | A local term, kept distinct from key fingerprints and limited to high-entropy secrets |
 | Controls cross-reference | NIST CSF 2.0 PR.AA; NIST SP 800-53 Rev 5 IA-5 and SC-12; CIS Controls v8.1, controls 5 and 6; ISO/IEC 27001:2022 Annex A controls on authentication information and use of cryptography | Adopt | Control IDs for audits; no requirement beyond them |
 
