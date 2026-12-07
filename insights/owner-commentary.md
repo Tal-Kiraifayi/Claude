@@ -70,3 +70,7 @@ Led to: `LICENSE` and ADR 0008.
 **12.** "make it share able" (the reading index)
 
 Led to: the index served publicly with GitHub Pages, and ADR 0011 (numbered 0009 until it was renumbered on 2026-12-05).
+
+**14.** (2026-12-06, on who agents act as) First: "what if we did a service principle for each project that was the back up breakglass". Then, after the research: "You're right. Like break glass was absolutely the wrong terminology to use, and there should be a different process to do a break glass account, which I don't think we need to worry about for the time being. As far as what I'm seeing here, let's go back to the Microsoft documentation online, and specifically let's look at the best practices around the well-architected framework and the AI ops documentation that I've shared in other sessions to consider how we should be doing this according to modern standards." To the package that followed (a per-project app identity for agents and automation; break-glass stays human; timing with the workstation work): "yes". To replacing the CI review job's stored subscription token with federation: "keep the token, document in md alt solution if wanted later".
+
+Led to: section 6 of `secrets-management-standards.md` (identity for agents and automation), ADR 0015, and `insights/claude-code-action-federated-auth.md`.
