@@ -164,7 +164,7 @@ Rules for these identities:
 - Each one is a configuration item with an inventory entry (section 3), an owner, and an access review at least once a year.
 - One identity per project. Never one identity shared across projects, and never a person's account for unattended work.
 - A non-human identity is never an emergency access account (section 9).
-- A stored secret that remains in CI because its issuer offers no federation is an exception to SE:09 ("do not store secrets in pipelines"). It is recorded in a decision record, scoped to an environment, rotated on its cryptoperiod (section 4), and revisited when federation becomes available.
+- A stored secret that remains in CI is an exception to SE:09 ("do not store secrets in pipelines"). It remains either because its issuer offers no federation, or because the owner chose to keep it, with the reason recorded. It is recorded in a decision record, scoped to an environment, and rotated on its cryptoperiod (section 4). It is revisited when federation becomes available, or when the owner's reason no longer holds. For the Claude Code GitHub Action, the federated alternative is on file in `insights/claude-code-action-federated-auth.md`.
 - Until a project's identities exist, a session acting under the person's own sign-in cannot be told apart from the person. A control that relies on "the person did this" (a label, an approval) is then a rule, not proof, and is recorded as such.
 
 ## 7. Prevention

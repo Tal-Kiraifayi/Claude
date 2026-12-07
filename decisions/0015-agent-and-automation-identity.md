@@ -35,7 +35,7 @@ Option 1, chosen by the owner on 2026-12-06. Section 6 of the secrets management
 ## Consequences
 
 - Each project gets a forge app as its automation identity, with an inventory entry and a yearly access review.
-- A CI secret that remains because its issuer offers no federation is a recorded exception to SE:09, scoped to an environment and revisited when federation becomes available.
+- A CI secret that remains is a recorded exception to SE:09, scoped to an environment. It remains either because its issuer offers no federation or because the owner chose to keep it. On 2026-12-06 the owner kept the Claude Code GitHub Action's subscription token: "keep the token, document in md alt solution if wanted later". The federated alternative is on file in `insights/claude-code-action-federated-auth.md`.
 - Until the identities exist, controls that rely on "the person did this" are recorded as rules, not proof.
 - Emergency access stays a separate, human process (section 9).
 - The standard moves to version 1.2. The reading index gains the sources cited.
