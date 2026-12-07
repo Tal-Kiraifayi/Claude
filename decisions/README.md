@@ -17,3 +17,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0011](0011-reading-index-on-github-pages.md) | Publish the reading index with GitHub Pages (renumbered from 0009) | Accepted |
 | [0012](0012-mit-for-code.md) | MIT for code; CC BY 4.0 stays for writing | Accepted |
 | [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Accepted |
+| [0014](0014-secrets-project-tiers.md) | Projects onboard to the secrets standard in two tiers | Accepted |

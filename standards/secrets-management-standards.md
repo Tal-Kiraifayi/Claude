@@ -1,6 +1,6 @@
 # Secrets management standards
 
-Read this before you create, store, hand over, use, rotate or revoke a secret, and as soon as a secret may have leaked. It extends the agentic engineering standards (`agentic-engineering-standards.md`, same folder). Version 1.0, 2026-12-06.
+Read this before you create, store, hand over, use, rotate or revoke a secret, and as soon as a secret may have leaked. It extends the agentic engineering standards (`agentic-engineering-standards.md`, same folder). Version 1.1, 2026-12-06. Version history: 1.0 the standard (ADR 0013); 1.1 project tiers for onboarding (section 11, ADR 0014).
 
 Disposition, under the SOP's comply-or-explain rule (full table in section 13):
 - **Adopt** the ITIL information security management practice and the OWASP Secrets Management Cheat Sheet as the base.
@@ -231,6 +231,14 @@ A project aligns when each item below is done and recorded in its overlay or REA
 - [ ] Leak response (section 8) is linked from the project's incident or security section.
 - [ ] Measures (section 12) are reported at each retrospective.
 
+**Project tiers.** Every project meets all nine items, whatever its tier. The tier sets how each item is evidenced and traced, not which controls apply. The owner sets a project's tier and records it in the project's overlay or README; a session never infers it.
+
+| Tier | When | Evidence per item | Trace | Runbooks (item 7) | Report-only end date (item 6) |
+|---|---|---|---|---|---|
+| Baseline | The default | One line per item in the project's security file or overlay: met, or what is missing | The line itself | One short shared format; one filled entry per secret | Recorded in the same line |
+| Regulated | The owner names the project regulated | A recorded result per item, dated: the test run, the commit, or the setting as read | Each item maps to an identifier in the project's own specification or decision records, cited in its commits, tests and pull requests. Changes go through the project's design and conformance review | One runbook per secret, with the date it was last followed | A decision record with its identifier |
+| Anything else | Escalate to the owner | | | | |
+
 ## 12. Measures
 
 | Measure | Established name | Tells you | Data source |
@@ -262,6 +270,7 @@ A project aligns when each item below is done and recorded in its overlay or REA
 | Detection | Secret scanning and push protection (GitHub); a secret scanner as a CI check and a pre-commit hook (gitleaks as the example) | Adopt | Tier 0 controls |
 | Emergency access | Microsoft Entra emergency access accounts | Adapt | Extended from cloud tenants to the personal password manager kit |
 | Agent rules | OWASP Top 10 for LLM Applications 2025, LLM01 and LLM02 | Adapt | Agents add exposure surfaces (context, transcripts, screens) that the base standards do not name |
+| Project tiers | ITIL 4 tailoring of practices | Adapt | Every tier keeps all nine onboarding items; only the evidence and traceability scale with the project's regulation (ADR 0014) |
 | Value hash | No standard term found (key fingerprints are a different thing) | Adapt | A local term, kept distinct from key fingerprints and limited to high-entropy secrets |
 | Controls cross-reference | NIST CSF 2.0 PR.AA; NIST SP 800-53 Rev 5 IA-5 and SC-12; CIS Controls v8.1, controls 5 and 6; ISO/IEC 27001:2022 Annex A controls on authentication information and use of cryptography | Adopt | Control IDs for audits; no requirement beyond them |
 
