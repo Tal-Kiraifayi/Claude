@@ -85,7 +85,7 @@ run_case other_head_refused "is not the approved" "[$p]" "$no_threads" "fedcba98
 run_case bad_interval_refused "must be whole seconds" "[$p]" "$no_threads" "$head_sha" --check-only 0
 # A credentialed read that fails must refuse, never merge (secrets standard, section 7: fail closed).
 run_case thread_read_error_refused "cannot read review threads" "[$p]" "ERROR" "$head_sha" ""
-run_case thread_count_garbage_refused "unexpected thread count" "[$p]" '{"data":null}' "$head_sha" ""
+run_case thread_count_garbage_refused "cannot read review threads" "[$p]" '{"data":null}' "$head_sha" ""
 STUB_HEAD_OVERRIDE=ERROR run_case head_read_error_refused "cannot read the head" "[$p]" "$no_threads" "$head_sha" ""
 run_case merges_when_all_hold "MERGED owner/repo#7" "[$p]" "$no_threads" "$head_sha" ""
 [ -f "$work/merges_when_all_hold/merged" ] || { echo "FAIL  merges_when_all_hold: no merge call"; failures=$((failures + 1)); }
