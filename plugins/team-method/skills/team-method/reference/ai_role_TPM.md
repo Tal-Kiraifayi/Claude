@@ -646,6 +646,9 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | A lesson recorded but never turned into a change | A countermeasure with a status, reviewed at each retrospective |
 | Copying the method into each project | This SOP plus a project overlay |
 | A diagram decision that tests two conditions at once | One condition per node, mandatory gates first |
+| `cmd \| grep -q x` as a condition in a script with `set -o pipefail` | `cmd \| grep x > /dev/null`. `grep -q` exits at the first match, the writer gets SIGPIPE, and pipefail reports the pipeline as failed even on a match. A merge queue waited 45 minutes on this (2026-12-06) |
+| A report-only gate trusted while its credentialed step fails | The gate fails when the step did not authenticate or did not run (secrets standard, section 7). A broken token passed silently for an hour behind a green job (2026-12-07) |
+| Claims of outcome in pull request text an AI reviewer reads ("closes the findings") | Describe the change only; the reviewer judges the outcome |
 
 ## 19. Glossary
 
