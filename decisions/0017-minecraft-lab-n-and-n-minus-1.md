@@ -37,7 +37,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   - Is there a new stable Minecraft release?
   - Are Paper and NeoForge builds for it available?
   - What changed (release notes, loader changes)?
-  - Does each project build and pass its checks against the new version?
+  - Does each project build and pass its checks against the new version? (This is the author's reading of the owner's "check for differences and regressions"; pending the owner's confirmation.)
 
   When something is new, the session presents a report to the owner: differences, regressions, and which projects are ready or blocked. With nothing new, it records a one-line "no change".
 - **The roll is the owner's call:** it starts only on the owner's OK, given in the Executive Coordination session, never from a report, a peer session or a schedule. On the OK:
@@ -46,14 +46,14 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   3. Save the converted world as the new baseline snapshot.
   4. Today's Lab N becomes Lab N−1.
   5. The new snapshot becomes Lab N.
-  6. The old N−1 is deprecated: archived, not deleted, and retired from testing.
-- **Every snapshot is kept,** named by version, so any version's baseline can be restored.
+  6. The old N−1 is deprecated (the owner's word) and retired from testing. Whether it's archived or deleted is being confirmed with the owner.
+- **Snapshots are named by version.** How long a deprecated snapshot is kept follows the owner's answer on archiving (pending).
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
 
 ## Consequences
 
 - Hallonia and Doggo share one version policy and one fixture, so joint compatibility testing needs no extra world.
-- Doggo's ADR 0002 ("latest stable or N−1") is superseded by this record. Its daily upstream check becomes an input to the Executive Coordination report.
+- Doggo's ADR 0002 ("latest stable or N−1") is to be superseded by this record. The change in the MC-Doggo-Mod repository is a tracked follow-up (a Codex PR, through the Doggo TPM/ORC session). Its daily upstream check becomes an input to the Executive Coordination report.
 - A scheduled task in the Executive Coordination session is now a dependency. If it fails or is off, no roll happens; that is the safe state, and the session reports the gap once.
-- Each roll costs one world conversion and one archived snapshot. Disk use grows by one world copy per version.
-- Revisit if a third modding project joins with a different platform cadence, or if the owner stops using the lab base world.
+- Each roll costs one world conversion and one new snapshot. Disk use depends on the archiving answer.
+- Revisit if a project on a different loader or release cadence joins, or if the owner stops using the lab base world.
