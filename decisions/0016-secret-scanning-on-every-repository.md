@@ -26,7 +26,7 @@ Codex was writing to MC-Doggo-Mod, a public repository with scanning off, and Co
 
 1. **A rule in the standard plus a check by every agent plus a scheduled audit.** On public repositories, the forge's scanning and push protection are mandatory. On private repositories where the forge doesn't offer them, the CI scanner and the pre-commit hook become mandatory, and the gap is recorded. Chosen.
 2. **The rule in agent instructions only.** Rejected. It is the state that let two public repositories run without scanning: claimed, not enforced.
-3. **Buy GitHub Secret Protection for the private repositories.** Deferred. It needs the repositories in an organization on a paid plan. That is a cost decision for the owner, and is revisited if a private repository holds anything a CI scan can't cover.
+3. **Buy GitHub Secret Protection for the private repositories.** Rejected by the owner, 2026-12-08: "Let's keep this free. So we'll use the get link solution as recommended." ("get link" is dictation for gitleaks.) It would need the repositories in an organization on a paid plan.
 4. **Make the private repositories public to get scanning for free.** Rejected. The private repositories hold process, secrets inventories and personal data by design.
 
 ## Decision
@@ -44,6 +44,6 @@ Disposition: **Adopt** GitHub secret scanning and push protection wherever the f
 ## Consequences
 
 - Two public repositories were turned on during this decision (MC-Doggo-Mod, Claude), on the owner's instruction.
-- Private repositories rely on the CI scanner. It only sees what is pushed to a pull request or branch it runs on, and the pre-commit hook can be skipped. That residual risk is accepted until option 3 is revisited.
+- Private repositories rely on the CI scanner. It only sees what is pushed to a pull request or branch it runs on, and the pre-commit hook can be skipped. The owner accepted that residual risk to keep the tooling free.
 - Each project's rules file (`AGENTS.md`, `CLAUDE.md`) gains the agent check, so the runtimes without Claude's hooks carry it too.
-- Revisit when the repositories move to an organization with Secret Protection, or when the forge offers scanning on private personal repositories.
+- Revisit when the forge offers scanning on private personal repositories at no cost, or if a private repository comes to hold something a CI scan can't cover.
