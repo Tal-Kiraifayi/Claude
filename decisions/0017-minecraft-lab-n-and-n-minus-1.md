@@ -46,8 +46,8 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   3. Save the converted world as the new baseline snapshot.
   4. Today's Lab N becomes Lab N−1.
   5. The new snapshot becomes Lab N.
-  6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. What happens to the archive after that is pending: the owner's message was cut off, and the reading "then delete it" is unconfirmed.
-- **Snapshots are named by version.** At most one archived N−2 exists during a changeover; its fate after the new N is confirmed is pending the owner.
+  6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
+- **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working.
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
 
 ## Consequences
@@ -55,5 +55,5 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
 - Hallonia and Doggo share one version policy and one fixture, so joint compatibility testing needs no extra world.
 - Doggo's ADR 0002 ("latest stable or N−1") is to be superseded by this record. The change in the MC-Doggo-Mod repository is a tracked follow-up (a Codex PR, through the Doggo TPM/ORC session). Its daily upstream check becomes an input to the Executive Coordination report.
 - A scheduled task in the Executive Coordination session is now a dependency. If it fails or is off, no roll happens; that is the safe state, and the session reports the gap once.
-- Each roll costs one world conversion and one new snapshot. Disk use depends on the archiving answer.
+- Each roll costs one world conversion and one new snapshot. Extra disk use is one archived world copy, held for at most the changeover plus 72 hours.
 - Revisit if a project on a different loader or release cadence joins, or if the owner stops using the lab base world.
