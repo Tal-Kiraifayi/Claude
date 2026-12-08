@@ -54,6 +54,7 @@ Look here first. Use the current version of each.
 | Code | Gang of Four *Design Patterns*; Clean Code; Clean Architecture; Ports and Adapters |
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
+| Minecraft mod build and test | ADR 0017: every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it, blue-green style. A version roll is a normal change: a daily check and report by Executive Coordination, then the owner's OK |
 | Secrets and credentials | ITIL information security management; OWASP Secrets Management Cheat Sheet; NIST SP 800-57 Part 1 and SP 800-63B-4; NIST SP 800-61 for leaks. Read `secrets-management-standards.md` (same folder) before creating, handing over, rotating or revoking any secret, and when one may have leaked |
 
 ## 4. Solution type

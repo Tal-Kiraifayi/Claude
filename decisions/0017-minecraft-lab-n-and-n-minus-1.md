@@ -1,4 +1,4 @@
-# 0017. Minecraft modding: one lab world, run as N and N−1 instances, rolled on the owner's approval
+# 0017. Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval
 
 - Status: Accepted
 - Date: 2026-12-08
@@ -13,6 +13,10 @@ Minecraft converts a world forward when a newer version opens it, and a converte
 The owner, 2026-12-08: "Decision is going to be that there will be 2 lab instances using the same [lab base world]. The prior save of a prior version, and then on update day, when that version is automatically upgraded in the new client, that one will be saved and then pushed to the second lab instance, and will always maintain an N1 and an N instance effectively. And then N1 will get deprecated when a new primary version comes out. And to initiate that process, I have to give the OK in the executor thread to approve it, but the executor should be every day checking as a scheduled task to see if there's a new version and to check for differences and regressions if there is, to present that to me as a report to make an educated decision before kicking off, basically creating a new modern one and then rolling the environments."
 
 (The world's name is redacted. "The executor thread" is the Executive Coordination session.)
+
+The owner, 2026-12-08, confirming the blue-green framing: "Yes this should be the build test standard for all Mc mods we do".
+
+**Scope:** this is the build and test standard for every Minecraft mod project the owner runs, current (Hallonia, MC-Doggo-Mod) and future. A new Minecraft project adopts it at onboarding; a project that can't must record a Deviate with its own decision record.
 
 ## Options considered
 
