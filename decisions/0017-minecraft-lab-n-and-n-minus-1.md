@@ -46,8 +46,8 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   3. Save the converted world as the new baseline snapshot.
   4. Today's Lab N becomes Lab N−1.
   5. The new snapshot becomes Lab N.
-  6. The old N−1 is deprecated (the owner's word) and retired from testing. Whether it's archived or deleted is being confirmed with the owner.
-- **Snapshots are named by version.** How long a deprecated snapshot is kept follows the owner's answer on archiving (pending).
+  6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. What happens to the archive after that is pending: the owner's message was cut off, and the reading "then delete it" is unconfirmed.
+- **Snapshots are named by version.** At most one archived N−2 exists during a changeover; its fate after the new N is confirmed is pending the owner.
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
 
 ## Consequences
