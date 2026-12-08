@@ -68,6 +68,7 @@ The heuristics are in `standards/decision-heuristics.md`.
 | Recommendation acceptance | The owner's answers vs the desk's recommendation | Tracked; a falling rate means the recommendations need work |
 
 ## Consequences
+- **Actions the app's permission check gates still need the owner's words typed in the acting session.** On 2026-12-08 the app refused a merge made on a go the owner gave at the desk and the harness orchestrator relayed. The desk relay counts under this ADR, but not to the app. So for a gated action (merges, hooks, settings), the desk works the decision through with the owner and then hands over one ready-to-paste line for the acting session. Whether a standing approval typed once in the acting session satisfies the check (ADR 0019) is a Hypothesis to test.
 - The owner gets one place for decisions, and one digest a day, instead of pings from several sessions.
 - Sessions stop deciding in the gaps: anything not S or H waits in the desk's queue, and build work continues around it.
 - Two sessions are now single points of coordination. If the desk is down, decisions queue at the harness orchestrator and reach the owner directly only for incidents.
