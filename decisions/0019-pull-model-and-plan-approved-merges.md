@@ -9,7 +9,7 @@
 The owner, 2026-12-08: "I'm not sure how you can add this in, but we need to find a way to where once we've written our execution plans for the whole project, 80% of the work should just be done one work item after another pulled from the backlog, just like my ICs at work would do."
 
 On the same day the line kept stopping on the owner, for three reasons:
-1. **Decisions surfaced mid-build.** For example, D152-D168 in MEEP were all raised during the restore work (7c).
+1. **Decisions surfaced mid-build.** For example, one project raised a run of 17 decisions during a single piece of restore work.
 2. **Every merge needed a per-item go,** even for routine items that passed every gate.
 3. **"Ready" had no checked definition.**
 
@@ -25,7 +25,7 @@ ADR 0018 made the owner's decisions the recognised constraint and set up a decis
 
 Disposition:
 - **Adopt** Kanban: pull, WIP limits, explicit policies.
-- **Adopt** the Scrum definitions of ready and done.
+- **Adopt** the Definition of Done (Scrum Guide); **Adapt** a Definition of Ready (common practice, not in the Scrum Guide).
 - **Adopt** Theory of Constraints Drum-Buffer-Rope:
   - the owner's decisions are the drum;
   - a buffer of decided, Ready items sits ahead of the builders;
@@ -39,6 +39,7 @@ Disposition:
 | **Pull loop** | Each builder (an orchestrator session, Codex, or another agent) takes the top Ready item, works it to done, then takes the next. **WIP limit: one item per builder.** Parallel builders take only items with no dependency on each other and no shared files. |
 | **Merge as a standard change** | The owner's approval of an execution plan, recorded with the plan's version, pre-authorizes the merge of each of its items once every gate passes: CI, the review bot, Codex, and the project's merge gate (for example mergeq or merge-gated.sh). No per-item go. |
 | **Exceptions that still need the owner's go** | A change to a security control, a hook, a secret path or permissions; owner data or money; a gate override; anything outside the approved plan; a change to a standard, policy or heuristic; anything a project rule says needs the owner's own word. |
+| **Freeze once asked** | Once a PR's merge question goes out (or the PR is on a desk card), the PR is frozen until it merges or the owner holds it. Later changes go to a follow-up PR. Exception: an update-branch with an unchanged patch-id, no conflict and green checks keeps its go. |
 | **Exceptions don't stop the line** | A question found mid-build puts that item on hold, goes to the decision desk, and the builder takes the next Ready item. |
 | **Definition of done** | The project's own definition, plus: the merge is recorded against the plan version that authorized it. |
 
@@ -56,7 +57,9 @@ Disposition:
 - The owner approves plans and answers decision sweeps, rather than approving each merge.
 - A plan's quality now carries more weight. A vague plan produces items that fail the definition of ready, and they show up as blocked, not as surprise questions.
 - The change failure rate is the safeguard. If it rises, pre-authorization is suspended for that project until a review, the same as a withdrawn rule under SOP §6.
-- **Verified 2026-12-08:** with the owner's Standing rule 2 typed in the harness orchestrator, the first plan merge (MEEP #149, item N2, pinned plan 5157cf4) and records-only merges (Hallonia-CaaS #12 and #13, MEEP #145 and #148) completed with no refusal from the app's permission check. The 80% measure counts from that date.
-  - Plan membership is checked against the item set the owner approved: MEEP's merge script reads a pinned plan commit, and for Hallonia the orchestrator checks the desk's recorded list.
-  - A head that moved only by an update-branch keeps its go when the patch-id is unchanged, there is no conflict and checks are green (the owner's D114-A).
+- **This ADR Adapts the TPM SOP's "one merge go covers one PR at one head".** A plan-approved merge is a standard change, and its pin is the approved plan version plus the PR head; no per-item go. The TPM SOP is to be aligned (stacked PR #25 does it).
+- Standing rule 2 (typed by the owner in the harness orchestrator, 2026-12-08): "Standing rule 2: items on Hallonia's and MEEP's approved plans merge without a per-PR go when their definition of done is met, every gate is green, the head is frozen and nothing deviates from the plan. Records-only PRs merge once the decision desk confirms the quotes are verbatim and checks are green. Deviations, security/hook/permission changes, my data or money, gate overrides and anything outside the plan still need my go. List every such merge in the daily digest."
+- **Permission path verified 2026-12-08 (n = 5: one plan merge and four records-only merges, no refusal).** With Standing rule 2 typed in the harness orchestrator, the first plan merge and four records-only merges (two of them in a project's private process repo) completed with no refusal from the app's permission check. The 80% measure counts from that date. Whether the gates are sufficient is still open; it is measured by the change failure rate.
+  - **Known limit:** plan membership is checked differently per project. One project checks it against a pinned plan commit; the other checks it against the decision desk's recorded list, which isn't pinned in the repo.
+  - A head that moved only by an update-branch keeps its go when the patch-id is unchanged, there is no conflict and checks are green (the owner's update-only rule).
 - Revisit after the first epic run under this model on each project.
