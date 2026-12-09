@@ -105,6 +105,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
+- **Owner choices go on button cards** (the multiple-choice question tool), one decision at a time with the recommendation first. A standing requirement from the owner (TPM SOP, owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
 - **Before proposing anything bespoke,** produce the standards alignment table (section 2).
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).
