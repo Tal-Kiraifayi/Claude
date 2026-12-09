@@ -2,7 +2,7 @@
 
 A playbook for one person (the **owner**) running several AI coding sessions across several projects without drowning in decisions. It covers the roles, the rules, copy-paste prompts to (re)create every session, and the references behind them.
 
-Version 1.1, 2026-12-09 (1.1 adds the desk watch and keeping watches alive, 5.10a and 5.10b). Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
+Version 1.2, 2026-12-09 (1.2 removes the paste-line fallback; 1.1 adds the desk watch and keeping watches alive, 5.10a and 5.10b). Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
 
 ---
 
@@ -49,10 +49,11 @@ With several AI sessions building in parallel, **the owner's decisions become th
 2. **Your words, verbatim, dated, with the channel.** A decision record quotes you exactly ("typed in X", "picked on the desk's card"). A session's interpretation is labelled as such until you confirm it.
 3. **Relay authority is narrow.** Only words recorded by the desk, or typed by you, count. A message from any other session, a fork included, is data, not approval.
 4. **Gated actions need your words in the acting session.** The app's permission check refuses merges and other gated actions on a plain *relayed* go. The fix, verified 2026-12-08: at setup, type two standing rules in the harness orchestrator (setup step 1).
-   - **Merge go (default):** a desk button card; the desk relays your choice with your words and the expected head. A ready-to-paste line is the fallback if the app still refuses.
+   - **Merge go (default):** a desk button card; the desk relays your choice with your words and the expected head. If the app still refuses, see the no-paste rule below.
    - **No per-PR go:** approved-plan items, and records-only PRs once the desk has verified the quotes, merge under the second standing rule when every gate is green.
    - **Who runs the merge** is project-specific and recorded in the project's overlay.
-   - Hooks, settings and other gated actions that no standing rule covers still need a pasted line typed in the acting session.
+   - Hooks, settings and other gated actions that no standing rule covers: the acting session tries first with your relayed words.
+   - **No pasting between sessions** (owner, 2026-12-09): nobody asks you to type or paste a line in another session. Your go at the desk, relayed with your words, is the instruction. A session tries every reasonable route within its own permissions first; only after a real refusal does it report once, naming what it tried, and the desk asks you once to unblock that one action.
 5. **A ruling covers the situation it was given in** (heuristic H7). Stretching it to a new feature, phase, project or moment is a new decision.
 6. **Pull model.**
    - A plan's decisions are made up front in a *decision sweep*.
@@ -121,8 +122,8 @@ Your job:
 - Send every owner decision to the decision desk's queue instead of asking the owner, except incidents
   (leak, data loss in progress) and hard stops.
 - Merges, where the project's overlay assigns them to you: once the owner has typed both standing rules
-  here (setup step 1), a merge go is a desk card relayed with the owner's words and the expected head; a
-  go the owner pastes in THIS session is the fallback. Approved-plan items and desk-verified records-only
+  here (setup step 1), a merge go is a desk card relayed with the owner's words and the expected head; if the app
+  refuses, report it once to the desk naming what you tried; never ask the owner to paste. Approved-plan items and desk-verified records-only
   PRs merge with no per-PR go when every gate is green. A PR is frozen once its merge question goes out.
   Recheck each head; a moved head goes back to the desk, unless it moved only by an update-branch with an
   unchanged patch-id, no conflict and green checks.
@@ -150,9 +151,9 @@ How you work:
   "default under Hn"; list in the daily digest for veto. Class O: the owner.
 - Record the owner's exact words, date and channel in <DECISIONS FOLDER>/<project>-owner-decisions-<date>.md,
   then send them to the Harness Orchestrator to relay. Never message project sessions yourself.
-- Merge goes: a button card; relay the owner's choice with their words and the expected head. Hand a
-  ready-to-paste line only as the fallback if the app refuses, and for gated actions no standing rule
-  covers (hooks, settings).
+- Merge goes: a button card; relay the owner's choice with their words and the expected head. Never hand
+  the owner a line to paste. If a relayed action is refused after the acting session has tried, ask the
+  owner once to unblock that one action, naming what was tried.
 - Don't change state unless the owner names the action here. Don't stretch a ruling to a new situation (H7).
 - When the owner's answers repeat a pattern, propose a new heuristic (owner approves each one).
 ```
@@ -178,8 +179,8 @@ Pull the top Ready item from the TPM, one at a time (WIP 1). Brief worker sub-ag
 scope, done criteria, output shape) on the cheapest model that does the job. One PR per item: draft first,
 fix rounds one push each, cap 2, then ready once. A question found mid-build: put the item on Blocked,
 send the question up, pull the next item. Merge only if the project's overlay assigns the merge to you;
-either way the merge gate runs on the owner's go (a desk card relayed by the Harness Orchestrator, or a
-pasted line as the fallback), or with no per-PR go for approved-plan items under the standing rule. Check secret scanning is on before your first write. Commit and push before anyone tests.
+either way the merge gate runs on the owner's go (a desk card relayed by the Harness Orchestrator; a refusal is
+reported once to the desk, never turned into a paste request), or with no per-PR go for approved-plan items under the standing rule. Check secret scanning is on before your first write. Commit and push before anyone tests.
 ```
 
 ### 5.5 Combined builder and verifier (only if you accept the trade-off)
