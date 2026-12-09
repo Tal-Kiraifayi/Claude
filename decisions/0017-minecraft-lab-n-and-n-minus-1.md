@@ -12,7 +12,7 @@ Minecraft converts a world forward when a newer version opens it, and a converte
 
 The owner, 2026-12-08: "Decision is going to be that there will be 2 lab instances using the same [lab base world]. The prior save of a prior version, and then on update day, when that version is automatically upgraded in the new client, that one will be saved and then pushed to the second lab instance, and will always maintain an N1 and an N instance effectively. And then N1 will get deprecated when a new primary version comes out. And to initiate that process, I have to give the OK in the executor thread to approve it, but the executor should be every day checking as a scheduled task to see if there's a new version and to check for differences and regressions if there is, to present that to me as a report to make an educated decision before kicking off, basically creating a new modern one and then rolling the environments."
 
-(The world's name is redacted. "The executor thread" is the Executive Coordination session.)
+(The world's name is redacted. "The executor thread" is the harness orchestrator (Executive Coordination) session.)
 
 The owner, 2026-12-08, confirming the blue-green framing: "Yes this should be the build test standard for all Mc mods we do".
 
@@ -37,10 +37,14 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   - Is there a new stable Minecraft release?
   - Are Paper and NeoForge builds for it available?
   - What changed (release notes, loader changes)?
-  - Does each project build and pass its checks against the new version? (This is the author's reading of the owner's "check for differences and regressions"; pending the owner's confirmation.)
+  - Does each project build and pass its checks against the new version? Status of this clause: Proposed (awaiting the owner's confirmation). It is the author's reading of the owner's "check for differences and regressions".
 
-  When something is new, the session presents a report to the owner: differences, regressions, and which projects are ready or blocked. With nothing new, it records a one-line "no change".
-- **The roll is the owner's call:** it starts only on the owner's OK, given in the Executive Coordination session, never from a report, a peer session or a schedule. On the OK:
+  When something is new, the session presents a report to the owner through the decision desk (the owner-facing desk session, ADR 0018): differences, regressions, and which projects are ready or blocked. With nothing new, it records a one-line "no change".
+- **The roll is the owner's call:** it starts only on the owner's OK, never from a report, a peer session or a schedule. Under the decision-desk model (ADR 0018) the OK is given in one of two ways:
+  - typed by the owner in the harness orchestrator (Executive Coordination) session; or
+  - given on a decision-desk card and relayed to the harness orchestrator with the owner's words quoted.
+
+  On the OK:
   1. Copy Lab N's world.
   2. The new client and server open the copy, so it is converted forward once.
   3. Save the converted world as the new baseline snapshot.
@@ -49,6 +53,15 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
 - **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working.
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
+
+## Standards alignment
+
+| Element | Standard | Disposition | Reason |
+|---|---|---|---|
+| Lab world and its snapshots | ITIL service configuration management (configuration item, baseline) | Adopt | The world is a shared fixture; each version's snapshot is a baseline |
+| The roll | ITIL change enablement (normal change) | Adopt | One-way and affects every project, so it needs the owner's authorization |
+| Lab N and Lab N−1 | Blue-green deployment | Adapt | Tailored in three ways: applied to a test fixture, not a production service; the "green" instance is made by a one-way conversion, so there is no switch back, and N−1 stays available instead; the previous-previous instance (N−2) is archived, then deleted 72 hours after the new Lab N is confirmed |
+| Daily check and report | ITIL monitoring and event management | Adopt | A scheduled check that reports only when something changed |
 
 ## Consequences
 
