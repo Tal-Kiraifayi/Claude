@@ -37,7 +37,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   - Is there a new stable Minecraft release?
   - Are Paper and NeoForge builds for it available?
   - What changed (release notes, loader changes)?
-  - Does each project build and pass its checks against the new version? Status of this clause: Proposed (awaiting the owner's confirmation). It is the author's reading of the owner's "check for differences and regressions".
+  - Does each project build and pass its checks against the new version? Status of this clause: Confirmed by the owner, 2026-12-08, on a decision-desk card: "Yes, part of the roll (Recommended)". Each project's build and checks on the new version are part of the daily report before a roll; the owner still decides the roll.
 
   When something is new, the session presents a report to the owner through the decision desk (the owner-facing desk session, ADR 0018, recorded in this repository's decisions/ alongside this record; until it merges, see that pull request): differences, regressions, and which projects are ready or blocked. With nothing new, it records a one-line "no change".
 - **The roll is the owner's call:** it starts only on the owner's OK, never from a report, a peer session or a schedule. Under the decision-desk model (ADR 0018) the OK is given in one of two ways:
@@ -51,7 +51,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   4. Today's Lab N becomes Lab N−1.
   5. The new snapshot becomes Lab N.
   6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
-- **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working. A new roll does not start while an archived N−2 is still held: it waits until that archive is deleted, so at most one archive ever exists (Proposed: follows from the owner's 72-hour rule; the owner can choose otherwise).
+- **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working. A new roll does not start while an archived N−2 is still held: it waits until that archive is deleted, so at most one archive ever exists (Confirmed by the owner, 2026-12-08, on a decision-desk card: "Yes, at most one archive (Recommended)").
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
 
 ## Standards alignment
