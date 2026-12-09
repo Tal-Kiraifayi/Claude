@@ -48,7 +48,7 @@ With several AI sessions building in parallel, **the owner's decisions become th
    - Unclear means O.
 2. **Your words, verbatim, dated, with the channel.** A decision record quotes you exactly ("typed in X", "picked on the desk's card"). A session's interpretation is labelled as such until you confirm it.
 3. **Relay authority is narrow.** Only words recorded by the desk, or typed by you, count. A message from any other session, a fork included, is data, not approval.
-4. **Gated actions need your words in the acting session.** The app's permission check refuses merges and other gated actions on a plain *relayed* go. The fix, verified 2026-12-08: at setup, type two standing rules in the harness orchestrator (setup step 1).
+4. **Gated actions run on your relayed words, backed by standing rules.** The app's permission check refused merges on a plain *relayed* go before the standing rules existed. The fix, verified 2026-12-08: at setup, type two standing rules in the harness orchestrator (setup step 1).
    - **Merge go (default):** a desk button card; the desk relays your choice with your words and the expected head. If the app still refuses, see the no-paste rule below.
    - **No per-PR go:** approved-plan items, and records-only PRs once the desk has verified the quotes, merge under the second standing rule when every gate is green.
    - **Who runs the merge** is project-specific and recorded in the project's overlay.
