@@ -2,7 +2,7 @@
 
 A playbook for one person (the **owner**) running several AI coding sessions across several projects without drowning in decisions. It covers the roles, the rules, copy-paste prompts to (re)create every session, and the references behind them.
 
-Version 1.0, 2026-12-08. Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
+Version 1.1, 2026-12-09 (1.1 adds the desk watch and keeping watches alive, 5.10a and 5.10b). Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
 
 ---
 
@@ -98,7 +98,7 @@ Rebuild in this order:
 3. **Per project:**
    - a verifier (5.3) and a builder (5.4); or one combined session (5.5) if you accept the trade-off;
    - for an external builder, a liaison (5.6), plus the builder's rules block (5.7).
-4. The harness orchestrator sets up scheduled tasks (5.8, 5.9) and the stall watch (5.10).
+4. The harness orchestrator sets up scheduled tasks (5.8, 5.9) and the stall watch (5.10); the desk sets up its own watch (5.10a); every watch is kept alive until its session is archived (5.10b). Give 5.10b to each session that sets up a watch; it saves its watch's exact prompt and schedule in its memory or role note, so it can recreate the watch word for word.
 5. **Verify:**
    - each session states its role and reads its overlay;
    - the desk asks you one test decision on a button card;
@@ -234,8 +234,41 @@ defaults per day, vetoes per heuristic, share of items finished without reaching
 ### 5.10 Stall watch (orchestrator, every 5 minutes)
 ```text
 Check <PROJECT SESSION>. If it is running and has had no activity for more than 5 minutes, read its last
-events; if it is waiting on an approval or permission prompt, tell the owner in one line what and for how
-long. Otherwise say nothing.
+events; if it is waiting on an approval or permission prompt, send it to the decision desk in one line
+(what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, or the desk
+session is not running or has not acknowledged within 15 minutes, tell the owner directly, once. Otherwise
+say nothing.
+```
+
+### 5.10a Desk watch (decision desk, every 5 minutes)
+The owner's main point of contact gets its own tick, so the owner sees what needs them in one place.
+```text
+Desk watch tick. Read-only. List the project sessions and read pending notifications. Report to the owner
+ONLY if something is actionable for them and not already reported to them for the same stall or item: a
+session waiting on a permission or approval prompt or on the owner's input (whether you saw it or the
+orchestrator relayed it); a session stalled for over 20 minutes with work in flight; or a desk item due (a
+card or quote check unanswered). Report each stall or item once. Name the session with a link and the
+one action, phone-readable, one or two lines. Never nudge or message project sessions yourself; stalls go to
+the orchestrator in one message. Never ask the owner to paste anything. If nothing is actionable, reply only:
+"Watch: nothing to report."
+```
+The orchestrator keeps its stall watch and its nudges, and sends anything for the owner to the desk, so the owner never hears it twice.
+
+### 5.10b Keeping watches alive (every session with a watch)
+A watch that has been turned on stays on until its session is archived. Session-scoped scheduled jobs (in Claude Code, `CronCreate`) die when the app or process restarts, and they expire after 30 days. So every session with a watch:
+1. On the first turn after a restart or resume, and on any notice that a scheduled job ran for the last time, lists its jobs (`CronList`). If the watch is missing, it recreates it with the same prompt, word for word, and tells the owner once, in one line.
+2. Keeps the watch's prompt and schedule in its memory or role note, so it can be recreated exactly.
+3. Deletes the watch only when the session is archived, or on the owner's word.
+
+Enforcement: a `SessionStart` hook with matcher `resume` in the user-level settings prints a reminder into every resumed session. It only prints text and never runs a job; sessions without a watch ignore it.
+```json
+"hooks": {
+  "SessionStart": [
+    { "matcher": "resume",
+      "hooks": [ { "type": "command",
+        "command": "echo 'Watch keep-alive: if this session had a watch enabled, run CronList now; if it is missing, recreate it word for word and tell the owner once.'" } ] }
+  ]
+}
 ```
 
 ### 5.11 Review walk-through (desk, any time)
