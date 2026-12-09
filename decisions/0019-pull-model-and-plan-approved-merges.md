@@ -56,4 +56,5 @@ Disposition:
 - The owner approves plans and answers decision sweeps, rather than approving each merge.
 - A plan's quality now carries more weight. A vague plan produces items that fail the definition of ready, and they show up as blocked, not as surprise questions.
 - The change failure rate is the safeguard. If it rises, pre-authorization is suspended for that project until a review, the same as a withdrawn rule under SOP §6.
+- Whether the app's permission check accepts a plan-level pre-authorization is **untested** (a Hypothesis). As of 2026-12-08, only the per-batch form is verified (ADR 0018): the owner's standing rule typed in the harness orchestrator, plus a desk-card go naming the PRs and their expected heads. The first plan approved under this ADR is the test. Until it passes, merges use the per-batch desk go.
 - Revisit after the first epic run under this model on each project.
