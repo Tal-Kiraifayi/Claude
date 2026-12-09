@@ -545,7 +545,7 @@ Interrupt the owner only for something actionable that is theirs to decide; batc
 - each question stands on its own;
 - the chat text before the card is a line or two.
 
-The owner directed this on 2026-12-08 as a standing requirement. It follows a common accessibility convention: discrete choices are easier to read and answer than blocks of text, especially on a phone. It is not optional. A session that can't show a card (a headless run, an external agent) sends the question to the decision desk (ADR 0018), which shows it. Free text is used only where the answer can't be a choice (a name, a number, a wording); the card's "Other" option covers that. For a gated action, a desk card relayed with the owner's words is the default; a paste line is the fallback (ADR 0018).
+The owner directed this on 2026-12-08 as a standing requirement. It follows a common accessibility convention: discrete choices are easier to read and answer than blocks of text, especially on a phone. It is not optional. A session that can't show a card (a headless run, an external agent) sends the question to the decision desk (ADR 0018), which shows it. Free text is used only where the answer can't be a choice (a name, a number, a wording); the card's "Other" option covers that. For a gated action, a desk card relayed with the owner's words is the instruction. No session asks the owner to paste a line; a session tries first and reports a real refusal once (ADR 0018, update of 2026-12-09).
 
 ## 13. Context, hand-over and the human in the loop
 

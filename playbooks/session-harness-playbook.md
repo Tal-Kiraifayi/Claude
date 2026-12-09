@@ -19,7 +19,7 @@ With several AI sessions building in parallel, **the owner's decisions become th
 
 | Role | One per | Does | Never |
 |---|---|---|---|
-| **Owner** (you) | — | Product owner and change authority. Approves plans, answers class O decisions, gives merge goes (on a desk card by default, typed as the fallback) | — |
+| **Owner** (you) | — | Product owner and change authority. Approves plans, answers class O decisions, gives merge goes (on a desk card, relayed with your words; a real refusal is reported to you once, never turned into a paste request) | — |
 | **Decision desk** | Owner | Keeps the decision queue; gives one decision at a time with options and a recommendation (a button card on the phone); records your exact words with the date; applies the heuristics to reversible decisions; writes a daily digest; hands decisions to the harness orchestrator | Change things (repos, settings, sessions) unless you name the action there; message project sessions directly |
 | **Harness orchestrator** (called EXE here) | Owner | Starts, renames and archives sessions; relays your decisions; runs merges where the project's overlay assigns them to it (on your go relayed from a desk card with your words and the expected head, or with no per-PR go for approved-plan items and desk-verified records-only PRs); scheduled tasks; tooling; a stall watch | Bring decisions to you except incidents and hard stops; decide what you haven't |
 | **Verifier** (TPM) | Project | Checks deliverables against requirements; owns the project's overlay (process doc) and decision register; writes ready items | Build what it verifies |
