@@ -56,5 +56,7 @@ Disposition:
 - The owner approves plans and answers decision sweeps, rather than approving each merge.
 - A plan's quality now carries more weight. A vague plan produces items that fail the definition of ready, and they show up as blocked, not as surprise questions.
 - The change failure rate is the safeguard. If it rises, pre-authorization is suspended for that project until a review, the same as a withdrawn rule under SOP §6.
-- Whether the app's permission check accepts a plan-level pre-authorization is **untested** (a Hypothesis). As of 2026-12-08, only the per-batch form is verified (ADR 0018): the owner's standing rule typed in the harness orchestrator, plus a desk-card go naming the PRs and their expected heads. The first plan approved under this ADR is the test. Until it passes, merges use the per-batch desk go.
+- **Verified 2026-12-08:** with the owner's Standing rule 2 typed in the harness orchestrator, the first plan merge (MEEP #149, item N2, pinned plan 5157cf4) and records-only merges (Hallonia-CaaS #12 and #13, MEEP #145 and #148) completed with no refusal from the app's permission check. The 80% measure counts from that date.
+  - Plan membership is checked against the item set the owner approved: MEEP's merge script reads a pinned plan commit, and for Hallonia the orchestrator checks the desk's recorded list.
+  - A head that moved only by an update-branch keeps its go when the patch-id is unchanged, there is no conflict and checks are green (the owner's D114-A).
 - Revisit after the first epic run under this model on each project.
