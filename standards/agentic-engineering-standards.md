@@ -102,6 +102,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 ## 7. How agents work in our sessions
 
 - **The session model is the orchestrator.** It plans, decides, delegates and verifies. It does not hand design decisions to workers.
+- **The owner's decisions are the constraint** (ADR 0018). A harness orchestrator session runs the other sessions, and a decision-desk session works with the owner. Decisions are classed S (a standard answers it), H (a row in `decision-heuristics.md` answers it, the decision is reversible, and the owner can veto it in the daily digest) or O (everything else goes to the owner). A session never makes an O decision itself.
 - **Delegate bounded work** to sub-agents with the cheapest model that does it well (in Claude Code, the sub-agent `model` setting). Each brief states: goal, inputs, out of scope, done criteria, output shape.
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
