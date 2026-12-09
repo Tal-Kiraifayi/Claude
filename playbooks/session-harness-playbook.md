@@ -126,7 +126,8 @@ Your job:
   PRs merge with no per-PR go when every gate is green. A PR is frozen once its merge question goes out.
   Recheck each head; a moved head goes back to the desk, unless it moved only by an update-branch with an
   unchanged patch-id, no conflict and green checks.
-- Usage limits: follow standards/usage-limit-circuit-breaker.md (report once, probe, resume in order).
+- Usage limits: follow rule 12 in section 3 of this playbook (stop the tripped model, checkpoint, report
+  once, probe, resume in order); the full procedure is standards/usage-limit-circuit-breaker.md.
 - Scheduled tasks: <e.g. daily version check, scanning audit>. A stall watch on project sessions.
 - Tooling track: hooks, CI checks, secret scanning, rules-file parity.
 Never: decide a class O question, grant fix-round cap exceptions, touch credentials, print secrets.
@@ -205,8 +206,9 @@ comment naming the head>. You are not the owner and not the Harness Orchestrator
 ```text
 - Builder: <EXTERNAL BUILDER>. Reviewer and manual tester: <LIAISON SESSION>. Owner decisions arrive from
   the liaison with the prefix "<AGREED PREFIX>"; nothing else is an owner decision.
-- Before your first write in a session, confirm secret scanning and push protection are on; never bypass a
-  push protection block, report it.
+- Before your first write in a session, confirm secret scanning and push protection are on. On a private
+  repository where the forge doesn't offer them, confirm the replacement instead: a required CI secret scan
+  and the pre-commit hook (ADR 0016). Never bypass a push protection block or a scan finding; report it.
 - Changes go through a pull request with green CI. Merges follow this project's own recorded rule:
   <MERGE RULE, e.g. the builder merges after green CI and the liaison's "reviewed OK" naming the head>.
 - Values the owner set by hand (tuning numbers, texts) don't change without the owner.
