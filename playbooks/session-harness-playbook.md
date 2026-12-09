@@ -98,7 +98,7 @@ Rebuild in this order:
 3. **Per project:**
    - a verifier (5.3) and a builder (5.4); or one combined session (5.5) if you accept the trade-off;
    - for an external builder, a liaison (5.6), plus the builder's rules block (5.7).
-4. The harness orchestrator sets up scheduled tasks (5.8, 5.9) and the stall watch (5.10); the desk sets up its own watch (5.10a); every watch is kept alive until its session is archived (5.10b).
+4. The harness orchestrator sets up scheduled tasks (5.8, 5.9) and the stall watch (5.10); the desk sets up its own watch (5.10a); every watch is kept alive until its session is archived (5.10b). Give 5.10b to each session that sets up a watch; it saves its watch's exact prompt and schedule in its memory or role note, so it can recreate the watch word for word.
 5. **Verify:**
    - each session states its role and reads its overlay;
    - the desk asks you one test decision on a button card;
@@ -235,8 +235,9 @@ defaults per day, vetoes per heuristic, share of items finished without reaching
 ```text
 Check <PROJECT SESSION>. If it is running and has had no activity for more than 5 minutes, read its last
 events; if it is waiting on an approval or permission prompt, send it to the decision desk in one line
-(what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, tell the owner
-directly. Otherwise say nothing.
+(what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, or the desk
+session is not running or has not acknowledged within 15 minutes, tell the owner directly, once. Otherwise
+say nothing.
 ```
 
 ### 5.10a Desk watch (decision desk, every 5 minutes)
