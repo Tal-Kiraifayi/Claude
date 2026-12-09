@@ -83,7 +83,7 @@ Disposition: **Adapt** of ITIL tiered support with functional escalation. Suppor
 Rules:
 - Every tier 1 table ends in **functional escalation** for cases it does not cover. No silent failure.
 - Invariants (limits, security, money, ownership) are enforced at tier 0 or 1 on the server side, never only in instructions to a model.
-- If a model is unavailable: graceful degradation to the last safe state, reported once.
+- If a model is unavailable: graceful degradation to the last safe state, reported once. How: `usage-limit-circuit-breaker.md` (same folder) covers usage limits, owner resets and lost sessions.
 
 ## 6. Shift-left: how the logic is curated
 
