@@ -2,7 +2,7 @@
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 1.2, 2026-12-08 (1.2: owner choices go on button cards, for accessibility; plan-approved merges are standard changes, ADR 0019; only the owner grants a third fix round). Earlier: 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -72,7 +72,7 @@ The TPM sits beside the orchestrator, not above it. The owner is the only change
 1. "draft X": write the work order.
 2. "prototype X": dry-run it.
 3. "start X": a builder may begin, and not before.
-4. A merge go: covers one pull request at one head.
+4. A merge go: covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
 
 An addendum inside a started stage is not gated again. The TPM's output is better decisions, clearer work orders and a process that improves. It produces the product only when the orchestrator asks it for design, documentation or analysis, and then someone else checks that work.
 
@@ -145,7 +145,7 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
 | Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
-| One merge go covers one pull request at one head | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`) | This SOP |
+| One merge go covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go. | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version | This SOP; ADR 0019 |
 | Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
@@ -384,7 +384,7 @@ An item is done when its manual cases have been run as a user, not when its auto
 
 **The automated review budget.** A hosted review bot on a free plan allows a few reviews per developer per hour, on a rolling window, and every push to a pull request that is not a draft spends one. Sessions that push under one person's account share that person's allowance across every repository. The owner set three rules on 2026-12-06 ("Yes, lets do 1 2 3 to maximize coderabbit free tier"; the three options are in `insights/owner-commentary.md`, entry 13):
 1. A pull request stays a draft until its fix rounds before review are done (CI fixes, the builder's own check, and the findings of any independent review run on the draft), and is then marked ready once. Findings that arrive after it is ready are fixed in place: the pull request stays ready, and rule 2 applies.
-2. Each fix round goes up as one push, not one push per commit.
+2. Each fix round goes up as one push, not one push per commit. Only the owner grants a third fix round (an exception to the cap).
 3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job (a CI job whose prompt is read from the base commit). The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
 
 How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) passes only checks that `gh` reports in the pass or skipping bucket; it waits on a pending check and refuses any other state. So when the bot's check ran, its result counts like any check: a failure blocks. When the bot skipped or never ran because its allowance ran out, its absence does not block, and the merge rests on the independent review. If its check is stuck pending for that reason, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
@@ -536,6 +536,16 @@ A decision table: the first matching row wins, and the last row is functional es
 | 10 | Anything else, or a row above that cannot be resolved | Owner | One question, with what was tried |
 
 Interrupt the owner only for something actionable that is theirs to decide; batch the rest into the next report. Each row has a test: one worked case that matches it, plus one case that matches no row above row 10.
+
+### Owner questions
+
+**How a choice is put to the owner: button cards (required, for accessibility).** Every owner-facing choice is presented with the session's multiple-choice question tool (in Claude Code, the AskUserQuestion button card), not as a block of text:
+- one decision per card, or up to four related decisions on one card;
+- the recommended option first and marked "(Recommended)", with a one-line description per option;
+- each question stands on its own;
+- the chat text before the card is a line or two.
+
+The owner directed this on 2026-12-08 as a standing requirement. It follows a common accessibility convention: discrete choices are easier to read and answer than blocks of text, especially on a phone. It is not optional. A session that can't show a card (a headless run, an external agent) sends the question to the decision desk (ADR 0018), which shows it. Free text is used only where the answer can't be a choice (a name, a number, a wording); the card's "Other" option covers that. For a gated action, a desk card relayed with the owner's words is the default; a paste line is the fallback (ADR 0018).
 
 ## 13. Context, hand-over and the human in the loop
 
