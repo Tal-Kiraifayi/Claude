@@ -1,0 +1,59 @@
+# 0017. Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval
+
+- Status: Accepted
+- Date: 2026-12-08
+- Decider: owner
+
+## Context
+
+The owner's Minecraft projects (Hallonia, MC-Doggo-Mod) each chose their own game version. Doggo adopted "latest stable release or the one before", while Hallonia's test world stayed on 26.3, so the two were about to drift apart. Each project also tests on copies of one real played world (the owner's lab base world, kept private and never committed), because a lived-in world gives representative results.
+
+Minecraft converts a world forward when a newer version opens it, and a converted world can't be opened by the older version. A version upgrade is therefore a one-way change to the shared test fixture, not a per-project setting.
+
+The owner, 2026-12-08: "Decision is going to be that there will be 2 lab instances using the same [lab base world]. The prior save of a prior version, and then on update day, when that version is automatically upgraded in the new client, that one will be saved and then pushed to the second lab instance, and will always maintain an N1 and an N instance effectively. And then N1 will get deprecated when a new primary version comes out. And to initiate that process, I have to give the OK in the executor thread to approve it, but the executor should be every day checking as a scheduled task to see if there's a new version and to check for differences and regressions if there is, to present that to me as a report to make an educated decision before kicking off, basically creating a new modern one and then rolling the environments."
+
+(The world's name is redacted. "The executor thread" is the Executive Coordination session.)
+
+The owner, 2026-12-08, confirming the blue-green framing: "Yes this should be the build test standard for all Mc mods we do".
+
+**Scope:** this is the build and test standard for every Minecraft mod project the owner runs, current (Hallonia, MC-Doggo-Mod) and future. A new Minecraft project adopts it at onboarding; a project that can't must record a Deviate with its own decision record.
+
+## Options considered
+
+1. **One lab world, two instances (N and N−1), rolled on the owner's approval after a daily check and report.** Chosen.
+2. **Each project picks its own version** (Doggo's original ADR 0002). Rejected. The projects drift apart, joint testing needs two worlds, and the world conversion is one-way anyway.
+3. **One lab instance only, upgraded in place.** Rejected. A mod not yet ready for the new version loses its test world on upgrade day.
+4. **Roll automatically once every mod passes on the new version.** Rejected. The upgrade is one-way and changes everyone's fixture, so it is a normal change under ITIL change enablement and needs the owner's authorization.
+
+## Decision
+
+Disposition: **Adopt** ITIL service configuration management (the lab world is a configuration item with versioned baselines) and change enablement (the roll is a normal change). The two-instance scheme is an **Adapt** of blue-green deployment, applied to a test fixture.
+
+- **Two lab instances on the same lab base world:**
+  - **Lab N:** the current version;
+  - **Lab N−1:** the previous version's save.
+  - Every Minecraft project targets Lab N on `main`. Lab N−1 stays available to a project that hasn't yet moved.
+- **Daily check (scheduled, by Executive Coordination):**
+  - Is there a new stable Minecraft release?
+  - Are Paper and NeoForge builds for it available?
+  - What changed (release notes, loader changes)?
+  - Does each project build and pass its checks against the new version? (This is the author's reading of the owner's "check for differences and regressions"; pending the owner's confirmation.)
+
+  When something is new, the session presents a report to the owner: differences, regressions, and which projects are ready or blocked. With nothing new, it records a one-line "no change".
+- **The roll is the owner's call:** it starts only on the owner's OK, given in the Executive Coordination session, never from a report, a peer session or a schedule. On the OK:
+  1. Copy Lab N's world.
+  2. The new client and server open the copy, so it is converted forward once.
+  3. Save the converted world as the new baseline snapshot.
+  4. Today's Lab N becomes Lab N−1.
+  5. The new snapshot becomes Lab N.
+  6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
+- **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working.
+- **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
+
+## Consequences
+
+- Hallonia and Doggo share one version policy and one fixture, so joint compatibility testing needs no extra world.
+- Doggo's ADR 0002 ("latest stable or N−1") is to be superseded by this record. The change in the MC-Doggo-Mod repository is a tracked follow-up (a Codex PR, through the Doggo TPM/ORC session). Its daily upstream check becomes an input to the Executive Coordination report.
+- A scheduled task in the Executive Coordination session is now a dependency. If it fails or is off, no roll happens; that is the safe state, and the session reports the gap once.
+- Each roll costs one world conversion and one new snapshot. Extra disk use is one archived world copy, held for at most the changeover plus 72 hours.
+- Revisit if a project on a different loader or release cadence joins, or if the owner stops using the lab base world.
