@@ -54,7 +54,9 @@ With several AI sessions building in parallel, **the owner's decisions become th
    - A plan's decisions are made up front in a *decision sweep*.
    - Items become **Ready** only when they have: requirement IDs and acceptance criteria; every O decision quoted; your hand-set values listed; one pull request's size; a "done when" check; dependencies done or named.
    - Builders pull one item at a time (WIP 1). A question found mid-build blocks that item, and the builder moves on.
-   - Approving a plan can pre-authorize its items' merges once every gate passes. That plan-level form is still untested; only the per-batch desk go (rule 4) is verified.
+   - Approving a plan can pre-authorize its items' merges once every gate passes. Verified 2026-12-08: with a second standing rule typed in the harness orchestrator (plan items, and records-only PRs once the desk has verified the quotes, merge without a per-PR go), the first plan merge and four records-only merges went through with no refusal.
+     - The plan's item set is pinned at the approved version; new items need a card.
+     - A PR is frozen once its merge question goes out.
 7. **Pull requests.**
    - A draft first. Fix rounds are one push each, with a cap of 2; **only the owner grants an exception**.
    - Mark the PR ready once. Reviews: an AI review bot (on request), plus a second model family (for example Codex).
