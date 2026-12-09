@@ -2,7 +2,7 @@
 
 The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
 
-- **Version:** 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 1.2, 2026-12-08 (1.2: owner choices go on button cards, for accessibility). Earlier: 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -528,6 +528,14 @@ A decision table: the first matching row wins, and the last row is functional es
 | 2a | A stage has no gate yet (no "start X" for a builder; no merge go for this head) | Owner | Ask for the gate by name; nothing starts or merges without it |
 | 3 | The spec or a record does not answer a question | Owner | Ask; never fill the gap with a guess |
 | 4 | How it feels to use | Owner | Ask, with what was seen |
+
+**How a choice is put to the owner: button cards (required, for accessibility).** Every owner-facing choice is presented with the session's multiple-choice question tool (in Claude Code, the AskUserQuestion button card), not as a block of text:
+- one card per decision, or up to four related decisions per card;
+- the recommended option first and marked "(Recommended)", with a one-line description per option;
+- each question stands on its own;
+- the chat text before the card is a line or two.
+
+The owner directed this on 2026-12-08 as a standing requirement. It follows the common accessibility convention for people with disabilities: discrete choices are easier to read and answer than blocks of text, especially on a phone. It is not optional. A session that can't show a card (a headless run, an external agent) sends the question to the decision desk (ADR 0018), which shows it. Free text is used only where the answer can't be a choice (a name, a number, a wording); the card's "Other" option covers that. A gated action still ends with one short line for the owner to paste in the acting session.
 | 5 | The owner has said "your call" on a kind of decision | TPM | Decide; record the decision and why, in the retrospective |
 | 6 | Execution, dispatch, merge mechanics | ORC | A message in SBAR form |
 | 7 | A worker is blocked on a decision | Its dispatcher | One question; the dispatcher answers, or escalates by this table |
