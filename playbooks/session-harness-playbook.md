@@ -234,17 +234,19 @@ defaults per day, vetoes per heuristic, share of items finished without reaching
 ### 5.10 Stall watch (orchestrator, every 5 minutes)
 ```text
 Check <PROJECT SESSION>. If it is running and has had no activity for more than 5 minutes, read its last
-events; if it is waiting on an approval or permission prompt, tell the owner in one line what and for how
-long. Otherwise say nothing.
+events; if it is waiting on an approval or permission prompt, send it to the decision desk in one line
+(what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, tell the owner
+directly. Otherwise say nothing.
 ```
 
 ### 5.10a Desk watch (decision desk, every 5 minutes)
 The owner's main point of contact gets its own tick, so the owner sees what needs them in one place.
 ```text
 Desk watch tick. Read-only. List the project sessions and read pending notifications. Report to the owner
-ONLY if something is actionable for them: a session waiting on a permission or approval prompt or on the
-owner's input; a session stalled for over 20 minutes with work in flight that the orchestrator has not
-already flagged; or a desk item due (a card or quote check unanswered). Name the session with a link and the
+ONLY if something is actionable for them and not already reported to them for the same stall or item: a
+session waiting on a permission or approval prompt or on the owner's input (whether you saw it or the
+orchestrator relayed it); a session stalled for over 20 minutes with work in flight; or a desk item due (a
+card or quote check unanswered). Report each stall or item once. Name the session with a link and the
 one action, phone-readable, one or two lines. Never nudge or message project sessions yourself; stalls go to
 the orchestrator in one message. Never ask the owner to paste anything. If nothing is actionable, reply only:
 "Watch: nothing to report."
