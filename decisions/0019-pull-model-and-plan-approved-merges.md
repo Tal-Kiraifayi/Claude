@@ -1,0 +1,62 @@
+# 0019. Pull model: ready items from an approved plan, worked one after another, merged as standard changes
+
+- Status: Accepted
+- Date: 2026-12-08
+- Decider: owner
+
+## Context
+
+The owner, 2026-12-08: "I'm not sure how you can add this in, but we need to find a way to where once we've written our execution plans for the whole project, 80% of the work should just be done one work item after another pulled from the backlog, just like my ICs at work would do."
+
+On the same day the line kept stopping on the owner, for three reasons:
+1. **Decisions surfaced mid-build.** For example, D152-D168 in MEEP were all raised during the restore work (7c).
+2. **Every merge needed a per-item go,** even for routine items that passed every gate.
+3. **"Ready" had no checked definition.**
+
+ADR 0018 made the owner's decisions the recognised constraint and set up a decision desk. This record keeps the build line moving between those decisions. The owner chose option A ("A").
+
+## Options considered
+
+1. **The full pull model, with merge as a standard change:** approving a plan pre-authorizes the merge of each of its items when every gate passes. Chosen.
+2. **The pull model without merge pre-authorization:** merges batched into one daily line. Not chosen, because every item still waits on the owner and 80% isn't reachable.
+3. **A pilot on one project first.** Not chosen. Hallonia starts first anyway, then MEEP.
+
+## Decision
+
+Disposition:
+- **Adopt** Kanban: pull, WIP limits, explicit policies.
+- **Adopt** the Scrum definitions of ready and done.
+- **Adopt** Theory of Constraints Drum-Buffer-Rope:
+  - the owner's decisions are the drum;
+  - a buffer of decided, Ready items sits ahead of the builders;
+  - work is released only once its decisions are made.
+- **Adapt** ITIL change enablement: an approved execution plan is a change model, and each item in it is a standard change.
+
+| Piece | Rule |
+|---|---|
+| **Decision sweep** | When an execution plan or epic is written, the decision desk (ADR 0018) walks every class O decision it implies with the owner, in one batch, before items become Ready. Decisions that surface later are exceptions and are counted. |
+| **Definition of ready** | An item is Ready only when all of these hold: spec IDs (or the project's requirement IDs) and acceptance criteria; every class O decision made and quoted; owner-set values listed (H1); it fits one pull request; a "done when" check exists; its dependencies are done or named. |
+| **Pull loop** | Each builder (an orchestrator session, Codex, or another agent) takes the top Ready item, works it to done, then takes the next. **WIP limit: one item per builder.** Parallel builders take only items with no dependency on each other and no shared files. |
+| **Merge as a standard change** | The owner's approval of an execution plan, recorded with the plan's version, pre-authorizes the merge of each of its items once every gate passes: CI, the review bot, Codex, and the project's merge gate (for example mergeq or merge-gated.sh). No per-item go. |
+| **Exceptions that still need the owner's go** | A change to a security control, a hook, a secret path or permissions; owner data or money; a gate override; anything outside the approved plan; a change to a standard, policy or heuristic; anything a project rule says needs the owner's own word. |
+| **Exceptions don't stop the line** | A question found mid-build puts that item on hold, goes to the decision desk, and the builder takes the next Ready item. |
+| **Definition of done** | The project's own definition, plus: the merge is recorded against the plan version that authorized it. |
+
+**Rollout:** Hallonia first, then MEEP. Under MEEP's Regulated tier, its merge gate records the plan approval and version each merge relies on.
+
+## Measures (SOP §9)
+| Measure | Target |
+|---|---|
+| Share of items finished without reaching the owner | 80% or more |
+| Decisions surfaced mid-build, per epic | Down after each decision sweep |
+| Lead time per item; time items sit blocked | Down |
+| DORA (deployment frequency, lead time, change failure rate, time to restore) | Change failure rate doesn't rise as per-item goes drop |
+
+## Consequences
+- The owner approves plans and answers decision sweeps, rather than approving each merge.
+- A plan's quality now carries more weight. A vague plan produces items that fail the definition of ready, and they show up as blocked, not as surprise questions.
+- The change failure rate is the safeguard. If it rises, pre-authorization is suspended for that project until a review, the same as a withdrawn rule under SOP §6.
+- **Verified 2026-12-08:** with the owner's Standing rule 2 typed in the harness orchestrator, the first plan merge (MEEP #149, item N2, pinned plan 5157cf4) and records-only merges (Hallonia-CaaS #12 and #13, MEEP #145 and #148) completed with no refusal from the app's permission check. The 80% measure counts from that date.
+  - Plan membership is checked against the item set the owner approved: MEEP's merge script reads a pinned plan commit, and for Hallonia the orchestrator checks the desk's recorded list.
+  - A head that moved only by an update-branch keeps its go when the patch-id is unchanged, there is no conflict and checks are green (the owner's D114-A).
+- Revisit after the first epic run under this model on each project.
