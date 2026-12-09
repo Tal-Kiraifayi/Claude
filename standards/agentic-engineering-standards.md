@@ -1,8 +1,8 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.3, 2026-12-06. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.4, 2026-12-08. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
 
-Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013).
+Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013); 2.4 the Minecraft mod build and test row in the register (ADR 0017).
 
 ## 1. Principles
 
@@ -54,6 +54,7 @@ Look here first. Use the current version of each.
 | Code | Gang of Four *Design Patterns*; Clean Code; Clean Architecture; Ports and Adapters |
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
+| Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it. A version roll is a normal change: a daily check and report by Executive Coordination, then the owner's OK |
 | Secrets and credentials | ITIL information security management; OWASP Secrets Management Cheat Sheet; NIST SP 800-57 Part 1 and SP 800-63B-4; NIST SP 800-61 for leaks. Read `secrets-management-standards.md` (same folder) before creating, handing over, rotating or revoking any secret, and when one may have leaked |
 
 ## 4. Solution type
@@ -101,6 +102,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 ## 7. How agents work in our sessions
 
 - **The session model is the orchestrator.** It plans, decides, delegates and verifies. It does not hand design decisions to workers.
+- **The owner's decisions are the constraint** (ADR 0018). A harness orchestrator session runs the other sessions, and a decision-desk session works with the owner. Decisions are classed S (a standard answers it), H (a row in `decision-heuristics.md` answers it, the decision is reversible, and the owner can veto it in the daily digest) or O (everything else goes to the owner). A session never makes an O decision itself.
 - **Delegate bounded work** to sub-agents with the cheapest model that does it well (in Claude Code, the sub-agent `model` setting). Each brief states: goal, inputs, out of scope, done criteria, output shape.
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
