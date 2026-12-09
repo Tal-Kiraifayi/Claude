@@ -22,3 +22,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
 | [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Accepted |
+| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted |
