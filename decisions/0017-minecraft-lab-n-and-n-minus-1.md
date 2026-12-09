@@ -33,6 +33,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   - **Lab N:** the current version;
   - **Lab N−1:** the previous version's save.
   - Every Minecraft project targets Lab N on `main`. Lab N−1 stays available to a project that hasn't yet moved.
+  - **Both run at the same time, on different ports.** Clarified by the owner, 2026-12-09, on a decision-desk card, verbatim: "n-1 is not deleted after 72 hrs . N-s is. This would mean there is always a n-l lab and n lab concurrently on the different ports that we blue green swap" [sic: "N-s" is N−2, "n-l" is n−1]. A roll swaps which port holds N and which holds N−1. Lab N−1 is never deleted; only the old N−1, which becomes N−2, is archived and later deleted (step 6 below).
 - **Daily check (scheduled, by Executive Coordination):**
   - Is there a new stable Minecraft release?
   - Are Paper and NeoForge builds for it available?
@@ -48,8 +49,8 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   1. Copy Lab N's world.
   2. The new client and server open the copy, so it is converted forward once.
   3. Save the converted world as the new baseline snapshot.
-  4. Today's Lab N becomes Lab N−1.
-  5. The new snapshot becomes Lab N.
+  4. Today's Lab N becomes Lab N−1 and keeps running on its port.
+  5. The old N−1 is stopped and archived first (step 6), which frees its port; the new snapshot then starts there as Lab N (the blue-green swap).
   6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
 - **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working. A new roll does not start while an archived N−2 is still held: it waits until that archive is deleted, so at most one archive ever exists (Confirmed by the owner, 2026-12-08, on a decision-desk card: "Yes, at most one archive (Recommended)").
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
