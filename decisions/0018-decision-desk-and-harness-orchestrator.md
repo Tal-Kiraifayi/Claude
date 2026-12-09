@@ -13,7 +13,7 @@ On 2026-12-08 the owner walked through three projects' reviews in a session fork
 
 The owner, 2026-12-08: "Actually, I'm thinking we may have stumbled onto a more efficient pattern where the exe session becomes the holistic harness orchestrator for the other TPM orchestrator and build sessions, while you are the human accelerator that actually works with me to work through all the decisions, since you guys are actually bottlenecked by my decisions. And we'll figure out a way so that way we can get heuristics made so that more decisions can be made from standards, so that way I have less decision fatigue."
 
-The owner chose option A ("A"): adopt it, write it up, start the heuristics register with the six heuristics drawn from that day's decisions, and measure it.
+The owner chose option A ("A"): adopt it, write it up, start the heuristics register with six heuristics at adoption, drawn from that day's decisions, and measure it. H7 was added 2026-12-08 (register 1.1).
 
 ## Options considered
 
@@ -33,6 +33,10 @@ Disposition:
 - **Adopt** SOP §5 (tiers) and §6 (shift-left).
 - **Adapt** ITIL change enablement: the owner stays the change authority, and a heuristic is a pre-approved model for standard changes.
 
+### Glossary
+- **Harness orchestrator** = Executive Coordination (EXE): the session that runs the other sessions.
+- **Decision desk** = the owner-facing desk session that works decisions through with the owner.
+
 ### Roles
 | Role | Is | Does | Doesn't |
 |---|---|---|---|
@@ -46,7 +50,7 @@ Decisions recorded by the decision desk count as the owner's words when the harn
 - verbatim and dated;
 - in a decisions file or message that names the desk session.
 
-This extends the relay rule each project recorded for the harness orchestrator (Hallonia H-EXE, MEEP D169). A session other than these two, a fork included, never counts.
+This extends each project's own relay rule for the harness orchestrator. A session other than these two, a fork included, never counts.
 
 ### Decision classes
 | Class | When | Who decides | Owner sees it |
@@ -72,4 +76,5 @@ The heuristics are in `standards/decision-heuristics.md`.
 - The owner gets one place for decisions, and one digest a day, instead of pings from several sessions.
 - Sessions stop deciding in the gaps: anything not S or H waits in the desk's queue, and build work continues around it.
 - Two sessions are now single points of coordination. If the desk is down, decisions queue at the harness orchestrator and reach the owner directly only for incidents.
+- Recorded under this ADR: the session-harness playbook (`playbooks/session-harness-playbook.md`), the owner-questions (button-card) rule in the TPM SOP §12, and the usage-limit circuit-breaker SOP (`standards/usage-limit-circuit-breaker.md`).
 - Revisit when the agent identities of ADR 0015 exist (relay authority becomes provable), or when the veto rate shows the heuristics drifting.
