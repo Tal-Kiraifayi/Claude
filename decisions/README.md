@@ -19,3 +19,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Accepted |
 | [0014](0014-secrets-project-tiers.md) | Projects onboard to the secrets standard in two tiers | Accepted |
 | [0015](0015-agent-and-automation-identity.md) | Agents and automation get their own identities | Accepted |
+| [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
