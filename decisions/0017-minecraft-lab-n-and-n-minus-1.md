@@ -50,7 +50,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   2. The new client and server open the copy, so it is converted forward once.
   3. Save the converted world as the new baseline snapshot.
   4. Today's Lab N becomes Lab N−1 and keeps running on its port.
-  5. The new snapshot becomes Lab N, on the other port (the blue-green swap).
+  5. The old N−1 is stopped and archived first (step 6), which frees its port; the new snapshot then starts there as Lab N (the blue-green swap).
   6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
 - **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working. A new roll does not start while an archived N−2 is still held: it waits until that archive is deleted, so at most one archive ever exists (Confirmed by the owner, 2026-12-08, on a decision-desk card: "Yes, at most one archive (Recommended)").
 - **Projects follow the lab.** A project may preview the next version on a `dev/` branch, but "verified" always means verified on a lab instance.
