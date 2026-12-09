@@ -65,7 +65,7 @@ The stall watch tells "waiting on a limit" from "waiting on an approval", and re
 
 ## 5. Resume (half-open, then closed)
 
-Triggers: the reset time in the error has passed, or the owner says they reset usage (a "full refresh").
+Triggers: the reset time in the error has passed; or the owner says they reset usage (a "full refresh"); or, when the error gave **no reset time** (for example a throttle promoted to a model limit after its retries), a cooldown has passed: 30 minutes, then doubling after each failed probe (1 h, 2 h), capped at 4 hours between probes. Each failed probe is logged; the report to the owner is not repeated.
 
 1. **Probe:** EXE (or the session itself) runs the one-call probe for each tripped model. Report the result in one line.
 2. **Order:** resume sessions in this order:
