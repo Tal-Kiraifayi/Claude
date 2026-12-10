@@ -201,7 +201,7 @@ class CommandLineTest(unittest.TestCase):
         return status, output.getvalue()
 
     def transcripts(self, boss, desk=""):
-        Path(self.root, "project").mkdir()
+        Path(self.root, "project").mkdir(exist_ok=True)
         for name, text in (("aaaaaaaa-1", boss), ("bbbbbbbb-2", desk)):
             Path(self.root, "project", name + ".jsonl").write_text(text, encoding="utf-8")
         return ("--transcripts", str(self.root), "--session", BOSS + "=aaaaaaaa", "--session", DESK + "=bbbbbbbb")
@@ -210,23 +210,43 @@ class CommandLineTest(unittest.TestCase):
         ask = self.transcripts(send((DESK, "SECRET TEXT")))
         status, output = self.run_report(*ask)
         self.assertEqual(status, 0)
-        self.assertIn("1 not received, among 2 sessions", output)
+        self.assertIn("1 found, among 2 sessions. There can be more", output)
         self.assertIn("local_boss to local_desk: about it", output)
         self.assertNotIn("SECRET TEXT", output)
         self.assertIn("SECRET TEXT", self.run_report(*ask, "--full")[1])
+
+    def test_finding_nothing_is_never_reported_as_proof(self):
+        status, output = self.run_report(*self.transcripts(send((DESK, "go")), arrived("go")))
+        self.assertEqual(status, 0)
+        self.assertIn("none found, among 2 sessions. This is not proof", output)
+
+    def test_the_app_s_internal_copy_of_a_send_is_neither_a_send_nor_damage(self):
+        copy = json.dumps({**json.loads(send((DESK, "go"), time=None)), "type": "api-request-blob"})
+        status, output = self.run_report(*self.transcripts(copy))
+        self.assertEqual(status, 0)
+        self.assertIn("none found", output)
+
+    def test_a_damaged_record_is_reported_as_not_checked(self):
+        damaged = {"cut short": send((DESK, "go"))[:-1], "sent at no known time": send((DESK, "go"), time=None)}
+        for kind, line in damaged.items():
+            with self.subTest(kind):
+                Path(self.root, "project", "aaaaaaaa-1.jsonl").unlink(missing_ok=True)
+                status, output = self.run_report(*self.transcripts(line + "\n"))
+                self.assertEqual(status, 3)
+                self.assertIn("NOT CHECKED: 1 damaged record in local_boss", output)
 
     def test_an_unclear_message_is_marked_and_the_report_is_partial(self):
         sends = send((DESK, "go"), (DESK, "go"), ids=["1", "2"])
         status, output = self.run_report(*self.transcripts(sends, arrived("go")))
         self.assertEqual(status, 3)
-        self.assertIn("1 not received", output)
+        self.assertIn("1 found", output)
         self.assertIn("UNCLEAR", output)
 
     def test_a_line_separator_inside_a_message_does_not_break_the_entry(self):
         text = "one two"
         sent = send((DESK, text)).replace("\\u2028", " ")
         self.assertIn(" ", sent)
-        self.assertIn("1 not received", self.run_report(*self.transcripts(sent))[1])
+        self.assertIn("1 found", self.run_report(*self.transcripts(sent))[1])
 
     def test_transcripts_that_cannot_be_read_are_not_checked_rather_than_empty(self):
         ask = self.transcripts("")
@@ -244,7 +264,7 @@ class CommandLineTest(unittest.TestCase):
     def assert_not_checked(self, status, output):
         self.assertEqual(status, 3)
         self.assertIn("NOT CHECKED", output)
-        self.assertNotIn("0 not received", output)
+        self.assertNotIn("none found", output)
 
     def test_no_session_named_is_not_checked(self):
         self.assertEqual(self.run_report()[0], 3)

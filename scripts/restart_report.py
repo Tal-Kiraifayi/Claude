@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Read-only report for standards/session-restart-and-resume.md, section 5.
+"""Read-only report for standards/session-restart-and-resume.md, section 5. A helper, not proof.
 
 Lists messages between the named sessions that the recipient never received, worktrees
 holding uncommitted or unpushed work, and local ports nothing listens on.
@@ -64,10 +64,18 @@ def _entries(lines):
     for line in lines:
         try:
             entry = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
         if isinstance(entry, dict):
             yield entry
+
+
+def _damaged_records(lines):
+    """How many records cannot be read, or send a message at no known time."""
+    written = [line for line in lines if line.strip()]
+    entries = list(_entries(written))
+    undated = [entry for entry in entries if instant(entry.get("timestamp")) is None and any(_sends(entry))]
+    return len(written) - len(entries) + len(undated)
 
 
 def _content(entry):
@@ -81,7 +89,7 @@ def _id(value):
 
 def _sends(entry):
     """(call id, recipient, summary, text) of each message the entry sends."""
-    content = _content(entry)
+    content = _content(entry) if entry.get("type") == "assistant" else None  # other types hold the app's own copies
     for block in content if isinstance(content, list) else []:
         if not (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "SendMessage"):
             continue
@@ -242,13 +250,18 @@ def report_messages(root, since, sessions, full):
         print(f"NOT CHECKED: {problem}")
         return False
     missing = undelivered(transcripts, since)
-    print(f"{len(missing)} not received, among {len(transcripts)} sessions")
+    found = f"{len(missing)} found, among {len(transcripts)} sessions. There can be more"
+    nothing = f"none found, among {len(transcripts)} sessions. This is not proof"
+    print(f"{found if missing else nothing}: each session also resends what it still waits on.")
+    damaged = {session: count for session, lines in transcripts if (count := _damaged_records(lines))}
+    for session, count in damaged.items():
+        print(f"NOT CHECKED: {count} damaged record{'s' if count > 1 else ''} in {session}")
     for send, certain in missing:
         unsure = "" if certain else " (UNCLEAR: a message that arrived could have been this one)"
         print(f"- {send.time:%Y-%m-%d %H:%M} UTC, {' or '.join(sorted(send.senders))} to {send.to}: {send.summary}{unsure}")
         if full:
             print(f"\n{send.text}\n")
-    return all(certain for _, certain in missing)
+    return not damaged and all(certain for _, certain in missing)
 
 
 def report_worktrees(repos, since):

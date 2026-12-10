@@ -39,10 +39,11 @@ Evidence labels: **Tested** means seen in the case above.
 
 1. **Checkpoint at every handover point,** as the circuit-breaker SOP section 3 says: on push, dispatch, a question to the owner, and the end of an item.
 2. **State lives somewhere durable.** Queues, snapshots and job prompts go in a process repository or a synced notes folder, never only in a temp or scratch folder.
-3. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
-4. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
-5. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
-6. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
+3. **Every session keeps a list of the messages it sent and still waits on** in its checkpoint: to whom, when, the summary, and where the full text is. It writes the line when it sends, and ticks it when the answer comes. This is the sure way to lose no message, because the sender knows what it is owed.
+4. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
+5. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
+6. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
+7. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
 
 ### Cards must not hold the line
 
@@ -64,7 +65,7 @@ The owner does one thing: open the app and write anything in the decision desk. 
 | 3. Assess | Decision desk | Runs the read-only report (section 5) from the last checkpoint and reads the queue file. Tells the owner the cause and the gap in one line |
 | 4. Take in messages | Decision desk | Reads the undelivered messages and writes each one in the queue file. **Intake only:** nothing is ruled on or relayed yet |
 | 5. Wake the rest | Orchestrator | Messages every project session that isn't live. A message starts it; a session that doesn't answer is opened by the owner, named in one line |
-| 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing |
+| 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing. Sends again every message on its waiting list, marked RESENT with the first time it was sent. A receiver that already acted on it answers with the result and does not act twice |
 | 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), and reads the current head (ADR 0019). Then rules, relays or cards it. A go for another head is not a go, except under ADR 0019's update-only rule |
 | 8. Restart services | The session that owns each one | Only what the checkpoint marks *needed*, after checking it isn't already running, and through the project's normal deploy gate. Stopped on purpose, or not recorded: it stays stopped and the owning session decides |
 | 9. Resume work | Every session | In the circuit-breaker SOP's order: items blocking the owner, in-flight pull requests, Ready items, reviews, research. A usage breaker that was open is still open until that SOP's probe passes |
@@ -78,7 +79,7 @@ Rules while recovering:
 
 ## 5. The report
 
-`scripts/restart_report.py` changes nothing. It lists:
+`scripts/restart_report.py` is a helper for finding lost messages quickly. **It is not proof that none were lost;** the resend in step 6 is the safeguard. It lists:
 - messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a message when one that arrived could have been it, for example the same text sent twice. Deliveries are read from the app's own record of each one, not from what a turn's text says;
 - worktrees that hold uncommitted or unpushed work, and how many of them were last touched before the checkpoint;
 - local ports that nothing is listening on. A port that answers is not proof that the right service is healthy.
@@ -88,6 +89,8 @@ python scripts/restart_report.py --since <last checkpoint, UTC> --session <id>=<
 ```
 
 `--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 with NOT CHECKED means a source could not be read: that part is unknown, not empty. With UNCLEAR it means a person has to look. A message that was refused when it was sent is listed too, because nobody received it.
+
+What it can't know: a message that was never written to a transcript, one sent before the time you give it, which of two identical messages arrived, and whether a delivered message was acted on. Two sessions that share copied history can also hide a loss.
 
 The boot time and the restart's cause come from the operating system: on Windows, the last boot time and System log events 1074 (who asked for the restart) and 6008 (an unexpected shutdown).
 
