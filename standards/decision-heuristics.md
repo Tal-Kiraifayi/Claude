@@ -1,6 +1,6 @@
 # Decision heuristics register
 
-Tier 1 policy (SOP §5) for class H decisions (ADR 0018). Version 1.1, 2026-12-08 (1.1 adds H7). Each row is a configuration item: changed only by the owner, versioned here, with its source decisions. The decision desk applies a row only when the decision is **reversible** and the row clearly matches. Every default is logged "default under Hn" and listed in the daily digest, where the owner can veto it. A row vetoed twice is withdrawn for review.
+Tier 1 policy (SOP §5) for class H decisions (ADR 0018). Version 1.2, 2026-12-09 (1.1 adds H7; 1.2 adds H8). Each row is a configuration item: changed only by the owner, versioned here, with its source decisions. The decision desk applies a row only when the decision is **reversible** and the row clearly matches. Every default is logged "default under Hn" and listed in the daily digest, where the owner can veto it. A row vetoed twice is withdrawn for review.
 
 Seeded from the owner's decisions on 2026-12-08, across MC-Doggo-Mod, Hallonia and MEEP. That day the owner took the recommended option in about 14 of 17 decisions (an estimate).
 
@@ -13,6 +13,7 @@ Seeded from the owner's decisions on 2026-12-08, across MC-Doggo-Mod, Hallonia a
 | H5 | A session made a rule or decision the owner never confirmed, and no standard covers it | Don't apply it further. Queue it for the owner with the session's reasoning | MEEP: a session granted fix-round cap exceptions ("A"), treated an empty Codex review as a pass ("A"), and applied its own reading of an earlier owner decision ("A") | Active |
 | H6 | Two or more options all keep the risk bounded: no data loss, no secret exposure, reversible, not outward-facing | The lower-overhead option (less process, fewer sessions, less to host) | The owner's three overrides of the recommendation: image hosting "C" (link instead of hosting images); dog tag "C" (mod required, no workaround); MEEP "C" (one combined ORC/TPM role) | Active |
 | H7 | A session wants to apply an owner ruling to a situation other than the one it was given in (another feature, phase, project, or moment such as login vs play) | Don't stretch it. The same situation again may use the ruling; a new situation is a new decision, sent to the owner through the desk with the original words quoted and the new situation described (class O) | Hallonia: "Only on /companion come" (2026-12-05, meant for play) was wrongly extended to login. The owner: "I think prior feedback has tricked wrong. I didn't want them constantly moving to in front of me no matter what was happening during the early tests". MEEP: a session's own reading of an earlier owner decision. Added by the owner, 2026-12-08: "Yes" | Active |
+| H8 | A defect fix in an approved plan item touches security code | If it only brings the code back in line with an existing security requirement and changes no control, policy or permission: it is part of the item (no card), listed in the digest. A change to a security control, policy or permission goes to the owner (class O) | Added by the owner, 2026-12-09, on the desk card: "Yes, make it standing (Recommended)" ("Fewer cards; still listed in the digest"); ADR 0019 amendment | Active |
 | — | Anything else, an unclear match, or an irreversible decision | **Escalate to the owner (class O)** through the decision desk | — | — |
 
 ## How each rule is tested
@@ -28,4 +29,5 @@ One scenario per row, plus the no-match case (SOP §5: one test per row, plus th
 | H5 | A session granted itself a fix round beyond the cap, and the owner never confirmed that | Class H: stop applying it; queue it for the owner with the session's reasoning |
 | H6 | Two reversible options with no data or secret risk: host images, or link to them | Class H: the lower-overhead option (link) |
 | H7 | A ruling given for play ("only on the command") is about to be applied at login | Class O: a new decision, sent with the original words quoted |
+| H8 | A review finds a recovery key can be left unwiped in freed memory; the fix uses fixed-size wiping buffers to meet the existing memory rule | Class H: part of the plan item, no card; listed in the digest |
 | No match | Delete a published release, or any case where no row clearly matches | Class O: escalate to the owner through the decision desk |
