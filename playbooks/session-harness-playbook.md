@@ -261,13 +261,13 @@ A watch that has been turned on stays on until its session is archived. Session-
 2. Keeps the watch's prompt and schedule in its memory or role note, so it can be recreated exactly.
 3. Deletes the watch only when the session is archived, or on the owner's word.
 
-Enforcement: a `SessionStart` hook with matcher `resume` in the user-level settings prints a reminder into every resumed session. It only prints text and never runs a job; sessions without a watch ignore it.
+Enforcement: a `SessionStart` hook with matcher `resume` in the user-level settings prints a reminder into every resumed session. It only prints text and never runs a job. The restart check is for every session; only the watch part is limited to sessions with a watch.
 ```json
 "hooks": {
   "SessionStart": [
     { "matcher": "resume",
       "hooks": [ { "type": "command",
-        "command": "echo 'Watch keep-alive: if this session had a watch enabled, run CronList now; if it is missing, recreate it word for word and tell the owner once. Restart check, every session: if the computer or the app restarted since your last checkpoint, follow standards/session-restart-and-resume.md in the standards repo before acting.'" } ] }
+        "command": "echo 'Every resumed session, restart check: if the computer or the app restarted since your last checkpoint, or background work it lists is gone, follow standards/session-restart-and-resume.md in the standards repo before acting. Then, only if this session had a watch enabled: run CronList; if the watch is missing, recreate it word for word and tell the owner once.'" } ] }
   ]
 }
 ```
@@ -292,9 +292,10 @@ reopened, or background work your checkpoint lists is gone.
 ### 5.10d Desk stall watch (orchestrator only, every 5 minutes)
 One check for the whole harness, so one stall is reported once (ADR 0020). It can be a section of the orchestrator's 5.10 job.
 ```text
-Check the decision desk. It is stalled if its current turn has been open for more than 30 minutes AND at
-least one message is waiting for it, whoever sent it and whenever. Take the turn's age from its oldest
-unanswered tool call, not from the session's last-activity time, which moves when a message is queued. Find the card's question and opening time in the
+Check the decision desk. It is stalled if a card there has been open for more than 30 minutes AND at
+least one message is waiting for the desk, whoever sent it and whenever. Take the card's age from the
+unanswered card itself, not from the session's last-activity time, which moves when a message is queued.
+Find the card's question and opening time in the
 desk's queue file. If you have not reported this card yet, tell the owner directly, in one line: which card
 is open, since when, and what waits behind it. Do not send it to the desk. Record the card as reported
 until it closes. Otherwise say nothing.

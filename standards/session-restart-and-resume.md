@@ -49,7 +49,7 @@ Evidence labels: **Tested** means seen in the case above.
 An open card stops the session that shows it: no timers, no messages, no other work. So the desk:
 1. **Clears first.** It answers every check and ruling it can decide itself before it opens a card.
 2. **Shows cards only while the owner is there.** "There" means the owner wrote or answered within the last 60 minutes and has not said they are leaving. Otherwise the question goes in the queue file and in one plain message, and the card is shown when the owner next writes.
-3. **Is watched too.** The orchestrator alone runs the desk watch (playbook 5.10d). A desk turn open for more than 30 minutes with messages waiting is a stall. Measure it by the age of the unanswered call: a session's "last activity" time also moves when a message is queued for it. The orchestrator tells the owner directly, once per card, because a message to a blocked desk goes nowhere (ADR 0020).
+3. **Is watched too.** The orchestrator alone runs the desk watch (playbook 5.10d). A card open for more than 30 minutes with at least one message waiting is a stall. Measure it by the age of the unanswered card: a session's "last activity" time also moves when a message is queued for it. The orchestrator tells the owner directly, once per card, because a message to a blocked desk goes nowhere (ADR 0020).
 
 ## 4. After a restart: the recovery order
 
@@ -79,7 +79,7 @@ Rules while recovering:
 ## 5. The report
 
 `scripts/restart_report.py` changes nothing. It lists:
-- messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a text that was sent more than once when only some copies arrived;
+- messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a message when one that arrived could have been it, for example the same text sent twice. Deliveries are read from the app's own record of each one, not from what a turn's text says;
 - worktrees that hold uncommitted or unpushed work, and how many of them were last touched before the checkpoint;
 - local ports that nothing is listening on. A port that answers is not proof that the right service is healthy.
 
@@ -87,7 +87,7 @@ Rules while recovering:
 python scripts/restart_report.py --since <last checkpoint, UTC> --session <id>=<transcript> --repo <path> --port <n>
 ```
 
-`--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 and the words NOT CHECKED mean a source could not be read: that part is unknown, not empty.
+`--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 with NOT CHECKED means a source could not be read: that part is unknown, not empty. With UNCLEAR it means a person has to look. A message that was refused when it was sent is listed too, because nobody received it.
 
 The boot time and the restart's cause come from the operating system: on Windows, the last boot time and System log events 1074 (who asked for the restart) and 6008 (an unexpected shutdown).
 
@@ -97,7 +97,7 @@ The boot time and the restart's cause come from the operating system: on Windows
 |---|---|---|
 | Recovery time: app open to every session working | The orchestrator's closing line | 15 minutes |
 | Undelivered messages found later than step 4 | The report | 0 |
-| Desk turns blocked over 30 minutes by a card | The orchestrator's desk watch | 0 |
+| Cards open over 30 minutes with a message waiting | The orchestrator's desk watch | 0 |
 | Committed work lost | Step 6 | 0 |
 
 ## 7. Drill

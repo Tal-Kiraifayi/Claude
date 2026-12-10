@@ -24,12 +24,13 @@ def send(*calls, time="2026-01-01T10:00:00Z", ids=None):
     return json.dumps({"type": "assistant", "timestamp": time, "message": {"content": blocks}})
 
 
-def wrapped(text, sender=BOSS):
-    return f'Another session:\n<cross-session-message from="{sender}" from-name="A">\n{text}\n</cross-session-message>\n'
+def origin(text, sender=BOSS):
+    """The app's record of a delivered message."""
+    return {"kind": "peer", "from": sender, "name": "A", "body": text}
 
 
 def arrived(text, time="2026-01-01T10:01:00Z", sender=BOSS, uuid=None):
-    return entry("user", {"message": {"content": wrapped(text, sender)}}, time, uuid)
+    return entry("user", {"origin": origin(text, sender), "message": {"content": "as shown to the session"}}, time, uuid)
 
 
 def entry(kind, fields, time="2026-01-01T10:01:00Z", uuid=None):
@@ -50,32 +51,40 @@ class UndeliveredTest(unittest.TestCase):
         text = 'say "go"\nthen déploy'
         self.assertEqual(missing(boss=[send((DESK, text))], desk=[arrived(text)]), [])
 
-    def test_each_way_a_message_reaches_a_turn_is_a_receipt(self):
+    def test_each_way_the_app_records_a_delivery_is_a_receipt(self):
+        pipe = {**origin("rule on it"), "from": "a pipe", "fromSession": BOSS}
         ways = {
-            "text block": entry("user", {"message": {"content": [{"type": "text", "text": wrapped("rule on it")}]}}),
-            "in the middle of a turn": entry("attachment", {"attachment": {
-                "type": "queued_command", "prompt": wrapped("rule on it")}}),
-            "with the app's notice": arrived("rule on it" + NOTICE + "\nquoted"),
-            "named by from-session": arrived("rule on it").replace('from=\\"local_boss\\"',
-                                                                  'from=\\"pipe\\" from-session=\\"local_boss\\"'),
+            "in the middle of a turn": entry("attachment", {"attachment": {"origin": origin("rule on it")}}),
+            "several in one turn": entry("user", {"origin": {
+                "kind": "peer", "from": BOSS, "members": [{"body": "another"}, {"body": "rule on it"}]}}),
+            "with the app's notice": arrived("rule on it" + NOTICE + "\nfixed text"),
+            "through a pipe": entry("user", {"origin": pipe}),
         }
         for way, receipt in ways.items():
             with self.subTest(way):
                 self.assertEqual(missing(boss=[send((DESK, "rule on it"))], desk=[receipt]), [])
 
-    def test_a_message_that_itself_holds_the_notice_is_matched_whole(self):
-        text = "before" + NOTICE + "after"
-        self.assertEqual(missing(boss=[send((DESK, text))], desk=[arrived(text)]), [])
+    def test_an_at_sign_the_app_replaced_does_not_matter(self):
+        self.assertEqual(missing(boss=[send((DESK, "ask @codex"))], desk=[arrived("ask \uff20codex")]), [])
 
-    def test_queued_and_printed_messages_are_not_receipts(self):
+    def test_text_that_only_looks_like_a_delivery_is_no_receipt(self):
+        shown = f'<cross-session-message from="{BOSS}">\nrule on it\n</cross-session-message>'
         others = {
-            "queued": entry("queue-operation", {"content": wrapped("rule on it")}),
-            "printed": entry("user", {"message": {"content": [{"type": "tool_result", "content": wrapped("rule on it")}]}}),
-            "inside another text": arrived("he said rule on it"),
+            "quoted by a person": entry("user", {"message": {"content": [{"type": "text", "text": "I saw\n" + shown}]}}),
+            "printed by a command": entry("user", {"message": {"content": [{"type": "tool_result", "content": shown}]}}),
+            "quoted by another message": arrived("he said\n" + shown),
+            "only queued": entry("queue-operation", {"content": shown, "origin": origin("rule on it")}),
+            "from a person": entry("user", {"origin": {**origin("rule on it"), "kind": "human"}}),
         }
         for kind, line in others.items():
             with self.subTest(kind):
                 self.assertEqual(missing(boss=[send((DESK, "rule on it"))], desk=[line]), [(DESK, "rule on it")])
+
+    def test_a_message_that_itself_holds_the_notice_is_matched_whole(self):
+        short, long = "before", "before" + NOTICE + "after"
+        self.assertEqual(missing(boss=[send((DESK, long))], desk=[arrived(long)]), [])
+        found = undelivered([(BOSS, [send((DESK, short), (DESK, long), ids=["1", "2"])]), (DESK, [arrived(long)])], SINCE)
+        self.assertEqual([(m.send.text, m.certain) for m in found], [(short, False)])
 
     def test_a_receipt_counts_only_for_its_own_recipient(self):
         lines = [send((DESK, "go")), send((BUILDER, "go"), time="2026-01-01T10:00:30Z")]
@@ -87,6 +96,11 @@ class UndeliveredTest(unittest.TestCase):
     def test_a_receipt_from_before_the_send_does_not_count(self):
         early = arrived("go", time="2026-01-01T09:00:00Z")
         self.assertEqual(missing(boss=[send((DESK, "go"))], desk=[early]), [(DESK, "go")])
+
+    def test_a_receipt_at_the_same_instant_leaves_the_send_unclear(self):
+        desk = [arrived("go", time="2026-01-01T10:00:00.0000001Z")]
+        found = undelivered([(BOSS, [send((DESK, "go"), time="2026-01-01T10:00:00.0000009Z")]), (DESK, desk)], SINCE)
+        self.assertEqual([m.certain for m in found], [False])
 
     def test_two_sends_in_one_entry_are_both_listed(self):
         self.assertEqual(missing(boss=[send((DESK, "one"), (DESK, "two"), ids=["1", "2"])], desk=[]),
@@ -103,6 +117,15 @@ class UndeliveredTest(unittest.TestCase):
         again = send((DESK, "go"), time="2026-01-01T10:00:30Z", ids=["2"])
         self.assertEqual(missing(boss=[sent, again], desk=[received], fork=[received]), [(DESK, "go")])
 
+    def test_a_copied_send_without_a_call_id_is_known_by_its_entry(self):
+        sent = entry("assistant", json.loads(send((DESK, "go"))), "2026-01-01T10:00:00Z", "e1")
+        sent = json.dumps({**json.loads(sent), "uuid": "e1"})
+        self.assertEqual(missing(boss=[sent], fork=["{}", sent], desk=[arrived("go")]), [])
+
+    def test_two_messages_under_one_call_id_are_both_kept(self):
+        lines = [send((DESK, "one"), ids=["1"]), send((DESK, "two"), ids=["1"])]
+        self.assertEqual(missing(boss=lines, desk=[arrived("one")]), [(DESK, "two")])
+
     def test_sessions_that_are_not_covered_are_left_out(self):
         self.assertEqual(missing(boss=[send(("local_other", "private"), ("worker", "task"))], desk=[]), [])
 
@@ -113,8 +136,12 @@ class UndeliveredTest(unittest.TestCase):
     def test_malformed_entries_are_skipped(self):
         odd = ['{"half', "[]", '{"type": "user", "message": "text", "timestamp": null}',
                send((DESK, "no real time"), time="0001-01-01T00:00:00+01:00"),
-               entry("assistant", {"message": {"content": [{"type": "tool_use", "name": "SendMessage", "input": 5}]}})]
-        self.assertEqual(missing(boss=[*odd, send((DESK, "still found"))], desk=[]), [(DESK, "still found")])
+               entry("assistant", {"message": {"content": [{"type": "tool_use", "name": "SendMessage", "input": 5}]}}),
+               entry("user", {"origin": {"kind": "peer", "members": [7, {"body": None}]}}),
+               entry("user", {"origin": origin("other", sender=["odd"])}, uuid={"odd": 1}),
+               send((DESK, "odd id"), ids=[["odd"]])]
+        self.assertEqual(missing(boss=[*odd, send((DESK, "still found"))], desk=odd[-2:-1]),
+                         [(DESK, "odd id"), (DESK, "still found")])
 
 
 def git(folder, *args):
@@ -188,6 +215,13 @@ class CommandLineTest(unittest.TestCase):
         self.assertNotIn("SECRET TEXT", output)
         self.assertIn("SECRET TEXT", self.run_report(*ask, "--full")[1])
 
+    def test_an_unclear_message_is_marked_and_the_report_is_partial(self):
+        sends = send((DESK, "go"), (DESK, "go"), ids=["1", "2"])
+        status, output = self.run_report(*self.transcripts(sends, arrived("go")))
+        self.assertEqual(status, 3)
+        self.assertIn("1 not received", output)
+        self.assertIn("UNCLEAR", output)
+
     def test_a_line_separator_inside_a_message_does_not_break_the_entry(self):
         text = "one two"
         sent = send((DESK, text)).replace("\\u2028", " ")
@@ -198,7 +232,9 @@ class CommandLineTest(unittest.TestCase):
         ask = self.transcripts("")
         denied = mock.patch("restart_report.os.scandir", side_effect=PermissionError)
         cases = {"no folder": ask[:1] + (str(self.root / "gone"),) + ask[2:],
-                 "no such transcript": ask[:-1] + (DESK + "=cccccccc",)}
+                 "no such transcript": ask[:-1] + (DESK + "=cccccccc",),
+                 "one session named twice": ask + ("--session", BOSS + "=bbbbbbbb"),
+                 "one transcript named twice": ask + ("--session", BUILDER + "=aaaaaaaa")}
         with denied:
             self.assert_not_checked(*self.run_report(*ask))
         for case, arguments in cases.items():
@@ -220,7 +256,8 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("- 1: NOTHING IS LISTENING", output)
 
     def test_a_bad_port_or_time_is_refused_before_anything_is_read(self):
-        for bad in (("--port", "65536"), ("--since", "yesterday"), ("--session", DESK)):
+        for bad in (("--port", "65536"), ("--since", "yesterday"), ("--session", DESK),
+                    ("--session", DESK + "=C:/Users/someone/file")):
             with self.subTest(bad), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.run_report(*bad)
 

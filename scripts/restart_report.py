@@ -5,7 +5,7 @@
 Lists messages between the named sessions that the recipient never received, worktrees
 holding uncommitted or unpushed work, and local ports nothing listens on.
 Prints no message text unless --full is given.
-Exit status: 0 everything asked for was checked, 3 something could not be checked.
+Exit status: 0 everything asked for was checked, 3 something could not be checked or is unclear.
 """
 import argparse
 import json
@@ -19,9 +19,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 PARTIAL = 3
-RECEIVED = re.compile(r"<cross-session-message ([^>]*)>\n(.*?)\n</cross-session-message>", re.DOTALL)
-SENDER = {name: re.compile(rf'(?<!\S){name}="([^"]*)"') for name in ("from-session", "from")}
-NOTICE = "\n\n<artifact-content-authored-by-others/>"
+NOTICE = "\n\n<artifact-content-authored-by-others/>"  # the app may add this and a fixed text after a message
+NAME = re.compile(r"[\w-]+")
 
 
 class Send(NamedTuple):
@@ -41,7 +40,7 @@ class Receipt(NamedTuple):
 
 class Missing(NamedTuple):
     send: Send
-    certain: bool  # False: the same text was sent more than once and only some arrived
+    certain: bool  # False: a message that arrived could have been this one
 
 
 class Worktree(NamedTuple):
@@ -76,6 +75,10 @@ def _content(entry):
     return message.get("content") if isinstance(message, dict) else None
 
 
+def _id(value):
+    return value if isinstance(value, str) and value else None
+
+
 def _sends(entry):
     """(call id, recipient, summary, text) of each message the entry sends."""
     content = _content(entry)
@@ -84,26 +87,23 @@ def _sends(entry):
             continue
         call = block.get("input")
         if isinstance(call, dict) and isinstance(call.get("message"), str) and call["message"]:
-            yield block.get("id"), str(call.get("to", "")), str(call.get("summary", "")), call["message"]
-
-
-def _arrived_texts(entry):
-    """The texts that reached the session's turn. Queued messages and tool output have not."""
-    if entry.get("type") == "attachment" and isinstance(entry.get("attachment"), dict):
-        content = entry["attachment"].get("prompt")
-    else:
-        content = _content(entry) if entry.get("type") == "user" else None
-    blocks = content if isinstance(content, list) else [{"type": "text", "text": content}]
-    return [block["text"] for block in blocks
-            if isinstance(block, dict) and block.get("type") == "text" and isinstance(block.get("text"), str)]
+            yield _id(block.get("id")), str(call.get("to", "")), str(call.get("summary", "")), call["message"]
 
 
 def _receipts(entry):
-    """(sender, body) of each message the entry delivers."""
-    for text in _arrived_texts(entry):
-        for attributes, body in RECEIVED.findall(text):
-            found = SENDER["from-session"].search(attributes) or SENDER["from"].search(attributes)
-            yield found.group(1) if found else "", body
+    """(sender, body) of each message the app recorded as delivered with this entry.
+
+    Read from the app's own `origin` record, never from the text of the turn, which can quote anything.
+    """
+    holder = entry.get("attachment") if entry.get("type") == "attachment" else entry
+    origin = holder.get("origin") if isinstance(holder, dict) and entry.get("type") in ("user", "attachment") else None
+    if not (isinstance(origin, dict) and origin.get("kind") == "peer"):
+        return
+    members = origin.get("members")
+    for member in members if isinstance(members, list) else [origin]:  # several messages can arrive as one turn
+        if isinstance(member, dict) and isinstance(member.get("body"), str):
+            source = {**origin, **member}
+            yield _id(source.get("fromSession")) or _id(source.get("from")), member["body"]
 
 
 def _collect(transcripts, since):
@@ -114,37 +114,48 @@ def _collect(transcripts, since):
             when = instant(entry.get("timestamp"))
             if when is None or when < since:
                 continue
-            place = (session, number)
+            place = _id(entry.get("uuid")) or (session, number)
             for index, (call, to, summary, text) in enumerate(_sends(entry)):
-                sends.setdefault(call or (place, index), Send(when, to, summary, text, set())).senders.add(session)
+                key = (call or (place, index), to, text)
+                sends.setdefault(key, Send(when, to, summary, text, set())).senders.add(session)
             for index, (sender, body) in enumerate(_receipts(entry)):
-                key = (entry.get("uuid") or place, index)
+                key = (place, index, sender, body)
                 receipts.setdefault(key, Receipt(when, sender, body, set())).recipients.add(session)
     return sends.values(), receipts.values()
 
 
-def _delivers(receipt, send):
-    body, text = receipt.body.strip(), send.text.strip()
+def _plain(text):
+    """The text without surrounding blanks, and with the @ that the app can replace on delivery put back."""
+    return text.replace("\uff20", "@").strip()
+
+
+def _fits(receipt, send):
+    """Whether the receipt could be for this send."""
+    whole, before_notice = _plain(receipt.body), _plain(receipt.body.rpartition(NOTICE)[0])
     return (send.to in receipt.recipients and receipt.sender in send.senders and receipt.time >= send.time
-            and (body == text or body.startswith(text + NOTICE)))
+            and _plain(send.text) in (whole, before_notice))
 
 
 def undelivered(transcripts, since):
     """What the sessions sent each other since `since` and the recipient did not receive, oldest first.
 
     `transcripts` yields (session id, lines) for every session the report covers.
+    Each receipt accounts for one send. Any other send it could have been for stays listed, as not certain.
     """
     transcripts = list(transcripts)
     covered = {session for session, _ in transcripts}
     sends, receipts = _collect(transcripts, since)
     waiting = sorted((send for send in sends if send.to in covered), key=lambda send: send.time)
-    arrived = []
+    doubtful = []
     for receipt in sorted(receipts, key=lambda receipt: receipt.time):
-        match = next((send for send in waiting if _delivers(receipt, send)), None)
-        if match:
-            waiting.remove(match)
-            arrived.append((match.to, match.text))
-    return [Missing(send, (send.to, send.text) not in arrived) for send in waiting]
+        candidates = [send for send in waiting if _fits(receipt, send)]
+        later = [send for send in candidates if receipt.time > send.time]  # at the same instant the order is unknown
+        if later:
+            received = next((send for send in later if _plain(send.text) == _plain(receipt.body)), later[0])
+            waiting.remove(received)
+            candidates.remove(received)
+        doubtful.extend(candidates)
+    return [Missing(send, send not in doubtful) for send in waiting]
 
 
 def _git(path, *args):
@@ -204,28 +215,40 @@ def transcript_files(root):
             yield from (Path(file.path) for file in os.scandir(project.path) if file.name.endswith(".jsonl"))
 
 
+def _read_transcripts(root, sessions):
+    """[(session id, lines)]. Raises ValueError unless each session has exactly one transcript of its own."""
+    files, found = list(transcript_files(root)), {}
+    for session, name in sessions:
+        matches = [file for file in files if file.name.startswith(name)]
+        if len(matches) != 1:
+            raise ValueError(f"{session} has {len(matches)} matching transcripts")
+        if session in found or matches[0] in found.values():
+            raise ValueError(f"{session} or its transcript is named twice")
+        found[session] = matches[0]
+    transcripts = []
+    for session, file in found.items():
+        with file.open(encoding="utf-8", errors="replace") as lines:
+            transcripts.append((session, list(lines)))
+    return transcripts
+
+
 def report_messages(root, since, sessions, full):
     try:
-        files = list(transcript_files(root))
-        transcripts = []
-        for session, name in sessions.items():
-            [file] = [file for file in files if file.name.startswith(name)]
-            with file.open(encoding="utf-8", errors="replace") as lines:
-                transcripts.append((session, list(lines)))
+        transcripts = _read_transcripts(root, sessions)
     except OSError as problem:
         print(f"NOT CHECKED: the transcripts could not be read ({type(problem).__name__})")
         return False
-    except ValueError:
-        print(f"NOT CHECKED: {session} does not have exactly one transcript named {name}")
+    except ValueError as problem:
+        print(f"NOT CHECKED: {problem}")
         return False
     missing = undelivered(transcripts, since)
     print(f"{len(missing)} not received, among {len(transcripts)} sessions")
     for send, certain in missing:
-        unsure = "" if certain else " (UNCLEAR: the same text was sent more than once and only some arrived)"
+        unsure = "" if certain else " (UNCLEAR: a message that arrived could have been this one)"
         print(f"- {send.time:%Y-%m-%d %H:%M} UTC, {' or '.join(sorted(send.senders))} to {send.to}: {send.summary}{unsure}")
         if full:
             print(f"\n{send.text}\n")
-    return True
+    return all(certain for _, certain in missing)
 
 
 def report_worktrees(repos, since):
@@ -255,7 +278,7 @@ def _time(value):
 
 def _session(value):
     session, _, transcript = value.partition("=")
-    if not (session and len(transcript) >= 8):
+    if not (NAME.fullmatch(session) and NAME.fullmatch(transcript) and len(transcript) >= 8):
         raise argparse.ArgumentTypeError("give <session id>=<first 8 or more characters of its transcript's file name>")
     return session, transcript
 
@@ -282,7 +305,7 @@ def main(arguments=None):
     print("\n## Messages")
     messages_ok = bool(options.session)
     if options.session:
-        messages_ok = report_messages(options.transcripts, options.since, dict(options.session), options.full)
+        messages_ok = report_messages(options.transcripts, options.since, options.session, options.full)
     else:
         print("NOT CHECKED: name the sessions with --session")
     print("\n## Worktrees with unsaved work")

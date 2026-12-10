@@ -18,7 +18,7 @@ An open question card holds the desk's turn open. While it is open the desk rece
 
 Disposition: **Adapt** ITIL monitoring and event management. The exception to "the orchestrator sends owner items through the desk" (ADR 0018) is this one alert, because the normal route is what has failed.
 
-- **Threshold:** a desk turn open for more than 30 minutes with at least one message waiting. Both must be true, so a long card with nothing behind it makes no noise.
+- **Threshold:** a card open for more than 30 minutes with at least one message waiting. Both must be true, so a long card with nothing behind it makes no noise.
 - **Who:** the orchestrator only, in one scheduled job (playbook 5.10d).
 - **To whom:** the owner, directly, once per card. It resets when that card closes.
 - **Prevention comes first:** the desk opens cards only while the owner is there (`standards/session-restart-and-resume.md`, section 3).
@@ -30,4 +30,4 @@ The owner, second card, 2026-12-10. Question: "If one of my cards sits open over
 ## Consequences
 
 - The owner can hear from the orchestrator directly, in this one case.
-- Measure: desk turns blocked for over 30 minutes by a card; target 0. Revisit the threshold if the alert fires more than once a week.
+- Measure: cards open over 30 minutes with a message waiting; target 0. Revisit the threshold if the alert fires more than once a week.
