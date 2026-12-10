@@ -99,7 +99,7 @@ Rebuild in this order:
 3. **Per project:**
    - a verifier (5.3) and a builder (5.4); or one combined session (5.5) if you accept the trade-off;
    - for an external builder, a liaison (5.6), plus the builder's rules block (5.7).
-4. The harness orchestrator sets up scheduled tasks (5.8, 5.9) and the stall watch (5.10); the desk sets up its own watch (5.10a); every watch is kept alive until its session is archived (5.10b). Give 5.10b to each session that sets up a watch; it saves its watch's exact prompt and schedule in its memory or role note, so it can recreate the watch word for word.
+4. The harness orchestrator sets up scheduled tasks (5.8, 5.9), the stall watch (5.10) and the desk stall watch (5.10d); the desk sets up its own watch (5.10a); every watch is kept alive until its session is archived (5.10b). Give 5.10b to each session that sets up a watch; it saves its watch's exact prompt and schedule in its memory or role note, so it can recreate the watch word for word.
 5. **Verify:**
    - each session states its role and reads its overlay;
    - the desk asks you one test decision on a button card;
@@ -267,7 +267,7 @@ Enforcement: a `SessionStart` hook with matcher `resume` in the user-level setti
   "SessionStart": [
     { "matcher": "resume",
       "hooks": [ { "type": "command",
-        "command": "echo 'Watch keep-alive: if this session had a watch enabled, run CronList now; if it is missing, recreate it word for word and tell the owner once.'" } ] }
+        "command": "echo 'Watch keep-alive: if this session had a watch enabled, run CronList now; if it is missing, recreate it word for word and tell the owner once. Restart check, every session: if the computer or the app restarted since your last checkpoint, follow standards/session-restart-and-resume.md in the standards repo before acting.'" } ] }
   ]
 }
 ```
@@ -283,16 +283,18 @@ reopened, or background work your checkpoint lists is gone.
   sent it, the owner's recorded words, and the current head.
 - Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
 - Everyone: re-read your checkpoint, branch heads and pull requests before acting; run your job list and
-  recreate what is missing. Start again only what the checkpoint marks as needed. A go is bound to a head.
+  recreate what is missing. Start again only what the checkpoint marks as needed. A go is bound to a head
+  (ADR 0019 has the one exception, update-only).
 ```
 
 **An open card stops the session that shows it:** no timers, no messages. The desk answers what it can decide before it opens a card, and shows cards only while the owner is there.
 
 ### 5.10d Desk stall watch (orchestrator only, every 5 minutes)
-One job for the whole harness, so one stall is reported once (ADR 0020).
+One check for the whole harness, so one stall is reported once (ADR 0020). It can be a section of the orchestrator's 5.10 job.
 ```text
 Check the decision desk. It is stalled if its current turn has been open for more than 30 minutes AND at
-least one message you sent it in that time has not been taken in. Find the card's question and opening time in the
+least one message is waiting for it, whoever sent it and whenever. Take the turn's age from its oldest
+unanswered tool call, not from the session's last-activity time, which moves when a message is queued. Find the card's question and opening time in the
 desk's queue file. If you have not reported this card yet, tell the owner directly, in one line: which card
 is open, since when, and what waits behind it. Do not send it to the desk. Record the card as reported
 until it closes. Otherwise say nothing.

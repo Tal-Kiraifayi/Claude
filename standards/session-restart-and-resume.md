@@ -40,7 +40,7 @@ Evidence labels: **Tested** means seen in the case above.
 1. **Checkpoint at every handover point,** as the circuit-breaker SOP section 3 says: on push, dispatch, a question to the owner, and the end of an item.
 2. **State lives somewhere durable.** Queues, snapshots and job prompts go in a process repository or a synced notes folder, never only in a temp or scratch folder.
 3. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
-4. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open.
+4. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
 5. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
 6. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
 
@@ -49,7 +49,7 @@ Evidence labels: **Tested** means seen in the case above.
 An open card stops the session that shows it: no timers, no messages, no other work. So the desk:
 1. **Clears first.** It answers every check and ruling it can decide itself before it opens a card.
 2. **Shows cards only while the owner is there.** "There" means the owner wrote or answered within the last 60 minutes and has not said they are leaving. Otherwise the question goes in the queue file and in one plain message, and the card is shown when the owner next writes.
-3. **Is watched too.** The orchestrator alone runs the desk watch (playbook 5.10d). A desk turn open for more than 30 minutes with messages waiting is a stall. The orchestrator tells the owner directly, once per card, because a message to a blocked desk goes nowhere (ADR 0020).
+3. **Is watched too.** The orchestrator alone runs the desk watch (playbook 5.10d). A desk turn open for more than 30 minutes with messages waiting is a stall. Measure it by the age of the unanswered call: a session's "last activity" time also moves when a message is queued for it. The orchestrator tells the owner directly, once per card, because a message to a blocked desk goes nowhere (ADR 0020).
 
 ## 4. After a restart: the recovery order
 
@@ -65,7 +65,7 @@ The owner does one thing: open the app and write anything in the decision desk. 
 | 4. Take in messages | Decision desk | Reads the undelivered messages and writes each one in the queue file. **Intake only:** nothing is ruled on or relayed yet |
 | 5. Wake the rest | Orchestrator | Messages every project session that isn't live. A message starts it; a session that doesn't answer is opened by the owner, named in one line |
 | 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing |
-| 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), and reads the current head (ADR 0019). Then rules, relays or cards it. A go for another head is not a go |
+| 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), and reads the current head (ADR 0019). Then rules, relays or cards it. A go for another head is not a go, except under ADR 0019's update-only rule |
 | 8. Restart services | The session that owns each one | Only what the checkpoint marks *needed*, after checking it isn't already running, and through the project's normal deploy gate. Stopped on purpose, or not recorded: it stays stopped and the owning session decides |
 | 9. Resume work | Every session | In the circuit-breaker SOP's order: items blocking the owner, in-flight pull requests, Ready items, reviews, research. A usage breaker that was open is still open until that SOP's probe passes |
 | 10. Redo dead runs | The session that started them | A needed listener, stress run or sub-agent is started again; anything else is recorded as not finished. A half-finished run is never counted as a pass |
@@ -74,20 +74,20 @@ The owner does one thing: open the app and write anything in the decision desk. 
 Rules while recovering:
 - Read before writing. No merge, push or deploy until step 6 is done in that session.
 - Uncommitted work found in a worktree is reported to its owner session. No other session commits, stashes or deletes it.
-- A missed scheduled job (a daily check) runs once, late, and says so. Look at its last recorded run first: the job may have fired by itself when the session opened.
+- A missed scheduled job (a daily check) runs once, late, and says so. Look first for that day's output (the report or message it makes) and then for its recorded run: the job may have fired by itself, or posted and stopped before it recorded that.
 
 ## 5. The report
 
 `scripts/restart_report.py` changes nothing. It lists:
-- messages sent to the harness's own sessions that no session received: time, sender's transcript, recipient and summary. The text is printed only with `--full`;
+- messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a text that was sent more than once when only some copies arrived;
 - worktrees that hold uncommitted or unpushed work, and how many of them were last touched before the checkpoint;
 - local ports that nothing is listening on. A port that answers is not proof that the right service is healthy.
 
 ```
-python scripts/restart_report.py --since <last checkpoint, UTC> --session <id> --repo <path> --port <n>
+python scripts/restart_report.py --since <last checkpoint, UTC> --session <id>=<transcript> --repo <path> --port <n>
 ```
 
-`--session`, `--repo` and `--port` repeat. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 and the words NOT CHECKED mean a source could not be read: that part is unknown, not empty.
+`--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 and the words NOT CHECKED mean a source could not be read: that part is unknown, not empty.
 
 The boot time and the restart's cause come from the operating system: on Windows, the last boot time and System log events 1074 (who asked for the restart) and 6008 (an unexpected shutdown).
 

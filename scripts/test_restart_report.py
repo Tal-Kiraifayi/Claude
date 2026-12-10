@@ -9,77 +9,112 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 from restart_report import NOTICE, instant, main, undelivered, unsaved_worktrees
 
 SINCE = instant("2026-01-01T00:00:00Z")
-DESK = "local_desk"
+BOSS, DESK, BUILDER = "local_boss", "local_desk", "local_builder"
 
 
-def send(*calls, time="2026-01-01T10:00:00Z"):
-    blocks = [{"type": "tool_use", "name": "SendMessage", "input": {"to": to, "message": text, "summary": "about it"}}
-              for to, text in calls]
+def send(*calls, time="2026-01-01T10:00:00Z", ids=None):
+    """One entry that sends each (recipient, text)."""
+    blocks = [{"type": "tool_use", "id": ids and ids[n], "name": "SendMessage",
+               "input": {"to": to, "message": text, "summary": "about it"}} for n, (to, text) in enumerate(calls)]
     return json.dumps({"type": "assistant", "timestamp": time, "message": {"content": blocks}})
 
 
-def wrapped(text):
-    return f'Another session:\n<cross-session-message from="local_a" from-name="A">\n{text}\n</cross-session-message>\n'
+def wrapped(text, sender=BOSS):
+    return f'Another session:\n<cross-session-message from="{sender}" from-name="A">\n{text}\n</cross-session-message>\n'
 
 
-def arrived(text, time="2026-01-01T10:01:00Z"):
-    return json.dumps({"type": "user", "timestamp": time, "message": {"content": wrapped(text)}})
+def arrived(text, time="2026-01-01T10:01:00Z", sender=BOSS, uuid=None):
+    return entry("user", {"message": {"content": wrapped(text, sender)}}, time, uuid)
 
 
-def missing(*lines):
-    return [m.text for m in undelivered([("sender", lines)], SINCE, {DESK})]
+def entry(kind, fields, time="2026-01-01T10:01:00Z", uuid=None):
+    return json.dumps({"type": kind, "timestamp": time, "uuid": uuid, **fields}, ensure_ascii=False)
+
+
+def missing(**sessions):
+    """Texts not received, given each session's transcript lines."""
+    transcripts = [("local_" + name, lines) for name, lines in sessions.items()]
+    return [(m.send.to, m.send.text) for m in undelivered(transcripts, SINCE)]
 
 
 class UndeliveredTest(unittest.TestCase):
     def test_a_message_nobody_received_is_listed(self):
-        self.assertEqual(missing(send((DESK, "rule on it"))), ["rule on it"])
+        self.assertEqual(missing(boss=[send((DESK, "rule on it"))], desk=[]), [(DESK, "rule on it")])
 
     def test_a_received_message_is_not_listed(self):
-        self.assertEqual(missing(send((DESK, 'say "go"\nthen déploy')), arrived('say "go"\nthen déploy')), [])
+        text = 'say "go"\nthen déploy'
+        self.assertEqual(missing(boss=[send((DESK, text))], desk=[arrived(text)]), [])
 
-    def test_the_notice_the_app_adds_does_not_matter(self):
-        self.assertEqual(missing(send((DESK, "rule on it")), arrived("rule on it" + NOTICE + "\nquoted")), [])
+    def test_each_way_a_message_reaches_a_turn_is_a_receipt(self):
+        ways = {
+            "text block": entry("user", {"message": {"content": [{"type": "text", "text": wrapped("rule on it")}]}}),
+            "in the middle of a turn": entry("attachment", {"attachment": {
+                "type": "queued_command", "prompt": wrapped("rule on it")}}),
+            "with the app's notice": arrived("rule on it" + NOTICE + "\nquoted"),
+            "named by from-session": arrived("rule on it").replace('from=\\"local_boss\\"',
+                                                                  'from=\\"pipe\\" from-session=\\"local_boss\\"'),
+        }
+        for way, receipt in ways.items():
+            with self.subTest(way):
+                self.assertEqual(missing(boss=[send((DESK, "rule on it"))], desk=[receipt]), [])
 
-    def test_a_message_received_in_the_middle_of_a_turn_is_not_listed(self):
-        mid_turn = json.dumps({"type": "attachment", "timestamp": "2026-01-01T10:01:00Z",
-                               "attachment": {"type": "queued_command", "prompt": wrapped("rule on it")}})
-        self.assertEqual(missing(send((DESK, "rule on it")), mid_turn), [])
+    def test_a_message_that_itself_holds_the_notice_is_matched_whole(self):
+        text = "before" + NOTICE + "after"
+        self.assertEqual(missing(boss=[send((DESK, text))], desk=[arrived(text)]), [])
 
-    def test_a_message_that_only_reached_the_queue_is_listed(self):
-        queued = json.dumps({"type": "queue-operation", "timestamp": "2026-01-01T10:01:00Z",
-                             "content": wrapped("rule on it")})
-        self.assertEqual(missing(send((DESK, "rule on it")), queued), ["rule on it"])
+    def test_queued_and_printed_messages_are_not_receipts(self):
+        others = {
+            "queued": entry("queue-operation", {"content": wrapped("rule on it")}),
+            "printed": entry("user", {"message": {"content": [{"type": "tool_result", "content": wrapped("rule on it")}]}}),
+            "inside another text": arrived("he said rule on it"),
+        }
+        for kind, line in others.items():
+            with self.subTest(kind):
+                self.assertEqual(missing(boss=[send((DESK, "rule on it"))], desk=[line]), [(DESK, "rule on it")])
 
-    def test_a_message_only_printed_by_a_command_is_listed(self):
-        printed = json.dumps({"type": "user", "timestamp": "2026-01-01T10:01:00Z", "message": {
-            "content": [{"type": "tool_result", "content": wrapped("rule on it")}]}})
-        self.assertEqual(missing(send((DESK, "rule on it")), printed), ["rule on it"])
+    def test_a_receipt_counts_only_for_its_own_recipient(self):
+        lines = [send((DESK, "go")), send((BUILDER, "go"), time="2026-01-01T10:00:30Z")]
+        self.assertEqual(missing(boss=lines, desk=[], builder=[arrived("go")]), [(DESK, "go")])
 
-    def test_the_text_inside_another_message_is_no_receipt(self):
-        self.assertEqual(missing(send((DESK, "go")), arrived("we agreed long ago")), ["go"])
+    def test_a_receipt_counts_only_for_its_own_sender(self):
+        self.assertEqual(missing(boss=[send((DESK, "go"))], desk=[arrived("go", sender=BUILDER)], builder=[]), [(DESK, "go")])
+
+    def test_a_receipt_from_before_the_send_does_not_count(self):
+        early = arrived("go", time="2026-01-01T09:00:00Z")
+        self.assertEqual(missing(boss=[send((DESK, "go"))], desk=[early]), [(DESK, "go")])
 
     def test_two_sends_in_one_entry_are_both_listed(self):
-        self.assertEqual(missing(send((DESK, "one"), (DESK, "two"))), ["one", "two"])
+        self.assertEqual(missing(boss=[send((DESK, "one"), (DESK, "two"), ids=["1", "2"])], desk=[]),
+                         [(DESK, "one"), (DESK, "two")])
 
-    def test_the_same_text_sent_twice_needs_two_receipts(self):
-        again = send((DESK, "go"), time="2026-01-01T11:00:00Z")
-        self.assertEqual(missing(send((DESK, "go")), again, arrived("go")), ["go"])
+    def test_one_receipt_for_the_same_text_sent_twice_leaves_one_unclear(self):
+        sends = [send((DESK, "go"), ids=["1"]), send((DESK, "go"), time="2026-01-01T11:00:00Z", ids=["2"])]
+        found = undelivered([(BOSS, sends), (DESK, [arrived("go", time="2026-01-01T12:00:00Z")])], SINCE)
+        self.assertEqual([m.certain for m in found], [False])
 
-    def test_other_sessions_are_left_out(self):
-        self.assertEqual(missing(send(("local_other", "private"), ("worker", "task"))), [])
+    def test_history_copied_into_a_fork_counts_once(self):
+        sent, received = send((DESK, "go"), ids=["1"]), arrived("go", uuid="r1")
+        self.assertEqual(missing(boss=[sent], fork=[sent], desk=[received]), [])
+        again = send((DESK, "go"), time="2026-01-01T10:00:30Z", ids=["2"])
+        self.assertEqual(missing(boss=[sent, again], desk=[received], fork=[received]), [(DESK, "go")])
+
+    def test_sessions_that_are_not_covered_are_left_out(self):
+        self.assertEqual(missing(boss=[send(("local_other", "private"), ("worker", "task"))], desk=[]), [])
 
     def test_times_are_compared_as_instants(self):
-        self.assertEqual(missing(send((DESK, "late"), time="2025-12-31T19:30:00-05:00")), ["late"])
-        self.assertEqual(missing(send((DESK, "old"), time="2026-01-01T00:30:00+02:00")), [])
+        late, old = send((DESK, "late"), time="2025-12-31T19:30:00-05:00"), send((DESK, "old"), time="2026-01-01T00:30:00+02:00")
+        self.assertEqual(missing(boss=[late, old], desk=[]), [(DESK, "late")])
 
     def test_malformed_entries_are_skipped(self):
         odd = ['{"half', "[]", '{"type": "user", "message": "text", "timestamp": null}',
-               '{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "SendMessage", "input": 5}]}}']
-        self.assertEqual(missing(*odd, send((DESK, "still found"))), ["still found"])
+               send((DESK, "no real time"), time="0001-01-01T00:00:00+01:00"),
+               entry("assistant", {"message": {"content": [{"type": "tool_use", "name": "SendMessage", "input": 5}]}})]
+        self.assertEqual(missing(boss=[*odd, send((DESK, "still found"))], desk=[]), [(DESK, "still found")])
 
 
 def git(folder, *args):
@@ -116,6 +151,11 @@ class WorktreeTest(unittest.TestCase):
         git(self.folder, "mv", "kept.txt", "renamed.txt")
         self.assertEqual(self.only_tree().changed, 1)
 
+    def test_a_rename_seen_only_in_the_worktree_is_one_change(self):
+        Path(self.folder, "kept.txt").rename(Path(self.folder, "renamed.txt"))
+        git(self.folder, "add", "--intent-to-add", "renamed.txt")
+        self.assertEqual(self.only_tree().changed, 1)
+
     def test_a_deleted_file_leaves_the_time_unknown(self):
         Path(self.folder, "kept.txt").unlink()
         self.assertIsNone(self.only_tree().touched)
@@ -133,22 +173,42 @@ class CommandLineTest(unittest.TestCase):
             status = main(["--since", "2026-01-01T00:00Z", *arguments])
         return status, output.getvalue()
 
-    def test_message_text_is_printed_only_when_asked_for(self):
+    def transcripts(self, boss, desk=""):
         Path(self.root, "project").mkdir()
-        Path(self.root, "project", "abcdef123456.jsonl").write_text(send((DESK, "SECRET TEXT")), encoding="utf-8")
-        ask = ("--transcripts", str(self.root), "--session", DESK)
+        for name, text in (("aaaaaaaa-1", boss), ("bbbbbbbb-2", desk)):
+            Path(self.root, "project", name + ".jsonl").write_text(text, encoding="utf-8")
+        return ("--transcripts", str(self.root), "--session", BOSS + "=aaaaaaaa", "--session", DESK + "=bbbbbbbb")
+
+    def test_message_text_is_printed_only_when_asked_for(self):
+        ask = self.transcripts(send((DESK, "SECRET TEXT")))
         status, output = self.run_report(*ask)
         self.assertEqual(status, 0)
-        self.assertIn("1 undelivered, 1 transcripts read", output)
-        self.assertIn("from transcript abcdef12, to local_desk: about it", output)
+        self.assertIn("1 not received, among 2 sessions", output)
+        self.assertIn("local_boss to local_desk: about it", output)
         self.assertNotIn("SECRET TEXT", output)
         self.assertIn("SECRET TEXT", self.run_report(*ask, "--full")[1])
 
-    def test_a_missing_folder_is_not_checked_rather_than_empty(self):
-        status, output = self.run_report("--transcripts", str(self.root / "gone"), "--session", DESK)
+    def test_a_line_separator_inside_a_message_does_not_break_the_entry(self):
+        text = "one two"
+        sent = send((DESK, text)).replace("\\u2028", " ")
+        self.assertIn(" ", sent)
+        self.assertIn("1 not received", self.run_report(*self.transcripts(sent))[1])
+
+    def test_transcripts_that_cannot_be_read_are_not_checked_rather_than_empty(self):
+        ask = self.transcripts("")
+        denied = mock.patch("restart_report.os.scandir", side_effect=PermissionError)
+        cases = {"no folder": ask[:1] + (str(self.root / "gone"),) + ask[2:],
+                 "no such transcript": ask[:-1] + (DESK + "=cccccccc",)}
+        with denied:
+            self.assert_not_checked(*self.run_report(*ask))
+        for case, arguments in cases.items():
+            with self.subTest(case):
+                self.assert_not_checked(*self.run_report(*arguments))
+
+    def assert_not_checked(self, status, output):
         self.assertEqual(status, 3)
         self.assertIn("NOT CHECKED", output)
-        self.assertNotIn("0 undelivered", output)
+        self.assertNotIn("0 not received", output)
 
     def test_no_session_named_is_not_checked(self):
         self.assertEqual(self.run_report()[0], 3)
@@ -160,7 +220,7 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("- 1: NOTHING IS LISTENING", output)
 
     def test_a_bad_port_or_time_is_refused_before_anything_is_read(self):
-        for bad in (("--port", "65536"), ("--since", "yesterday")):
+        for bad in (("--port", "65536"), ("--since", "yesterday"), ("--session", DESK)):
             with self.subTest(bad), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.run_report(*bad)
 
