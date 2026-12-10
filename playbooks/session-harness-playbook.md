@@ -283,9 +283,9 @@ reopened, or background work your checkpoint lists is gone.
   sent it, the owner's recorded words, and the current head.
 - Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
 - Everyone: re-read your checkpoint, branch heads and pull requests before acting. Run your job list and
-  recreate what is missing. Then send again every open message on your list, marked RESENT, except the
-  owner's decisions, which only the desk sends again, after checking for a later one. If you receive a RESENT
-  message, look first whether the work is already done; if you can't tell, ask and do not act. Start again
+  recreate what is missing. Then send again every open message on your list, marked RESENT with the
+  first time it was sent, except the owner's decisions, which only the desk sends again, after checking for
+  a later one. If you receive a RESENT message, look first whether the work is already done; if you can't tell, ask and do not act. Start again
   only what the checkpoint marks as needed. A go is bound to a head (ADR 0019 has the one exception,
   update-only).
 ```
