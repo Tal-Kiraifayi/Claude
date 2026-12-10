@@ -282,9 +282,9 @@ reopened, or background work your checkpoint lists is gone.
   the gap in one line. Write every undelivered message in the queue; rule on nothing yet.
 - Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
 - Everyone: re-read your checkpoint, branch heads and pull requests before acting. Run your job list and
-  recreate what is missing. Tell the desk what you are still waiting for. Do not act on a go you received
-  before the restart until the desk has confirmed it again. Start again only what the checkpoint marks as
-  needed.
+  recreate what is missing. Tell the desk what you are still waiting for. Do not act on a go the owner gave
+  before the restart, whenever it arrives, until the desk has confirmed it again. Start again only what the
+  checkpoint marks as needed.
 - Decision desk, then: rule on each queued message only after checking who sent it, the owner's recorded
   words, a later decision on the same thing, and the current head. A go is bound to a head (ADR 0019 has the
   one exception, update-only).

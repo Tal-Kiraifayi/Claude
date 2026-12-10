@@ -73,7 +73,7 @@ The owner does one thing: open the app and write anything in the decision desk. 
 
 Rules while recovering:
 - Read before writing. No merge, push or deploy until step 6 is done in that session.
-- After a restart, no session acts on a go it received before the restart until the desk has confirmed it again.
+- After a restart, no session acts on a go the owner gave before the restart, whenever it arrives, until the desk has confirmed it again. Merges under ADR 0019's plan rule keep their usual gates.
 - Uncommitted work found in a worktree is reported to its owner session. No other session commits, stashes or deletes it.
 - A missed scheduled job (a daily check) runs once, late, and says so. Look first for that day's output (the report or message it makes) and then for its recorded run: the job may have fired by itself, or posted and stopped before it recorded that.
 
