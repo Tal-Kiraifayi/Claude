@@ -19,7 +19,7 @@ body:
     id: regression
     attributes:
       label: Regression?
-      description: Did this work before? If yes, also add the regression label.
+      description: Did this work before? If yes, a triager adds the regression label.
       options:
         - "No"
         - "Yes"
