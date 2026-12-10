@@ -2,7 +2,7 @@
 
 A playbook for one person (the **owner**) running several AI coding sessions across several projects without drowning in decisions. It covers the roles, the rules, copy-paste prompts to (re)create every session, and the references behind them.
 
-Version 1.2, 2026-12-09 (1.2 removes the paste-line fallback; 1.1 adds the desk watch and keeping watches alive, 5.10a and 5.10b). Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
+Version 1.3, 2026-12-10 (1.3 adds restarts, 5.10c, and the rule on open cards; 1.2 removes the paste-line fallback; 1.1 adds the desk watch and keeping watches alive, 5.10a and 5.10b). Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second builder and reviewer.
 
 ---
 
@@ -234,7 +234,7 @@ defaults per day, vetoes per heuristic, share of items finished without reaching
 
 ### 5.10 Stall watch (orchestrator, every 5 minutes)
 ```text
-Check <PROJECT SESSION>. If it is running and has had no activity for more than 5 minutes, read its last
+Check <PROJECT SESSION> and the decision desk. If it is running and has had no activity for more than 5 minutes, read its last
 events; if it is waiting on an approval or permission prompt, send it to the decision desk in one line
 (what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, or the desk
 session is not running or has not acknowledged within 15 minutes, tell the owner directly, once. Otherwise
@@ -256,7 +256,7 @@ the orchestrator in one message. Never ask the owner to paste anything. If nothi
 The orchestrator keeps its stall watch and its nudges, and sends anything for the owner to the desk, so the owner never hears it twice.
 
 ### 5.10b Keeping watches alive (every session with a watch)
-A watch that has been turned on stays on until its session is archived. Session-scoped scheduled jobs (in Claude Code, `CronCreate`) die when the app or process restarts, and they expire after 30 days. So every session with a watch:
+A watch that has been turned on stays on until its session is archived. Session-scoped scheduled jobs (in Claude Code, `CronCreate`) can be lost when the app or process restarts, and they expire after 30 days. (Seen 2026-12-10, one session: they came back with the same ids when the session was reopened. A session nobody reopens runs none.) So every session with a watch:
 1. On the first turn after a restart or resume, and on any notice that a scheduled job ran for the last time, lists its jobs (`CronList`). If the watch is missing, it recreates it with the same prompt, word for word, and tells the owner once, in one line.
 2. Keeps the watch's prompt and schedule in its memory or role note, so it can be recreated exactly.
 3. Deletes the watch only when the session is archived, or on the owner's word.
@@ -271,6 +271,19 @@ Enforcement: a `SessionStart` hook with matcher `resume` in the user-level setti
   ]
 }
 ```
+
+### 5.10c After a restart (every session)
+The full procedure is `standards/session-restart-and-resume.md`. The owner opens the app and writes anything in the decision desk; the desk and the orchestrator bring the rest back.
+```text
+Restart check. Compare the computer's boot time with this session's last activity. If the boot is later:
+- Decision desk: run scripts/restart_report.py, read the desk queue file, answer every undelivered check or
+  ruling you can decide, tell the owner the cause and the gap in one line, then card what is the owner's.
+- Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
+- Everyone: re-read your checkpoint, branch heads and pull requests before acting; run your job list and
+  recreate what is missing; start again any background run that died. A go is bound to a head.
+```
+
+**An open card stops the session that shows it:** no timers, no messages. The desk answers what it can decide before it opens a card, shows cards only while the owner is there, and is itself on the orchestrator's stall watch (over 30 minutes in one turn with messages waiting is a stall).
 
 ### 5.11 Review walk-through (desk, any time)
 ```text
