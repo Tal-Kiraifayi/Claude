@@ -20,10 +20,12 @@ Disposition: **Adapt** ITIL monitoring and event management. The exception to "t
 
 - **Threshold:** a desk turn open for more than 30 minutes with at least one message waiting. Both must be true, so a long card with nothing behind it makes no noise.
 - **Who:** the orchestrator only, in one scheduled job (playbook 5.10d).
-- **To whom:** the owner, directly, once per card. It resets when that card closes. **This route is Proposed** until the owner confirms it: the card quoted below asked about the watch, not about who is told.
+- **To whom:** the owner, directly, once per card. It resets when that card closes.
 - **Prevention comes first:** the desk opens cards only while the owner is there (`standards/session-restart-and-resume.md`, section 3).
 
-The owner, on the decision desk's card, 2026-12-10. Question: "Restart SOP (Claude #37): merge it once checks and Codex's review are clean? Your go also covers two small changes: EXE's 5-minute watch covers this desk session too, and your start-up reminder hook tells every resumed session to follow the restart steps." Answer: "Yes, merge + both changes (Recommended)". The 30 minutes is the desk's proposal, not the owner's wording.
+The owner, on the decision desk's card, 2026-12-10. Question: "Restart SOP (Claude #37): merge it once checks and Codex's review are clean? Your go also covers two small changes: EXE's 5-minute watch covers this desk session too, and your start-up reminder hook tells every resumed session to follow the restart steps." Answer: "Yes, merge + both changes (Recommended)". That card asked about the watch, not about who is told, so a second card asked.
+
+The owner, second card, 2026-12-10. Question: "If one of my cards sits open over 30 minutes with work waiting behind it, may EXE tell you directly? I can't, because an open card stops me. It would be once per card, naming the card and what's waiting." Answer: "Yes (Recommended)". Card text: "Goes into the restart SOP as your decision".
 
 ## Consequences
 
