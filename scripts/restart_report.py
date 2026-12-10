@@ -2,17 +2,50 @@
 # SPDX-License-Identifier: MIT
 """Read-only report for standards/session-restart-and-resume.md, section 5.
 
-Lists messages between sessions that were never delivered, worktrees holding
-uncommitted or unpushed work, and local service ports that are down.
+Lists messages between the named sessions that were never delivered, worktrees
+holding uncommitted or unpushed work, and local ports nothing listens on.
+Prints no message text unless --full is given.
+Exit status: 0 everything asked for was checked, 3 something could not be checked.
 """
 import argparse
 import json
+import re
 import socket
 import subprocess
 import sys
-import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import NamedTuple
+
+PARTIAL = 3
+RECEIVED = re.compile(r"<cross-session-message [^>]*>\n(.*?)\n</cross-session-message>", re.DOTALL)
+NOTICE = "\n\n<artifact-content-authored-by-others/>"
+
+
+class Message(NamedTuple):
+    time: datetime
+    sender: str
+    to: str
+    summary: str
+    text: str
+
+
+class Worktree(NamedTuple):
+    path: str
+    branch: str
+    changed: int
+    unpushed: int
+    touched: datetime | None  # None: cannot be told
+
+
+def instant(value):
+    """An aware UTC time, or None when the value is not a time."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    return (parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
 
 
 def _entries(lines):
@@ -25,120 +58,185 @@ def _entries(lines):
             yield entry
 
 
-def sent_messages(entry):
-    """The SendMessage calls in one transcript entry."""
-    content = (entry.get("message") or {}).get("content")
-    if not isinstance(content, list):
-        return
-    for block in content:
-        if (isinstance(block, dict) and block.get("type") == "tool_use"
-                and block.get("name") == "SendMessage"):
-            call = block.get("input") or {}
-            if call.get("message"):
-                yield {"time": entry.get("timestamp", ""), "to": call.get("to", ""),
-                       "summary": call.get("summary", ""), "message": call["message"]}
+def _content(entry):
+    message = entry.get("message")
+    return message.get("content") if isinstance(message, dict) else None
 
 
-def is_receipt(entry):
-    """True for an entry that shows a message arriving, not one waiting, sent or printed by a command."""
-    if entry.get("type") not in ("user", "attachment"):
-        return False
-    content = (entry.get("message") or {}).get("content")
-    blocks = content if isinstance(content, list) else []
-    return not any(isinstance(b, dict) and b.get("type") == "tool_result" for b in blocks)
+def sent_messages(entry, sender):
+    content = _content(entry)
+    for block in content if isinstance(content, list) else []:
+        if not (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "SendMessage"):
+            continue
+        call = block.get("input")
+        when = instant(entry.get("timestamp"))
+        if when and isinstance(call, dict) and isinstance(call.get("message"), str) and call["message"]:
+            yield Message(when, sender, str(call.get("to", "")), str(call.get("summary", "")), call["message"])
 
 
-def undelivered(transcripts, since, to_prefix="local_"):
-    """Messages sent since `since` whose text no session received, oldest first.
+def received_texts(entry):
+    """Message texts that reached a session's turn. A queued or printed message has not."""
+    if entry.get("type") == "user":
+        arrived = _content(entry)
+    elif entry.get("type") == "attachment" and isinstance(entry.get("attachment"), dict):
+        arrived = entry["attachment"].get("prompt")
+    else:
+        return []
+    if not isinstance(arrived, str):
+        return []
+    return [text.split(NOTICE)[0].strip() for text in RECEIVED.findall(arrived)]
 
-    `transcripts` is an iterable of line iterables, one per session transcript.
+
+def undelivered(transcripts, since, sessions):
+    """Messages to `sessions` sent since `since` that no session received, oldest first.
+
+    `transcripts` yields (sender name, lines). The same text sent several times
+    needs as many receipts; the latest sends count as the missing ones.
     """
-    sent, received = [], []
-    for lines in transcripts:
+    sent, receipts = [], Counter()
+    for sender, lines in transcripts:
         for entry in _entries(lines):
-            if entry.get("timestamp", "") < since:
-                continue
-            sent.extend(m for m in sent_messages(entry) if m["to"].startswith(to_prefix))
-            if is_receipt(entry):
-                received.append(json.dumps(entry, ensure_ascii=False))
-    arrived = "\n".join(received)
-
-    def has_arrived(message):
-        return json.dumps(message["message"], ensure_ascii=False)[1:-1] in arrived
-
-    missing = {(m["time"], m["to"]): m for m in sent if not has_arrived(m)}
-    return [missing[key] for key in sorted(missing)]
+            sent.extend(m for m in sent_messages(entry, sender) if m.time >= since and m.to in sessions)
+            when = instant(entry.get("timestamp"))
+            if when and when >= since:
+                receipts.update(received_texts(entry))
+    missing = []
+    for message in sorted(sent):
+        if receipts[message.text.strip()] > 0:
+            receipts[message.text.strip()] -= 1
+        else:
+            missing.append(message)
+    return missing
 
 
 def _git(path, *args):
-    done = subprocess.run(["git", "--no-optional-locks", "-C", str(path), *args], capture_output=True,
-                          text=True, encoding="utf-8", errors="replace", check=False)
-    return done.stdout.rstrip("\n") if done.returncode == 0 else None
+    """Git's output, without taking locks or starting the file-system monitor. Raises when git fails."""
+    command = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(path), *args]
+    return subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", check=True).stdout
 
 
-def _last_touched(path, changed_files):
-    """When HEAD last moved or a changed file was last written, whichever is later."""
-    head_log = Path(path, _git(path, "rev-parse", "--git-path", "logs/HEAD") or "")
-    places = [head_log, *(Path(path, name) for name in changed_files)]
-    return max((place.stat().st_mtime for place in places if place.is_file()), default=time.time())
+def _changed_files(path):
+    fields = iter(_git(path, "status", "--porcelain", "-z", "--untracked-files=all").split("\0"))
+    for field in fields:
+        if field:
+            yield field[3:]
+            if field[0] in "RC":
+                next(fields, None)  # the old name of a rename or copy
+
+
+def _last_touched(path, changed):
+    head_log = Path(path, _git(path, "rev-parse", "--git-path", "logs/HEAD").strip())
+    places = [head_log, *(Path(path, name) for name in changed)]
+    if not all(place.is_file() for place in places):
+        return None
+    return datetime.fromtimestamp(max(place.stat().st_mtime for place in places), timezone.utc)
 
 
 def unsaved_worktrees(repo):
-    """(path, branch, changed files, commits on no remote, last touched) for each worktree holding any."""
-    listing = _git(repo, "worktree", "list", "--porcelain") or ""
-    for line in listing.splitlines():
+    for line in _git(repo, "worktree", "list", "--porcelain").splitlines():
         if not line.startswith("worktree "):
             continue
         path = line[len("worktree "):]
-        changed = [entry[3:].strip('"') for entry in (_git(path, "status", "--porcelain") or "").splitlines()]
-        unpushed = int(_git(path, "rev-list", "--count", "HEAD", "--not", "--remotes") or 0)
+        if not Path(path).is_dir():
+            continue  # git lists it until it is pruned
+        changed = list(_changed_files(path))
+        unpushed = int(_git(path, "rev-list", "--count", "HEAD", "--not", "--remotes"))
         if changed or unpushed:
-            yield (path, _git(path, "rev-parse", "--abbrev-ref", "HEAD"), len(changed), unpushed,
-                   _last_touched(path, changed))
+            branch = _git(path, "rev-parse", "--abbrev-ref", "HEAD").strip()
+            yield Worktree(path, branch, len(changed), unpushed, _last_touched(path, changed))
 
 
 def is_listening(port):
-    with socket.socket() as probe:
-        probe.settimeout(1)
-        return probe.connect_ex(("127.0.0.1", port)) == 0
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hours", type=float, default=24, help="how far back to look")
-    parser.add_argument("--transcripts", type=Path, default=Path.home() / ".claude" / "projects")
-    parser.add_argument("--repo", type=Path, action="append", default=[])
-    parser.add_argument("--port", type=int, action="append", default=[])
-    options = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
-
-    since = (datetime.now(timezone.utc) - timedelta(hours=options.hours)).strftime("%Y-%m-%dT%H:%M")
-    oldest = time.time() - options.hours * 3600
-    files = [f for f in options.transcripts.glob("*/*.jsonl") if f.stat().st_mtime >= oldest]
-    transcripts = (f.open(encoding="utf-8", errors="replace") for f in files)
-
-    missing = undelivered(transcripts, since)
-    print(f"## Undelivered messages since {since} UTC: {len(missing)}")
-    for message in missing:
-        print(f"\n### {message['time'][:16]} to {message['to']}: {message['summary']}\n{message['message']}")
-
-    print("\n## Worktrees with unsaved work")
-    for repo in options.repo:
-        if _git(repo, "rev-parse", "--git-dir") is None:
-            print(f"- {repo}: NOT A REPOSITORY, not checked")
+    for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        try:
+            with socket.socket(family) as probe:
+                probe.settimeout(1)
+                if probe.connect_ex((host, port)) == 0:
+                    return True
+        except OSError:
             continue
-        older = 0
-        for path, branch, changed, unpushed, touched in unsaved_worktrees(repo):
-            if touched < oldest:
-                older += 1
-                continue
-            print(f"- {path} [{branch}]: {changed} changed, {unpushed} unpushed")
-        print(f"- {repo}: {older} more not touched in this window")
+    return False
 
-    print("\n## Local services")
+
+def report_messages(root, since, sessions, full):
+    if not root.is_dir():
+        print(f"NOT CHECKED: no transcript folder at {root}")
+        return False
+    complete, transcripts = True, []
+    for file in root.glob("*/*.jsonl"):
+        try:
+            if datetime.fromtimestamp(file.stat().st_mtime, timezone.utc) >= since:
+                transcripts.append((file.stem[:8], file.read_text(encoding="utf-8", errors="replace").splitlines()))
+        except OSError as problem:
+            complete = False
+            print(f"NOT CHECKED: {file.name[:8]} ({type(problem).__name__})")
+    missing = undelivered(transcripts, since, sessions)
+    print(f"{len(missing)} undelivered, {len(transcripts)} transcripts read")
+    for message in missing:
+        print(f"- {message.time:%Y-%m-%d %H:%M} UTC, from transcript {message.sender}, to {message.to}: {message.summary}")
+        if full:
+            print(f"\n{message.text}\n")
+    return complete
+
+
+def report_worktrees(repos, since):
+    complete = True
+    for repo in repos:
+        older = 0
+        try:
+            for tree in unsaved_worktrees(repo):
+                if tree.touched and tree.touched < since:
+                    older += 1
+                    continue
+                unsure = "" if tree.touched else ", last touched unknown"
+                print(f"- {tree.path} [{tree.branch}]: {tree.changed} changed, {tree.unpushed} unpushed{unsure}")
+            print(f"- {repo}: {older} more not touched since then")
+        except (OSError, ValueError, subprocess.CalledProcessError) as problem:
+            complete = False
+            print(f"- {repo}: NOT CHECKED ({type(problem).__name__})")
+    return complete
+
+
+def _time(value):
+    parsed = instant(value)
+    if parsed is None:
+        raise argparse.ArgumentTypeError("give a time such as 2026-01-31T08:00Z")
+    return parsed
+
+
+def _port(value):
+    if not (value.isdigit() and 1 <= int(value) <= 65535):
+        raise argparse.ArgumentTypeError("a port is 1 to 65535")
+    return int(value)
+
+
+def main(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--since", type=_time, default=datetime.now(timezone.utc) - timedelta(hours=24),
+                        help="the last checkpoint before the interruption (default: 24 hours ago)")
+    parser.add_argument("--transcripts", type=Path, default=Path.home() / ".claude" / "projects")
+    parser.add_argument("--session", action="append", default=[], help="a session whose missed messages to list")
+    parser.add_argument("--repo", type=Path, action="append", default=[])
+    parser.add_argument("--port", type=_port, action="append", default=[])
+    parser.add_argument("--full", action="store_true", help="also print the text of undelivered messages")
+    options = parser.parse_args(arguments)
+
+    print(f"Since {options.since:%Y-%m-%d %H:%M} UTC")
+    print("\n## Messages")
+    messages_ok = bool(options.session)
+    if options.session:
+        messages_ok = report_messages(options.transcripts, options.since, set(options.session), options.full)
+    else:
+        print("NOT CHECKED: name the sessions with --session")
+    print("\n## Worktrees with unsaved work")
+    worktrees_ok = report_worktrees(options.repo, options.since)
+    print("\n## Local ports")
     for port in options.port:
-        print(f"- {port}: {'up' if is_listening(port) else 'DOWN'}")
+        print(f"- {port}: {'something is listening' if is_listening(port) else 'NOTHING IS LISTENING'}")
+    return 0 if messages_ok and worktrees_ok else PARTIAL
 
 
 if __name__ == "__main__":
-    main()
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

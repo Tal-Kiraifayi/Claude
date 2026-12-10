@@ -234,7 +234,7 @@ defaults per day, vetoes per heuristic, share of items finished without reaching
 
 ### 5.10 Stall watch (orchestrator, every 5 minutes)
 ```text
-Check <PROJECT SESSION> and the decision desk. If it is running and has had no activity for more than 5 minutes, read its last
+Check <PROJECT SESSION>. If it is running and has had no activity for more than 5 minutes, read its last
 events; if it is waiting on an approval or permission prompt, send it to the decision desk in one line
 (what and for how long), once per stall; the desk tells the owner. If no desk is set up yet, or the desk
 session is not running or has not acknowledged within 15 minutes, tell the owner directly, once. Otherwise
@@ -256,7 +256,7 @@ the orchestrator in one message. Never ask the owner to paste anything. If nothi
 The orchestrator keeps its stall watch and its nudges, and sends anything for the owner to the desk, so the owner never hears it twice.
 
 ### 5.10b Keeping watches alive (every session with a watch)
-A watch that has been turned on stays on until its session is archived. Session-scoped scheduled jobs (in Claude Code, `CronCreate`) can be lost when the app or process restarts, and they expire after 30 days. (Seen 2026-12-10, one session: they came back with the same ids when the session was reopened. A session nobody reopens runs none.) So every session with a watch:
+A watch that has been turned on stays on until its session is archived. Session-scoped scheduled jobs (in Claude Code, `CronCreate`) can be lost when the app or process restarts, and they expire after 30 days. (Seen 2026-12-10, two sessions: they came back with the same ids when the session was reopened. A session nobody reopens runs none.) So every session with a watch:
 1. On the first turn after a restart or resume, and on any notice that a scheduled job ran for the last time, lists its jobs (`CronList`). If the watch is missing, it recreates it with the same prompt, word for word, and tells the owner once, in one line.
 2. Keeps the watch's prompt and schedule in its memory or role note, so it can be recreated exactly.
 3. Deletes the watch only when the session is archived, or on the owner's word.
@@ -275,15 +275,28 @@ Enforcement: a `SessionStart` hook with matcher `resume` in the user-level setti
 ### 5.10c After a restart (every session)
 The full procedure is `standards/session-restart-and-resume.md`. The owner opens the app and writes anything in the decision desk; the desk and the orchestrator bring the rest back.
 ```text
-Restart check. Compare the computer's boot time with this session's last activity. If the boot is later:
-- Decision desk: run scripts/restart_report.py, read the desk queue file, answer every undelivered check or
-  ruling you can decide, tell the owner the cause and the gap in one line, then card what is the owner's.
+Restart check. It applies if the computer started after your last checkpoint, or the app was closed and
+reopened, or background work your checkpoint lists is gone.
+- Decision desk: message the orchestrator first and wait for its answer; open no card before that. Run
+  scripts/restart_report.py from the last checkpoint and read the queue file. Tell the owner the cause and
+  the gap in one line. Write every undelivered message in the queue; rule on it only after checking who
+  sent it, the owner's recorded words, and the current head.
 - Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
 - Everyone: re-read your checkpoint, branch heads and pull requests before acting; run your job list and
-  recreate what is missing; start again any background run that died. A go is bound to a head.
+  recreate what is missing. Start again only what the checkpoint marks as needed. A go is bound to a head.
 ```
 
-**An open card stops the session that shows it:** no timers, no messages. The desk answers what it can decide before it opens a card, shows cards only while the owner is there, and is itself on the orchestrator's stall watch (over 30 minutes in one turn with messages waiting is a stall).
+**An open card stops the session that shows it:** no timers, no messages. The desk answers what it can decide before it opens a card, and shows cards only while the owner is there.
+
+### 5.10d Desk stall watch (orchestrator only, every 5 minutes)
+One job for the whole harness, so one stall is reported once (ADR 0020).
+```text
+Check the decision desk. It is stalled if its current turn has been open for more than 30 minutes AND at
+least one message you sent it in that time has not been taken in. Find the card's question and opening time in the
+desk's queue file. If you have not reported this card yet, tell the owner directly, in one line: which card
+is open, since when, and what waits behind it. Do not send it to the desk. Record the card as reported
+until it closes. Otherwise say nothing.
+```
 
 ### 5.11 Review walk-through (desk, any time)
 ```text

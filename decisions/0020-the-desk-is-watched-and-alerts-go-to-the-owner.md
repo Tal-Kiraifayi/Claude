@@ -1,0 +1,31 @@
+# 0020. The orchestrator watches the decision desk and tells the owner directly when a card holds it up
+
+- Status: Accepted
+- Date: 2026-12-10
+- Decider: owner
+
+## Context
+
+An open question card holds the desk's turn open. While it is open the desk receives no messages and its timers don't fire. In one outage of about 12 hours, about 8 hours were an unanswered card, with three projects waiting behind it. The orchestrator's stall watch covered project sessions only, and it reported to the desk, which was the session that was stuck.
+
+## Options considered
+
+1. **The orchestrator watches the desk and alerts the owner directly.** Chosen.
+2. **Every project's watch also checks the desk.** Not chosen: one stall would be reported once per project.
+3. **No cards; plain text questions only.** Not chosen: button cards are an accessibility requirement (TPM SOP §12).
+
+## Decision
+
+Disposition: **Adapt** ITIL monitoring and event management. The exception to "the orchestrator sends owner items through the desk" (ADR 0018) is this one alert, because the normal route is what has failed.
+
+- **Threshold:** a desk turn open for more than 30 minutes with at least one message waiting. Both must be true, so a long card with nothing behind it makes no noise.
+- **Who:** the orchestrator only, in one scheduled job (playbook 5.10d).
+- **To whom:** the owner, directly, once per card. It resets when that card closes.
+- **Prevention comes first:** the desk opens cards only while the owner is there (`standards/session-restart-and-resume.md`, section 3).
+
+The owner, on the decision desk's card, 2026-12-10. Question: "Restart SOP (Claude #37): merge it once checks and Codex's review are clean? Your go also covers two small changes: EXE's 5-minute watch covers this desk session too, and your start-up reminder hook tells every resumed session to follow the restart steps." Answer: "Yes, merge + both changes (Recommended)". The 30 minutes is the desk's proposal, not the owner's wording.
+
+## Consequences
+
+- The owner can hear from the orchestrator directly, in this one case.
+- Measure: desk turns blocked for over 30 minutes by a card; target 0. Revisit the threshold if the alert fires more than once a week.
