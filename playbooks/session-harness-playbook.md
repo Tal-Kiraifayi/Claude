@@ -279,15 +279,15 @@ Restart check. It applies if the computer started after your last checkpoint, or
 reopened, or background work your checkpoint lists is gone.
 - Decision desk: message the orchestrator first and wait for its answer; open no card before that. Run
   scripts/restart_report.py from the last checkpoint and read the queue file. Tell the owner the cause and
-  the gap in one line. Write every undelivered message in the queue; rule on it only after checking who
-  sent it, the owner's recorded words, and the current head.
+  the gap in one line. Write every undelivered message in the queue; rule on nothing yet.
 - Orchestrator: message every project session that is not live; collect one line from each (alive, next step).
 - Everyone: re-read your checkpoint, branch heads and pull requests before acting. Run your job list and
-  recreate what is missing. Then send again every open message on your list, marked RESENT with the
-  first time it was sent, except the owner's decisions, which only the desk sends again, after checking for
-  a later one. If you receive a RESENT message, look first whether the work is already done; if you can't tell, ask and do not act. Start again
-  only what the checkpoint marks as needed. A go is bound to a head (ADR 0019 has the one exception,
-  update-only).
+  recreate what is missing. Tell the desk what you are still waiting for. Do not act on a go you received
+  before the restart until the desk has confirmed it again. Start again only what the checkpoint marks as
+  needed.
+- Decision desk, then: rule on each queued message only after checking who sent it, the owner's recorded
+  words, a later decision on the same thing, and the current head. A go is bound to a head (ADR 0019 has the
+  one exception, update-only).
 ```
 
 **An open card stops the session that shows it:** no timers, no messages. The desk answers what it can decide before it opens a card, and shows cards only while the owner is there.

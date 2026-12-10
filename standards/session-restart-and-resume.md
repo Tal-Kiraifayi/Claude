@@ -39,11 +39,10 @@ Evidence labels: **Tested** means seen in the case above.
 
 1. **Checkpoint at every handover point,** as the circuit-breaker SOP section 3 says: on push, dispatch, a question to the owner, and the end of an item.
 2. **State lives somewhere durable.** Queues, snapshots and job prompts go in a process repository or a synced notes folder, never only in a temp or scratch folder.
-3. **Every session keeps a list of the messages that must not get lost** in its checkpoint, one-way notices included: to whom, when, the summary, and where the full text is. It writes the line before it sends, and ticks it when the receiver has acknowledged the message.
-4. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
-5. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
-6. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
-7. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
+3. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
+4. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
+5. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
+6. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
 
 ### Cards must not hold the line
 
@@ -65,8 +64,8 @@ The owner does one thing: open the app and write anything in the decision desk. 
 | 3. Assess | Decision desk | Runs the read-only report (section 5) from the last checkpoint and reads the queue file. Tells the owner the cause and the gap in one line |
 | 4. Take in messages | Decision desk | Reads the undelivered messages and writes each one in the queue file. **Intake only:** nothing is ruled on or relayed yet |
 | 5. Wake the rest | Orchestrator | Messages every project session that isn't live. A message starts it; a session that doesn't answer is opened by the owner, named in one line |
-| 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing. Then sends again every open message on its list, marked RESENT with the first time it was sent, **except the owner's decisions**: a go, a merge, a hold or any other is sent again only by the desk, in step 7. A receiver first checks whether the work was already done, in its own checkpoint and where the result would be (the pull request, issue or file). If it was, it answers with the result. If it can't tell, it asks and does not act |
-| 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), looks for a later decision by the owner on the same thing, and reads the current head (ADR 0019). Then rules, relays or cards it. The desk's own open messages that carry an owner's decision get the same checks before they are sent again. A go for another head is not a go, except under ADR 0019's update-only rule |
+| 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing. Tells the desk what it is still waiting for |
+| 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), looks for a later decision by the owner on the same thing, and reads the current head (ADR 0019). Then rules, relays or cards it. A go for another head is not a go, except under ADR 0019's update-only rule |
 | 8. Restart services | The session that owns each one | Only what the checkpoint marks *needed*, after checking it isn't already running, and through the project's normal deploy gate. Stopped on purpose, or not recorded: it stays stopped and the owning session decides |
 | 9. Resume work | Every session | In the circuit-breaker SOP's order: items blocking the owner, in-flight pull requests, Ready items, reviews, research. A usage breaker that was open is still open until that SOP's probe passes |
 | 10. Redo dead runs | The session that started them | A needed listener, stress run or sub-agent is started again; anything else is recorded as not finished. A half-finished run is never counted as a pass |
@@ -74,12 +73,13 @@ The owner does one thing: open the app and write anything in the decision desk. 
 
 Rules while recovering:
 - Read before writing. No merge, push or deploy until step 6 is done in that session.
+- After a restart, no session acts on a go it received before the restart until the desk has confirmed it again.
 - Uncommitted work found in a worktree is reported to its owner session. No other session commits, stashes or deletes it.
 - A missed scheduled job (a daily check) runs once, late, and says so. Look first for that day's output (the report or message it makes) and then for its recorded run: the job may have fired by itself, or posted and stopped before it recorded that.
 
 ## 5. The report
 
-`scripts/restart_report.py` is a helper for finding lost messages quickly. **It is not proof that none were lost;** the resend in step 6 is the safeguard. It lists:
+`scripts/restart_report.py` is a helper for finding lost messages quickly. **It is not proof that none were lost.** That is why the desk also asks each session what it is still waiting for. It lists:
 - messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a message when one that arrived could have been it, for example the same text sent twice. Deliveries are read from the app's own record of each one, not from what a turn's text says;
 - worktrees that hold uncommitted or unpushed work, and how many of them were last touched before the checkpoint;
 - local ports that nothing is listening on. A port that answers is not proof that the right service is healthy.

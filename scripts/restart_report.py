@@ -252,7 +252,7 @@ def report_messages(root, since, sessions, full):
     missing = undelivered(transcripts, since)
     found = f"{len(missing)} found, among {len(transcripts)} sessions. There can be more"
     nothing = f"none found, among {len(transcripts)} sessions. This is not proof"
-    print(f"{found if missing else nothing}: each session also resends what it still waits on.")
+    print(f"{found if missing else nothing}. Ask each session what it is still waiting for.")
     damaged = {session: count for session, lines in transcripts if (count := _damaged_records(lines))}
     for session, count in damaged.items():
         print(f"NOT CHECKED: {count} damaged record{'s' if count > 1 else ''} in {session}")
