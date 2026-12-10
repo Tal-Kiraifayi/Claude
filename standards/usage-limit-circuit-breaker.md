@@ -1,6 +1,6 @@
 # Usage limits and session loss: circuit-breaker SOP
 
-What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.0, 2026-12-08. It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0018 (roles).
+What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.1, 2026-12-10 (1.1 points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0018 (roles).
 
 Disposition:
 - **Adopt** the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns): closed, open, half-open.
@@ -79,6 +79,8 @@ Triggers: the reset time in the error has passed; or the owner says they reset u
 5. **Close:** the checkpoint gets a "resumed <time>" line, and EXE's next digest line notes the outage and its length.
 
 ## 6. Session lost (no limit involved)
+
+This section is for one lost session. When the computer or the app restarted and every session went down, follow `session-restart-and-resume.md` (same folder).
 
 1. EXE notices the missing session; the stall watch's silence counts.
 2. A new session starts from the role prompt for its role (the session-harness playbook) plus the newest checkpoint or handover note.

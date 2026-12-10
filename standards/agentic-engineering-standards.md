@@ -1,8 +1,8 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.4, 2026-12-08. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.5, 2026-12-10. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
 
-Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013); 2.4 (2026-12-08) the Minecraft mod build and test row in the register (ADR 0017); the decision desk, the harness orchestrator and the decision heuristics register (ADR 0018); the pull model and plan-approved merges (ADR 0019); owner questions on button cards (TPM SOP 1.2); and the usage-limit circuit breaker (`usage-limit-circuit-breaker.md`).
+Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013); 2.4 (2026-12-08) the Minecraft mod build and test row in the register (ADR 0017); the decision desk, the harness orchestrator and the decision heuristics register (ADR 0018); the pull model and plan-approved merges (ADR 0019); owner questions on button cards (TPM SOP 1.2); and the usage-limit circuit breaker (`usage-limit-circuit-breaker.md`). 2.5 (2026-12-10) the session restart and resume SOP and the desk stall watch (ADR 0020).
 
 ## 1. Principles
 
@@ -58,6 +58,7 @@ Look here first. Use the current version of each.
 | Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions, applied by the decision desk (ADR 0018) |
 | Pull model | Kanban pull and WIP limits; Theory of Constraints Drum-Buffer-Rope; plan-approved merges as standard changes (ADR 0019) |
 | Usage limits | `usage-limit-circuit-breaker.md` (same folder); the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns) |
+| Restarts and service continuity | `session-restart-and-resume.md` (same folder); ITIL service continuity management; RTO and RPO from ISO 22301 |
 | Secrets and credentials | ITIL information security management; OWASP Secrets Management Cheat Sheet; NIST SP 800-57 Part 1 and SP 800-63B-4; NIST SP 800-61 for leaks. Read `secrets-management-standards.md` (same folder) before creating, handing over, rotating or revoking any secret, and when one may have leaked |
 
 ## 4. Solution type
