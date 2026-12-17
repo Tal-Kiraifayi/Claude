@@ -58,6 +58,7 @@ Look here first. Use the current version of each.
 | Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions, applied by the decision desk (ADR 0018) |
 | Pull model | Kanban pull and WIP limits; Theory of Constraints Drum-Buffer-Rope; plan-approved merges as standard changes (ADR 0019) |
 | Usage limits | `usage-limit-circuit-breaker.md` (same folder); the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns) |
+| Automated review bot (CodeRabbit) | Ask it only for a pull request that changes code, scripts, pipelines or configuration. A pull request of documents only skips it; its independent review and Codex cover it. Owner, 2026-12-17: "if it is only documentation and it's not code or executing or configurations, we probably shouldn't be having CodeRabbit hit it." Builds on Hallonia's HAL-D-309 (2026-12-08). The free allowance is shared by every repository, so it is spent on code first |
 | Restarts and service continuity | `session-restart-and-resume.md` (same folder); ITIL service continuity management; RTO and RPO from ISO 22301 |
 | Secrets and credentials | ITIL information security management; OWASP Secrets Management Cheat Sheet; NIST SP 800-57 Part 1 and SP 800-63B-4; NIST SP 800-61 for leaks. Read `secrets-management-standards.md` (same folder) before creating, handing over, rotating or revoking any secret, and when one may have leaked |
 
