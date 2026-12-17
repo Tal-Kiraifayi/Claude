@@ -1,6 +1,6 @@
 # Prime orchestrator: a flat session model (proposed)
 
-Status: **Proposed, on file.** Written 2026-12-16. Not adopted as a standard. ADR 0018 (the decision desk and the harness orchestrator) stays in force until an ADR supersedes it. Nothing here has been run for a full day yet; the figures are estimates unless marked measured. The research behind the cost rules is in `claude-session-economy.md`, beside this file.
+Status: **Proposed, on file.** Written 2026-12-16. Not adopted as a standard. ADR 0018 (the decision desk and the harness orchestrator) stays in force until an ADR supersedes it. Nothing here has been run for a full day yet; the figures are estimates unless marked measured. One protocol test was run (the measured section below). The research behind the cost rules is in `claude-session-economy.md`, beside this file.
 
 The owner's words (2026-12-16): "Lets fix and adapt to a flattened hierarchy model. This is also to move forward with compaction at 200k and tasks should be sized and defined so that the sonnet low sessions can execute to economize token use. You are inhabiting the primary orchestration role that will now directly delegate project level orchestrated exe commands in ephemeral task level sessions now. For advanced reasoning you will use opus medium by default and if needed open a specialized research fork with fable as needs arise."
 
@@ -37,7 +37,7 @@ The duties of the desk, the harness orchestrator, the planner and the builder le
 | Lives for | Until recycled | One task | One workflow, one day at most | One question |
 | Folder | The main checkout, clean; writes no product files | Its own worktree | Its own worktree; its tasks get theirs | Read-only |
 | Prompt cache | 1 hour | 5 minutes | 5 minutes, or 1 hour if it waits between steps | 5 minutes |
-| Limits | Compaction window 200k; recycle at about 150k | Turn cap; wall-clock timeout (start: 20 minutes); about 200 changed lines | A token and time budget set at start | Wall-clock timeout |
+| Limits | Compaction window 200k; recycle at about 150k | Wall-clock timeout (start: 20 minutes); a budget cap; about 200 changed lines | A token and time budget set at start | Wall-clock timeout |
 | In | The state files | One brief, one page | A work order: goal, steps, stops, milestones | The question, what's ruled out, what to read |
 | Out | Cards and short notes to the owner | One report of 15 lines or fewer, and a result file | A milestone note of 15 lines or fewer, only at: change ready, blocked, done | Findings, each marked verified or not |
 | Talks to | The owner; the sessions it started | Nobody. Blocked means stop and report. | The prime orchestrator; its own task sessions | Nobody |
@@ -76,6 +76,23 @@ A node costs its own start-up and context, so it pays only when it keeps more th
 
 Escalation, with a cap at each step: the cheap worker; one retry with a corrected brief; a stronger worker or the orchestrator itself; a research session with a written question; the owner, for a product choice or anything irreversible.
 
+## What a task session costs before it does anything (measured 2026-12-16)
+
+A headless session on the cheap model at low effort, asked for a one-word reply, on one workstation with a typical set of plugins and connectors installed:
+
+| Profile | Tokens written to cache | Tokens read from cache |
+|---|---|---|
+| Default profile, cold | about 76,000, at the 1-hour rate | 0 |
+| Default profile, repeated in the same folder | about 30,000 | about 45,000 |
+| Slim (no MCP servers, no skills, six tools, 5-minute cache), cold | about 18,000 | about 4,000 |
+| Slim, repeated within 5 minutes | about 1,000 | about 20,000 |
+
+- The fixed cost of a short-lived session is its prompt prefix. With the default profile, that fixed cost is larger than most small tasks; by API price the slim cold start cost about a seventh of the default one, and a warm slim repeat about a sixtieth.
+- Keep one fixed slim profile for every task session, and start them in batches, so they share the cached prefix. A different cache lifetime, tool list or MCP set makes a different prefix.
+- Project hooks still ran in the slim profile: a command naming a secret file was refused.
+- Launch environment matters. Started from one shell, the project's hooks couldn't find their interpreter and refused every command; started from another, the same session worked. Test the launcher from the shell it will really use.
+- The client had no turn-cap flag, so a hung task is bounded by a wall-clock timeout and a budget cap.
+
 ## Waking and polling
 
 **Wake on events, bound every wait with a timeout, and poll in the model only as a stopgap.** The orchestrator starts every task, so it knows what's running and when each must end.
@@ -83,7 +100,7 @@ Escalation, with a cap at each step: the cheap worker; one retry with a correcte
 | What can stall | How it's caught | Tokens while waiting |
 |---|---|---|
 | A task finishes | It runs as a background subagent or a headless process; its exit wakes the orchestrator | 0 |
-| A task hangs | A turn cap and a wall-clock timeout kill it; the board row goes to "stopped", then the escalation ladder | 0 |
+| A task hangs | A wall-clock timeout and a budget cap end it; the board row goes to "stopped", then the escalation ladder | 0 |
 | CI or a review bot | A background command that blocks until the checks finish, with its own timeout | 0 |
 | A planned item becomes unblocked | Unblocking only happens when the orchestrator merges or closes something, so it checks the board in that same turn | 0 extra |
 | A dated event | A one-shot scheduled job | One tick |
