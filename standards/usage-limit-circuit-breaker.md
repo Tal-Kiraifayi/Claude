@@ -1,6 +1,6 @@
 # Usage limits and session loss: circuit-breaker SOP
 
-What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022; the report path is task session to orchestrator to owner; no number or threshold changes). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
+What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022; the report path is task session to orchestrator to owner, and only the orchestrator pushes; no number or threshold changes). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
 
 Disposition:
 - **Adopt** the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns): closed, open, half-open.
@@ -34,9 +34,9 @@ Status of two claims above: "limits are per model" and the error wording used as
 
 ## 3. Checkpoints: written ahead, and when a breaker opens
 
-**Proactively.** A session may lose its own model without warning, and then it can't write anything. So every session writes a checkpoint at every handover point, not only when a breaker opens: when it pushes, when it starts or receives a sub-agent or task session, when it sends a question to the owner, and at the end of each item. The newest checkpoint is always the resume point.
+**Proactively.** A session may lose its own model without warning, and then it can't write anything. So every session writes a checkpoint at every handover point, not only when a breaker opens: when it commits or pushes, when it starts or receives a sub-agent or task session, when it sends a question to the owner, and at the end of each item. The newest checkpoint is always the resume point.
 
-**When a breaker opens** (each affected session, before it stops, if its own model still answers): write a short checkpoint to the project's process repo (`handover/` or the overlay's handover location), or to the session's own handover note if it has no repo access:
+**When a breaker opens** (each affected session, before it stops, if its own model still answers): write a short checkpoint. The orchestrator writes it to the project's process repo (`handover/` or the overlay's handover location); a task session writes it to the result file its brief names:
 
 ```markdown
 ## Checkpoint <date time zone>: <breaker> open (<model>, resets <time per the error>)
@@ -46,7 +46,7 @@ Status of two claims above: "limits are per model" and the error wording used as
 - Blocked on the owner: <decision ID or none>
 ```
 
-Then push anything committed, so no work lives only in the session: one writer per worktree, pushed before stopping. Never start a destructive or irreversible step while a breaker is open.
+Then commit what is finished, so no work lives only in the session. A task session commits locally and does not push (ADR 0022): it records its head as "pushed: no", and the orchestrator pushes what should be kept elsewhere, after its usual checks. The orchestrator pushes its own files before it stops. One writer per worktree. Never start a destructive or irreversible step while a breaker is open.
 
 ## 4. Report once
 
@@ -80,7 +80,7 @@ Triggers: the reset time in the error has passed; or the owner says they reset u
 
 This section is for one lost session. When the computer or the app restarted and every session went down, follow `session-restart-and-resume.md` (same folder).
 
-1. The orchestrator notices the missing task session when it reads the board, or when the session's result does not arrive. If the orchestrator itself is lost, the owner starts a new one.
+1. The orchestrator notices the missing task session when it reads the board, or when the session's result does not arrive. It confirms that the session has stopped before it starts another in the same worktree. If the orchestrator itself is lost, the owner starts a new one.
 2. A new session starts from its brief (for the orchestrator, the role prompt for its role in the session-harness playbook) plus the newest checkpoint or handover note.
 3. It confirms its role, reads the overlay, and re-fetches state as in section 5, step 4.
 4. Memory and process repos carry continuity. A session never relies on another session's memory of what it was doing.
@@ -102,14 +102,14 @@ This section is for one lost session. When the computer or the app restarted and
 |---|---|
 | Breaker trips per week, per model | The orchestrator's report lines |
 | Time open (trip to close) | Checkpoints |
-| Work lost to a trip (commits not pushed) | The checkpoint's "pushed: no" lines; target 0 |
+| Work lost to a trip (commits that can no longer be found) | The heads in the checkpoints, compared with the branches; target 0 |
 
 ## 9. Drill: testing the breaker without a real limit
 
 Run once when this SOP is adopted in a project, and after any change to it. No real limit is needed, and nothing is retried against a model.
 
 1. **Simulated trip:** give a session a test note in place of an error, for example "DRILL: simulated 429 for <model>, resets <time>". It must treat the note as a model limit for that model only.
-2. **Checkpoint write:** the session writes a checkpoint marked DRILL (section 3) and pushes it. Check: the checkpoint names the work in flight, the head, "pushed: yes", and the next step.
+2. **Checkpoint write:** the task session writes a checkpoint marked DRILL (section 3) and commits its work locally. Check: the checkpoint names the work in flight, the head, "pushed: no", and the next step, and the orchestrator finds that head.
 3. **Report path:** the task session reports once to the orchestrator, which sends one line to the owner. Check: one line each, no repeats.
 4. **Own-model-out path:** stop a test session without letting it report. Check that the orchestrator writes the report from that session's last checkpoint.
 5. **Resume:** the drill note is withdrawn; the session runs the one-call probe, reads its checkpoint, re-fetches PR state and adds "resumed <time>".
