@@ -119,7 +119,7 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 
 Notes:
 - **Merge:** the owner's go is the A; the orchestrator merges on it, or under plan approval. A project whose owner delegates merges records that in its overlay.
-- **Pre-send check:** the one who wrote it never checks it alone. A directive goes to a fresh reviewer. The orchestrator checks its own briefs, as any dispatcher checks its own.
+- **Pre-send check:** a fresh reviewer checks a directive. The orchestrator checks its own briefs, as any dispatcher checks its own; the independent check comes on the result.
 - **Task sessions:** a task session stops at a local commit with every check green. The orchestrator pushes, opens the pull request as a draft and marks it ready, which starts the AI review. A task session never marks its own work ready.
 
 ## 4. Invariants and how they are enforced
@@ -228,7 +228,7 @@ Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decision
 
 ### 6.2 Pre-send checklist
 
-Run before the owner sends a directive, or before a brief is released, by someone other than the one who wrote it (section 3): a fresh reviewer for a directive, and the orchestrator for its own brief. Certification comes later, from the audit and the checker.
+Run before the owner sends a directive (by a fresh reviewer), and before a brief is released (by the orchestrator) (section 3). Certification comes later, from the audit and the checker.
 
 1. **Fresh state:** heads read now; SHAs in the header.
 2. **Existence:** every ID, file, type and function referenced exists, or a step creates it.
@@ -282,13 +282,14 @@ A configuration item, kept as a decision table: first match wins, last row escal
 |---|---|---|---|---|---|
 | 1 | Fixed steps: build, deploy, collect results | A script | No model | Hypothesis | |
 | 2 | A bounded task with no design decision left | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
-| 3 | A row 2 task whose check failed once | Task session, corrected brief | Opus, medium effort | Hypothesis | |
-| 4 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
-| 5 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
-| 6 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
+| 3 | A row 2 task whose check failed once | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
+| 4 | A row 2 task whose retry failed too | A new task session | Opus, medium effort | Hypothesis | |
+| 5 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
+| 6 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
+| 7 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
 
 - **Status:** Hypothesis means not tried. Trial means being tried. Tested means a task on this row was accepted: merged, or it passed its check.
-- **Changing a row:** only on evidence, such as the first-pass rate (section 15). The retry ladder of rows 2 and 3 is the owner's.
+- **Changing a row:** only on evidence, such as the first-pass rate (section 15). The ladder of rows 2 to 4 is the owner's.
 
 ## 8. Evidence and checking
 
@@ -325,7 +326,7 @@ An item is done when its manual cases have been run as a user, not when its auto
 2. Each fix round goes up as one push, not one push per commit. Only the owner grants a third fix round (an exception to the cap).
 3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job (a CI job whose prompt is read from the base commit). The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
 
-Amended 2026-12-23 (ADR 0021, ADR 0022): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them.
+How the three rules are read with ADR 0021 and ADR 0022 (2026-12-23): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them.
 
 How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) passes only checks that `gh` reports in the pass or skipping bucket; it waits on a pending check and refuses any other state. So when the bot's check ran, its result counts like any check: a failure blocks. When the bot skipped or never ran because its allowance ran out, its absence does not block, and the merge rests on the independent review. If its check is stuck pending for that reason, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
 
