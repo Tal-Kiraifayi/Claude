@@ -21,8 +21,8 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0015](0015-agent-and-automation-identity.md) | Agents and automation get their own identities | Accepted |
 | [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
-| [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Accepted (superseded by 0022 once accepted) |
-| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted (amended by 0022 once accepted) |
-| [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md) | The orchestrator watches the decision desk and tells the owner directly when a card holds it up | Accepted (amended by 0022 once accepted) |
+| [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Superseded by 0022 |
+| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022 |
+| [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md) | The orchestrator watches the decision desk and tells the owner directly when a card holds it up | Accepted, amended by 0022 |
 | [0021](0021-review-bot-only-for-code.md) | The automated review bot reviews code, scripts, pipelines and configuration only | Accepted |
-| [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Proposed |
+| [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted |

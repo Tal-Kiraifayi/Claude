@@ -1,16 +1,16 @@
 # 0022. A flat session model: one orchestrator, bounded task sessions that end
 
-- Status: Proposed. When accepted, it supersedes [0018](0018-decision-desk-and-harness-orchestrator.md) and amends [0019](0019-pull-model-and-plan-approved-merges.md) and [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md).
+- Status: Accepted (owner, 2026-12-23). It supersedes [0018](0018-decision-desk-and-harness-orchestrator.md) and amends [0019](0019-pull-model-and-plan-approved-merges.md) and [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md).
 - Date: 2026-12-23 (the owner's answers are dated 2026-12-16 and 2026-12-17)
 - Decider: owner
 
-How to read this record: text marked **Owner** is the owner's own words, quoted, with the date. Text marked **Reading** is the drafter's interpretation of those words, for the owner to confirm or correct when accepting. Unmarked text describes the situation or carries out a marked decision.
+How to read this record: text marked **Owner** is the owner's own words, quoted, with the date. Text marked **Reading** is the drafter's interpretation of those words; the owner confirmed the readings by accepting this record on 2026-12-23. Unmarked text describes the situation or carries out a marked decision.
 
 ## Context
 
 ADR 0018 set up a chain of long-lived sessions: the owner, a decision desk, a harness orchestrator, and a planning and a build-lead session for each project, then builders. ADRs 0019 and 0020 hang on that chain: the desk runs the decision sweep, builders pull their own items, and the orchestrator watches the desk on a schedule.
 
-On 2026-12-16 and 2026-12-17 the owner reviewed the chain and chose a flatter one. The proposal is described publicly in open pull request #44 (an insight note, "a flat session model with one prime orchestrator (proposed)", and its research note). That note is a proposal; this record is the decision that would adopt it.
+On 2026-12-16 and 2026-12-17 the owner reviewed the chain and chose a flatter one. The proposal is described publicly in open pull request #44 (an insight note, "a flat session model with one prime orchestrator (proposed)", and its research note). That note is a proposal; this record is the decision that adopts its session model.
 
 **Owner**, 2026-12-17, on the question of the operating model: "Flat model (Recommended)".
 
@@ -54,7 +54,7 @@ The owner's rule of 2026-12-16 is quoted in the Context above.
 
 ### What it supersedes
 
-ADR 0018 is superseded in full when this record is accepted: the decision desk, the harness orchestrator as a separate role, relay authority through the desk, and the daily digest by the desk. Its glossary and role table no longer apply. The Theory of Constraints reasoning (the owner's decisions are the constraint) is not withdrawn; it is why the orchestrator still sends class O decisions to the owner one at a time.
+ADR 0018 is superseded in full: the decision desk, the harness orchestrator as a separate role, relay authority through the desk, and the daily digest by the desk. Its glossary and role table no longer apply. The Theory of Constraints reasoning (the owner's decisions are the constraint) is not withdrawn; it is why the orchestrator still sends class O decisions to the owner one at a time.
 
 ### What it amends
 
@@ -68,7 +68,7 @@ ADR 0018 is superseded in full when this record is accepted: the decision desk, 
 | Table, "Merge as a standard change" | "once every gate passes: CI, the review bot, Codex, and the project's merge gate" | Every gate passes: CI, the project's merge gate, a fresh reviewer and Codex, and, for code, scripts, pipelines and configuration, the review bot as ADR 0021 sets. The orchestrator performs the merge; no task session or node merges. |
 | Table, "Freeze once asked" | "(or the PR is on a desk card)" | "(or the PR is on an owner card)". |
 | Table, "Exceptions don't stop the line" | "goes to the decision desk, and the builder takes the next Ready item" | The orchestrator puts the item on hold and cards the owner, and releases the next Ready item. |
-| Consequences, Standing rule 2 | The owner's typed words are not edited. "once the decision desk confirms the quotes are verbatim" and "List every such merge in the daily digest" | Read with the orchestrator in the desk's place. With no scheduled digest, the list goes in the orchestrator's report at each start. This is a **Reading** of a rule the owner typed; the owner is asked to confirm it. |
+| Consequences, Standing rule 2 | The owner's typed words are not edited. "once the decision desk confirms the quotes are verbatim" and "List every such merge in the daily digest" | Read with the orchestrator in the desk's place. With no scheduled digest, the list goes in the orchestrator's report at each start. This is a **Reading** of a rule the owner typed, named to the owner and confirmed on acceptance. |
 | Consequences, amendment of 2026-12-09 | "Each use is listed in the daily digest." | Same change: listed in the orchestrator's report at each start. |
 
 The measures table, the exceptions list and the revisit line of 0019 are unchanged.
@@ -103,7 +103,7 @@ Bad or risky:
 - With no scheduled check, a hung task or a card the owner has not seen is noticed only when the orchestrator next runs. The cost of a missed check is not measured.
 - A low-effort task session on work that has judgement in it will guess. The mitigation is the sizing rule and the retry ladder; the first-pass rate decides whether it works.
 - The orchestrator is both the planner of the work and the one who merges it. The fresh reviewer and Codex are the independent part.
-- ADR 0019's wording changes under a plan the owner already approved. The amendments are readings of the flat model and are for the owner to confirm.
+- ADR 0019's wording changes under a plan the owner already approved. The amendments are readings of the flat model.
 
 ## Not yet measured
 
