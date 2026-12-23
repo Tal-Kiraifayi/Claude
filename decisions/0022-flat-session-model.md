@@ -94,7 +94,7 @@ The measures table, the exceptions list and the revisit line of 0019 are unchang
 Good:
 - Fewer long-lived sessions, so fewer full-context reads at the receiving end of each hand-off. (A reason given by the owner and the proposal; not measured here.)
 - A task's state lives in its brief and result, so an ended session loses nothing.
-- The maker and the checker stay separate for merges: the orchestrator writes no product files, a node never merges, and a fresh reviewer and Codex check.
+- The maker and the checker stay separate for merges: a task session or a node never merges, and a fresh reviewer and Codex check.
 - No timer-driven waking, so no tokens spent on ticks that find nothing.
 
 Bad or risky:
