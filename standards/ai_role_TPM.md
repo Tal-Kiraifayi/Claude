@@ -1,15 +1,14 @@
 # Claude Code AI TPM role SOP
 
-The standard operating procedure for an AI technical program manager (TPM). The TPM is a Claude Code session that plans, drafts the work orders, checks the work against what was asked and improves the process. An orchestrator session runs the work, and the owner decides.
+The standard operating procedure for the AI technical program manager (AI TPM): the one orchestrator session. It plans, briefs task sessions, checks the work against what was asked, keeps the records and improves the process. Task sessions do the work and end, and the owner decides ([ADR 0022](../decisions/0022-flat-session-model.md)).
 
-- **Version:** 1.2, 2026-12-08 (1.2: owner choices go on button cards, for accessibility; plan-approved merges are standard changes, ADR 0019; only the owner grants a third fix round). Earlier: 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md). 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022). Earlier: 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
   - One project has a confirmed directives-and-audit SOP. It recorded 14 defects (11 in directives, 3 in context) and a mitigation for each.
-  - Its later confirmed decisions moved directive writing from a planning chat to the orchestrator. The planning role kept postmortems, research and the standards. So who drafts work orders is an overlay choice here (section 3).
   - The other project has a playbook of routing, lessons and retrospectives.
-- **Read with:** [agentic-engineering-standards.md](agentic-engineering-standards.md) (comply or explain, tiers, definition of done) and [agent-lifecycle-standards.md](agent-lifecycle-standards.md). The TPM is itself an agent: section 16 holds its lifecycle fields.
+- **Read with:** [agentic-engineering-standards.md](agentic-engineering-standards.md) (comply or explain, tiers, definition of done), [agent-lifecycle-standards.md](agent-lifecycle-standards.md) and the [session harness playbook](../playbooks/session-harness-playbook.md) (how sessions are run). The orchestrator is itself an agent: section 16 holds its lifecycle fields.
 
 ## Contents
 
@@ -41,8 +40,8 @@ To stand up the role on a project:
 
 1. Read the project's standing rules (its CLAUDE.md, AGENTS.md and confirmed standards). List each one that covers something in this SOP; those win.
 2. Write the overlay (section 16). Get the owner's confirmation of its Deviations.
-3. Configure the TPM session so the invariants hold by tool, not by prompt (section 4). At minimum: no push to the default branch and no merge.
-4. Start four records where the overlay says they live: a routing table (section 7.2, starter rows), a dispatch log, a lessons register and a retrospective file for today.
+3. Configure the orchestrator session so the invariants hold by tool, not by prompt (section 4). At minimum: no push to the default branch and no merge by a task session.
+4. Set up the session files where the overlay says (playbook sections 3a and 4): board, queue file and checkpoint. Add a routing table (section 7.2, starter rows), a lessons register and a retrospective file for today.
 5. Baseline the measures (section 15) before changing anything.
 6. Take the first ask through the loop (section 5).
 
@@ -324,6 +323,8 @@ An item is done when its manual cases have been run as a user, not when its auto
 2. Each fix round goes up as one push, not one push per commit. Only the owner grants a third fix round (an exception to the cap).
 3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job (a CI job whose prompt is read from the base commit). The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
 
+Amended 2026-12-23 (ADR 0021, ADR 0022): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them.
+
 How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) passes only checks that `gh` reports in the pass or skipping bucket; it waits on a pending check and refuses any other state. So when the bot's check ran, its result counts like any check: a failure blocks. When the bot skipped or never ran because its allowance ran out, its absence does not block, and the merge rests on the independent review. If its check is stuck pending for that reason, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
 
 ## 9. Conformance audits
@@ -550,15 +551,15 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Flow | Kanban (WIP limit) or Sprints (length, start day); the backlog's location and hierarchy |
 | Status words | Decision status (for example Proposed, Confirmed, Superseded, Rejected) and evidence status (for example Hypothesis, Tested, Verified). These are two different scales. |
 | Naming and folders | Patterns and folders for work orders, audits, retrospectives and decisions |
-| Who drafts work orders | The TPM (default) or the orchestrator; the role that did not draft runs the pre-send check (section 3) |
-| Stage gates | The words the owner uses ("draft", "prototype", "start", merge go) and what each allows |
+| Board and files | Where the board, queue file, checkpoint, briefs and results live (playbook 3a) |
+| Stage gates | Plan approval and the merge go are standard. A project may add the owner's words ("draft X", "prototype X", "start X") and what each allows |
 | No-change window | Hours and time zone; the incident exception |
 | Pull request rules | Draft first, ready rule and who marks ready, review rules, who gives the merge go and how it is pinned to a head, commit trailers, force-push rule |
-| AI reviewers | First reviewer (where it runs, prompt from the base commit) and second reviewer (model family, when it runs) |
+| AI reviewers | The fresh reviewer and Codex (when they run), and the review bot (where it runs, prompt from the base commit) |
 | Definition of done for items | Checks, the evidence type needed, manual cases, documents |
-| Role cards and routing | Which cards exist, their models, the routing table's location |
+| Routing | The routing table's location, and any row that differs from section 7.2 |
 | Test environments | Servers, ports, data, and how a tested build is made |
-| TPM lifecycle | Accountable owner, risk class, permissions configured (section 4), acceptance thresholds, stop and retirement criteria, maturity now and target ([agent-lifecycle-standards.md](agent-lifecycle-standards.md)) |
+| Orchestrator lifecycle | Accountable owner, risk class, permissions configured (section 4), acceptance thresholds, stop and retirement criteria, maturity now and target ([agent-lifecycle-standards.md](agent-lifecycle-standards.md)) |
 | Deviations | Each rule of this SOP the project does differently, with the reason and when to revisit it |
 
 ## 17. Definition of done for TPM work
@@ -602,10 +603,11 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 
 | Term here | Standard term | Note |
 |---|---|---|
-| AI TPM | Scrum Master accountability, split; conformance reviewer | The owner's name for the role |
-| ORC, orchestrator | Developers' lead in this setup; the orchestrator of orchestrator-workers (Anthropic) | In [agentic-engineering-standards.md](agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. Here the TPM orchestrates its own workers and the ORC orchestrates execution. Each is the orchestrator of its own workers. |
+| AI TPM | Scrum Master accountability; conformance reviewer | The owner's name for the role. In this SOP it is the orchestrator |
+| Orchestrator | The orchestrator of orchestrator-workers (Anthropic) | The one session that plans, briefs, checks, keeps the records and merges. In [agentic-engineering-standards.md](agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. |
+| Task session | Worker of orchestrator-workers | Does one brief in its own worktree, commits locally, and ends |
 | Work order, directive | Work order (ITIL) | A file with step IDs |
-| Brief | Work order to a worker | Section 6 template |
+| Brief | Work order to a task session | Section 6; playbook 5.2 |
 | Expected head SHA | Configuration baseline (ITIL service configuration management) | The state the order was written against |
 | Stop if | Exit criteria (ISTQB) | Where the executor stops instead of deciding |
 | Intent ledger | Compliance review checklist (TOGAF) | One row per instruction ID |
@@ -613,15 +615,14 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Phase gate | Milestone review | Named in the overlay |
 | Lessons register | Known error records (ITIL problem management); KCS articles | Section 10.1 |
 | Routing table | Decision table (DMN) | Section 7.2 |
-| Dispatch log | Service request records | One row per dispatch |
-| Role card | Sub-agent definition with a pinned model | A configuration item |
-| Worker | Sub-agent or worker session | Returns findings |
-| Second reviewer | Checker in maker-checker, from another model family | Adversarial; not an auditor |
+| Board | Kanban board; service request records | One row per piece of work (playbook 3a) |
+| Fresh reviewer | Checker in maker-checker | A session that wrote neither the brief nor the change. Adversarial; not an auditor |
+| Codex | Checker from another model family | Reviews each pull request; also an external builder |
 | Owner | Product Owner; change authority | Decides |
 | Overlay | Tailoring record (ITIL 4 expects tailoring) | Section 16 |
 | ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
-| Stage gate | Phase-gate go or no-go decision | Section 1 |
-| Prototype run | Dry run; known-answer test | Section 5 |
+| Stage gate | Phase-gate go or no-go decision | Sections 1 and 16 |
+| Prototype run | Dry run; known-answer test | Section 5; optional |
 | Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one | Section 6.1 |
 | Fail closed | Fail-safe defaults (Saltzer and Schroeder) | Section 4 |
 | No-change window | Change freeze (ITIL change schedule) | Section 4 |
