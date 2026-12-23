@@ -103,7 +103,7 @@ At every start, when a row closes, and whenever the orchestrator's own work is o
 | Board, checkpoint, queue file, briefs, results | A private repository or synced folder (section 3a) |
 | Agent memory | The tool's memory folder for the working directory |
 
-The orchestrator is the only session to rebuild. Task sessions are not rebuilt: unfinished ones are started again from their briefs (`standards/session-restart-and-resume.md`).
+The orchestrator is the only session to rebuild. Task sessions are not rebuilt: ones confirmed to have stopped without a result are started again from their briefs (`standards/session-restart-and-resume.md`).
 1. Start the orchestrator with prompt 5.1. It reads the standards, the board, the checkpoint and the queue file, and inventories the projects.
 2. **Type the two standing rules in it once, in your own words.** Example wording, for an owner to put in their own words:
    - merge-go rule: "Standing rule: a merge go I give on a card, relayed by you with my words, counts as typed by me here, for PRs that pass every gate."
