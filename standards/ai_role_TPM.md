@@ -51,30 +51,23 @@ To stand up the role on a project:
 ```mermaid
 flowchart TB
     OWN["Owner<br/>decides, confirms, gives merge go"]
-    TPM["AI TPM session<br/>plans, drafts work orders,<br/>audits, curates the process"]
-    ORC["Orchestrator session (ORC)<br/>executes, routes, dispatches,<br/>reports with evidence"]
-    WRK["Workers<br/>sub-agents and worker sessions"]
-    REV2["Second reviewer<br/>another model family"]
-    OWN -- "asks, decisions" --> TPM
-    TPM -- "draft work order:<br/>options + recommendation" --> OWN
-    OWN -- "stage gates: draft X,<br/>prototype X, start X, merge go" --> ORC
-    ORC -- "asks for design, docs, analysis" --> TPM
-    ORC -- "brief" --> WRK
-    WRK -- "findings, not verdicts" --> ORC
-    ORC -- "pull request" --> REV2
-    REV2 -- "review threads" --> ORC
+    ORC["AI TPM: the orchestrator<br/>plans, briefs, checks,<br/>keeps records, merges"]
+    TS["Task sessions<br/>one brief, one worktree, then end"]
+    REV["Fresh reviewer and Codex<br/>independent check"]
+    OWN -- "asks, decisions on button cards" --> ORC
+    ORC -- "options + recommendation" --> OWN
+    ORC -- "brief" --> TS
+    TS -- "commit + result" --> ORC
+    ORC -- "pull request" --> REV
+    REV -- "review findings" --> ORC
     ORC -- "report with evidence" --> OWN
-    ORC -. "same report, for audit" .-> TPM
-    TPM -- "audits, retrospectives,<br/>process changes" --> OWN
 ```
 
-The TPM sits beside the orchestrator, not above it. The owner is the only change authority. The owner moves work through **stage gates**, each given by name, often in the same message as answers to decisions:
-1. "draft X": write the work order.
-2. "prototype X": dry-run it.
-3. "start X": a builder may begin, and not before.
-4. A merge go: covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
+One orchestrator is the only session that talks to the owner. The owner is the only change authority, and moves work through two gates:
+1. Plan approval: the plan's items that meet the definition of ready are released one after another (ADR 0019, ADR 0022).
+2. A merge go: covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
 
-An addendum inside a started stage is not gated again. The TPM's output is better decisions, clearer work orders and a process that improves. It produces the product only when the orchestrator asks it for design, documentation or analysis, and then someone else checks that work.
+The orchestrator's output is better decisions, clearer briefs and a process that improves. Task sessions make the product, and someone else checks it. How a session is started and run is in the [session harness playbook](../playbooks/session-harness-playbook.md); this standard says what must hold.
 
 ## 2. Standards alignment
 
@@ -105,31 +98,28 @@ Comply or explain ([ADR 0001](../decisions/0001-comply-or-explain.md)). "AI TPM"
 
 R does the work, A is accountable, C is consulted, I is informed. Every row has one A and at least one R.
 
-| Activity | Owner | AI TPM | ORC | Workers | Second reviewer |
-|---|---|---|---|---|---|
-| Decide scope, policy, anything public or irreversible | A, R | C | C | | |
-| Give a stage gate (draft, prototype, start, merge go) | A, R | I | I | | |
-| Draft a work order (directive) | A | R (default) | R (when the overlay names the ORC) | | |
-| Pre-send check, when the TPM drafts (default) | I | | A, R (with its prototype run) | | |
-| Pre-send check, when the ORC drafts | I | A, R | R (prototype run) | | |
-| Mark a pull request ready for review | | | A, R | | |
-| Execute a work order; route and dispatch its workers | I | I | A, R | R | |
-| Write briefs for the orchestrator's workers | | C | A, R | | |
-| Product code and tests | | | A | R | |
-| Design, documentation or analysis the orchestrator asks of the TPM | I | R | A | R | |
-| Check a product deliverable | I | C | A | R | R |
-| Check a TPM deliverable | A | | R | R | |
-| Merge | A | | R | | |
-| Conformance audit | A | R | C | R | |
-| Routing table, brief template, role cards | A | R | C | | |
-| Dispatch log | I | A | R | | |
-| Lessons register, retrospectives, measures | I | A, R | C | | |
+| Activity | Owner | AI TPM (orchestrator) | Task session | Fresh reviewer and Codex |
+|---|---|---|---|---|
+| Decide scope, policy, anything public or irreversible | A, R | C | | |
+| Approve a plan; give a merge go | A, R | I | | |
+| Confirm a directive | A, R | I | | |
+| Write a brief | I | A, R | | |
+| Pre-send check of a directive | I | A | | R |
+| Pre-send check of a brief (6.2) | I | A, R | | |
+| Execute a brief; product code and tests | | A | R | |
+| Mark a pull request ready for review | | A, R | | |
+| Check a deliverable | I | A | | R |
+| Check the orchestrator's own deliverable (design, documents, analysis) | A | | | R |
+| Merge | A | R | | |
+| Conformance audit | A | C | | R |
+| Routing table, brief template | A | R | | |
+| Board, queue file, results | I | A, R | R (its own result) | |
+| Lessons register, retrospectives, measures | I | A, R | | |
 
 Notes:
-- **Check a TPM deliverable:** the orchestrator, or a reviewer worker the TPM did not brief, does the check.
-- **Merge:** the owner's go is the A; the orchestrator merges on it. A project whose owner delegates merges records that in its overlay.
-- **Drafting work orders:** the pre-send check is always run by the role that did not draft, so drafter and checker stay different. By default the TPM drafts and the orchestrator runs the check with its prototype run. When the overlay names the orchestrator as drafter, the TPM runs the check. The audit stays with the TPM either way.
-- **Builders:** a builder stops at a draft pull request with every check green. The orchestrator marks it ready, which starts the AI review. Builders never mark their own work ready.
+- **Merge:** the owner's go is the A; the orchestrator merges on it, or under plan approval. A project whose owner delegates merges records that in its overlay.
+- **Pre-send check:** the one who wrote it never checks it alone. A directive goes to a fresh reviewer. The orchestrator checks its own briefs, as any dispatcher checks its own.
+- **Task sessions:** a task session stops at a local commit with every check green. The orchestrator pushes, opens the pull request as a draft and marks it ready, which starts the AI review. A task session never marks its own work ready.
 
 ## 4. Invariants and how they are enforced
 
@@ -161,70 +151,55 @@ The same loop for every ask, whatever its size. It is the ReAct loop (reason, ac
 
 ```mermaid
 flowchart TD
-    A["Ask arrives<br/>from the owner or the ORC"] --> B["Restate as one-line goal<br/>+ done criteria"]
+    A["Ask arrives<br/>from the owner"] --> B["Restate as one-line goal<br/>+ done criteria"]
     B --> C["Fresh state<br/>read repositories, pull requests,<br/>branches; record head SHAs"]
     C --> D["Standards check<br/>standing rules, confirmed decisions,<br/>this SOP"]
     D --> E{"Needs an owner decision?"}
     E -- "yes" --> F["Options, consequences,<br/>recommendation"]
     F --> OWN(["Owner"])
-    OWN --> P
-    E -- "no" --> P["Prototype the work order<br/>on a scratch worktree"]
-    P --> G["Do or delegate<br/>sections 6 and 7"]
+    OWN --> G
+    E -- "no" --> G["Brief a task session<br/>sections 6 and 7"]
     G --> H{"Independent check<br/>holds?"}
-    H -- "no, round 1 or 2" --> G
-    H -- "no, after 2 rounds" --> X["Escalate<br/>section 12"]
+    H -- "no, first time" --> R1["One retry, corrected brief"]
+    R1 --> G
+    H -- "no, after the retry" --> X["Opus at medium effort,<br/>then escalate, section 12"]
     H -- "yes" --> I["Report once, SBAR<br/>section 11"]
-    I --> J["Log: dispatch rows,<br/>lessons, retrospective entry"]
+    I --> J["Log: board row,<br/>lessons, retrospective entry"]
 ```
 
 Rules:
 
 - **Fresh state first.** Read the repository through git or the forge's API at its current head. A cached copy, a summary or an earlier report is not state.
 - **Baseline before change.** Count what is there, so the report can show a before and after.
-- **Prototype before dispatch.** For a directive, the drafter or a fork runs the work order's exact text on a scratch worktree before a builder starts:
-  - Every new check runs both ways: it fails against a deliberately broken target state (the rule removed or reversed) and passes on the good state.
-  - Fail-closed checks are confirmed to fail when they cannot run.
-  - The work order is re-checked after the run.
-  - Known-answer values in the order are computed by this run, not by hand.
-  - The prototype's resulting file tree is kept for comparison (section 8).
-  - A prototype never reaches anything live. Steps with outside effects (push, open or change a pull request, post, send, deploy) run against a non-live remote, or are replaced by a local check that shows what they would do. The work order marks such steps so the prototype knows which they are.
-- **Cap.** At most two fix rounds after a failed check. Then escalate, and raise the routing row's tier (7.2).
-- **Parallel where independent.** Independent reads and workers run at the same time. Report once, at the end of the stretch.
+- **Tests first.** The brief asks for the tests before the change (playbook 3b). Every new check runs both ways: it fails against a deliberately broken target state and passes on the good state. A check that cannot run fails. Known-answer values come from running the check, not from hand.
+- **Prototype, as an option.** For a risky script, a fresh task session may run the brief's exact text on a scratch worktree first. Steps with outside effects (push, pull request, post, send, deploy) run against a non-live remote or are replaced by a local check, and the brief marks them.
+- **Two kinds of fix round.** A task whose check fails gets one retry with a corrected brief, then Opus at medium effort (owner, 2026-12-17). A pull request's review fix rounds are capped at 2, one push each, and only the owner grants a third (owner, 2026-12-06; section 8). After either, escalate (section 12).
+- **Parallel where independent:** playbook 3c. Report once, at the end of the stretch.
 - **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried.
 
 ## 6. Work orders: directives and briefs
 
 A work order is a file, not a chat paste. A chat answer that changes scope becomes a work order or an addendum file; otherwise it cannot be audited. One template serves both kinds:
-- a directive, which the owner confirms and the orchestrator executes;
-- a brief, which a dispatcher gives a worker. A brief may leave out the fields marked *directive only*.
-
-```mermaid
-flowchart LR
-    H["Header<br/>target, expected head,<br/>base commit, supersedes"] --> O["Owner confirmation<br/>directive only"]
-    O --> G["Goal and Where<br/>files, read first"]
-    G --> V["Verified facts<br/>+ how to prove hypotheses"]
-    V --> ST["Steps<br/>Do / EXACT / Accept when / Stop if"]
-    ST --> L["Known limits,<br/>out of scope"]
-    L --> F["Done criteria, finish,<br/>report shape, role card"]
-```
+- a directive, which the owner confirms before a task session starts;
+- a brief, which the orchestrator gives a task session (shape: playbook 5.2). A brief may leave out the fields marked *directive only*.
 
 | Field | What it holds |
 |---|---|
-| Header | Target branch or pull request. **Expected head SHA**: the executor stops if it differs. Which earlier work orders this supersedes. For a worker in its own worktree, the **base commit** it should start from. In Claude Code a worktree made for a sub-agent starts at the tip of the default branch, on a branch of its own, whatever the dispatcher has checked out (seen in the worktree's reflog). So the brief tells the worker to create its branch from the base commit; verify this in your harness. |
+| Header | Target branch or pull request. **Expected head SHA**: the task session stops if it differs. Which earlier work orders this supersedes. The **base commit** it starts from: a worktree made for a session may start at the tip of the default branch, whatever the orchestrator has checked out, so the brief says to create the branch from the base commit (verify in your harness). |
 | Owner confirmation *(directive only)* | Which items sending this confirms. Nothing else is confirmed by it. |
 | Goal | One sentence, and the owner decision it serves, quoted with its date |
 | Standing rules | A pointer to the project's rules. A work order never contradicts them, including their pull request rules (draft first, ready only after all checks pass, every review thread fixed or answered). |
-| Where | The repository-relative location and branch; what "the main checkout" means and that it is not touched; a port, if the worker runs a server. A work order that may be public never holds a local absolute path: the dispatcher gives that path in the private brief or tool call, or in the overlay. |
-| Files | What the executor may create or edit. Everything else is read-only. |
+| Where | The repository-relative location and branch; that the main checkout is not touched; a port, if a server runs. A work order that may be public never holds a local absolute path: the orchestrator gives it in the private brief or tool call, or in the overlay. |
+| Files | What the task session may create or edit. Everything else is read-only. |
 | Read first | Documents and code, by path |
-| Verified facts | What the dispatcher checked, with sources, each marked Fact or Hypothesis, with how to prove each hypothesis. The executor does not re-derive them. **If the work shows a fact is false, it stops and reports.** This does not limit reviewers or CI. |
+| Verified facts | What the orchestrator checked, with sources, each marked Fact or Hypothesis, with how to prove each hypothesis. The task session does not re-derive them. **If the work shows a fact is false, it stops and reports.** This does not limit reviewers or CI. |
 | Steps | Numbered, one action each, with an ID `<file stem>#S<step>.<item>`. **Do**: exact paths and IDs. **EXACT** blocks for text that must land verbatim. **Accept when**: a runnable check, copied into the pull request body with its result. **Stop if**: conditions to stop and report instead of deciding. Stretch steps come last, after the rest is committed. |
 | Known limits | What to record, not solve |
 | Out of scope | By name |
-| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Commits made. Pushed, if anyone will test the build. |
-| Finish | CI; draft and ready rules, naming who marks ready (by default the orchestrator, never the builder); merge rule. **Run every check script in the repository, not only the ones the order names.** |
+| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed; the orchestrator pushes. |
+| Finish | The task session commits locally and writes its result; it does not push. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
 | Report shape | First line: branch, commit, checks passed of total, and what was not seen. Then section 11. |
-| Role card | The worker's card and its routing row. The card sets the model. |
+| Model and effort | Set by the routing row (7.2), and named in the brief. |
 
 Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decisions/X-01.md`, `<test runner> <test name>`, `grep -rq '<forbidden call>' src/; test $? -eq 1` (passes only on "no match"; a missing path or an error fails, where `! grep` would pass).
 
@@ -252,7 +227,7 @@ Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decision
 
 ### 6.2 Pre-send checklist
 
-Run before the owner sends a directive, or before a brief is dispatched, by the role that did not draft it (section 3). A brief a dispatcher writes for its own worker is checked by that dispatcher. Certification comes later, from the audit and the checker.
+Run before the owner sends a directive, or before a brief is released, by someone other than the one who wrote it (section 3): a fresh reviewer for a directive, and the orchestrator for its own brief. Certification comes later, from the audit and the checker.
 
 1. **Fresh state:** heads read now; SHAs in the header.
 2. **Existence:** every ID, file, type and function referenced exists, or a step creates it.
@@ -263,93 +238,56 @@ Run before the owner sends a directive, or before a brief is dispatched, by the 
 7. **Supersession:** named.
 8. **Decisions closed:** every owner-facing choice was presented as options, consequences and a recommendation, and was answered.
 9. **Standing rules:** read at the current head; nothing contradicts them.
-10. **Model:** set by the role card; no call-time model unless the routing row says so (7.1).
+10. **Model:** named by the routing row (7.2): Sonnet at low effort unless it says otherwise.
 11. **Privacy:** no personal data, secrets or local paths, since the file may be public.
-12. **Prototype:** the exact text was run on a scratch worktree (section 5). Every new check was seen failing on a bad probe and passing on the good state. Known-answer values come from that run.
-13. **Gate:** the stage gate this order needs ("draft", "prototype" or "start") was given by the owner, by name.
+12. **Tests:** written first. Every new check was seen failing on a bad probe and passing on the good state. Known-answer values come from running it. Where a prototype ran (section 5), its text was the one sent.
+13. **Gate:** the owner's go the order needs (plan approval, or a directive's confirmation) was given, by name.
 14. **Question IDs:** every owner question in it carries an ID (`D<n>`), so the answer can be recorded as `D<n>-<option>`.
 
 ### 6.3 A worked example
 
 ```
-# Directive-ORC_2026-12-05_1400
-
-| Target | new branch from main | Expected head | 1a2b3c4 | Supersedes | none |
-
-Owner confirmation: sending this confirms S1 and S2 only.
-Goal: add the missing contributor guide; serves the owner's decision of 2026-12-04, "every repository gets a CLAUDE.md".
-Standing rules: CLAUDE.md at the expected head.
-Verified facts: CLAUDE.md does not exist at 1a2b3c4 (Fact: `git ls-tree 1a2b3c4 CLAUDE.md` is empty).
-
-S1.1 Do: create CLAUDE.md with the EXACT block below.
-     EXACT
-     # Rules for contributors
-     ...
-     END EXACT
-     Accept when: grep -q '^# Rules for contributors' CLAUDE.md
-     Stop if: CLAUDE.md exists at the head.
-S2.1 Do: open a draft pull request; mark it ready only after all checks pass.
-     Accept when: the pull request shows all checks green.
-
-Report: first line = branch, commit, checks N of M; then per step ID: Done | Partial | Stopped, with evidence.
+Task T-14 for <PROJECT>. Goal: add the missing contributor guide; serves the owner's decision of 2026-12-04, "every repository gets a CLAUDE.md".
+Worktree and branch: <PATH>, docs/contributor-guide. Base commit 1a2b3c4. Read first: none.
+Decided: CLAUDE.md does not exist at 1a2b3c4 (Fact: `git ls-tree 1a2b3c4 CLAUDE.md` is empty).
+Tests first: S1.1 Accept when `grep -q '^# Rules for contributors' CLAUDE.md`; see it fail first.
+S1.1 Do: create CLAUDE.md with the EXACT block (# Rules for contributors ...). Out of scope: any other file.
+Stop and report if: CLAUDE.md exists at the head, or 30 minutes pass.
+Finish: commit locally; do not push. Result to <RESULT FILE>, at most 15 lines: first line = branch, commit, checks N of M; then per step ID: Done | Partial | Stopped, with evidence.
 ```
 
 ## 7. Delegation and routing
 
-### 7.1 Who dispatches
+### 7.1 Who routes and checks
 
-| Whose work | Who routes and writes the brief | Who checks the result |
+| Whose work | Who writes the brief | Who checks the result |
 |---|---|---|
-| The orchestrator's execution of a directive | The orchestrator | The orchestrator, then the second reviewer and the owner's audit |
-| The TPM's own asks (research, review, document drafts, audits) | The TPM | A different worker, or the orchestrator, never the maker |
+| A task session's work | The orchestrator | The orchestrator, then the fresh reviewer and Codex, and the owner's audit |
+| The orchestrator's own work (research, design, documents, audits) | | A fresh reviewer, never the maker |
 
 The rules hold for both:
 
-- **Role cards pin the model.** A model passed at call time overrides the card's, so pass none unless the routing row says so. Where a confirmed project rule sets a different model for that kind of work, the project's routing row names that model and the dispatcher passes it at call time. Or the project does not use the card, and the overlay says so.
-- **No card, or a worker session:** set the model and effort explicitly. A sub-agent or session given no model inherits the dispatcher's, usually the most expensive. For a session, put the card's model and effort in the session start, and make the brief's first line name the card.
-- **A worker returns findings, not verdicts.** The dispatcher checks the result before reporting it as fact.
+- **Models are named in the brief.** A session given no model inherits the dispatcher's, usually the most expensive. The routing row (7.2) sets it.
+- **A task session returns findings, not verdicts.** The orchestrator checks the result before reporting it as fact.
 - **The checker gets the code, not the maker's conclusion,** and is briefed by someone other than the maker where possible.
-- **One writer per file.** Parallel workers get disjoint files. A file another open pull request changes is left to that branch.
-- **Every writing worker and writing session gets its own worktree.** The main checkout is not a workspace. Exception: a documentation worker with no shell writes only the files its brief names, in the dispatcher's worktree, and the dispatcher commits them.
-- **Log every dispatch:** date, work, routing row, model, rounds of follow-up, result.
-- **Do not spawn for a few tool calls.** Coordination has a cost.
+- **One writer per worktree,** parallel sessions on disjoint files: playbook rule 9 and section 3c. A file another open pull request changes is left to that branch.
 - **Repeatable means automated.** A work shape that runs twice becomes a script, a skill or a brief template, not a third hand-written brief.
 
 ### 7.2 The routing table
 
-A configuration item, kept as a decision table: first match wins, last row escalates.
+A configuration item, kept as a decision table: first match wins, last row escalates. Starter rows (copy, then replace with evidence):
 
-```mermaid
-flowchart TD
-    Q1{"What shape is the work?"}
-    Q1 -- "fixed steps" --> S["Script, no model"]
-    Q1 -- "review against named principles" --> R["Reviewer card"]
-    Q1 -- "facts from sources" --> RS["Researcher card"]
-    Q1 -- "documents from named sources" --> D["Doc-writer card"]
-    Q1 -- "tests from stated rules" --> T["Test-writer card"]
-    Q1 -- "mechanical code change" --> RF["Refactorer card"]
-    Q1 -- "behaviour or defect" --> B["Builder card, capable model"]
-    Q1 -- "none of these" --> X["Dispatcher decides;<br/>TPM adds a row"]
-```
-
-Starter rows (copy, then replace with evidence):
-
-| # | Work shape | Role card | Model, effort | Status | Evidence |
+| # | Work shape | Who does it | Model, effort | Status | Evidence |
 |---|---|---|---|---|---|
-| 1 | Fixed steps: build, deploy, collect results | None: a script | No model | Hypothesis | |
-| 2 | Read-only review against named principles | reviewer | Mid-tier | Hypothesis | |
-| 3 | Read-only research with sources and Verified marks | researcher | Mid-tier | Hypothesis | |
-| 4 | Documents from named sources | doc-writer | Mid-tier | Hypothesis | |
-| 5 | Tests whose expected values come from stated rules | test-writer | Mid-tier | Hypothesis | |
-| 6 | Mechanical change: move, split, rename | refactorer | Mid-tier | Hypothesis | |
-| 7 | Structural change that needs design judgement | refactorer, called with the top-tier model | Top tier | Hypothesis | |
-| 8 | New behaviour, or a defect fixed from evidence | builder | Top tier, high effort | Hypothesis | |
-| 9 | Planning, owner decisions, verifying reports | None: the TPM or orchestrator | Top tier | Hypothesis | |
-| 10 | No row matches | The dispatcher decides; the TPM adds a row | | | Functional escalation |
+| 1 | Fixed steps: build, deploy, collect results | A script | No model | Hypothesis | |
+| 2 | A bounded task with no design decision left | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
+| 3 | A row 2 task whose check failed once | Task session, corrected brief | Opus, medium effort | Hypothesis | |
+| 4 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
+| 5 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
+| 6 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
 
-- **Status:** Hypothesis means not tried. Trial means being tried. Tested means a dispatch on this row was accepted: merged, or it passed its check.
-- **Moving rows:** a row moves to a cheaper tier only after a dispatch there is accepted. A row moves up after two rejected dispatches at its tier.
-- **Role card:** a sub-agent definition that pins name, description, tools, model, effort, turn cap and isolation. It is a configuration item, versioned and tested.
+- **Status:** Hypothesis means not tried. Trial means being tried. Tested means a task on this row was accepted: merged, or it passed its check.
+- **Changing a row:** only on evidence, such as the first-pass rate (section 15). The retry ladder of rows 2 and 3 is the owner's.
 
 ## 8. Evidence and checking
 
@@ -362,9 +300,9 @@ Every claim in a report names its evidence type. A higher type is not implied by
 | Automated check on a real system passed | What the system did | What a person sees or feels |
 | Seen by a person (in a client, a browser, the app) | What it looks like, once | That it repeats |
 | Owner's word | The owner's decision or judgment | Anything the owner did not see |
-| Pull request tree equals the prototype's tree | The build did what the prototype did | That the prototype was right |
+| Pull request tree equals the prototype's tree (where a prototype ran) | The build did what the prototype did | That the prototype was right |
 
-An item is done when its manual cases have been run as a user, not when its automated checks pass. Before a pull request is marked ready, its file tree is compared with the prototype's. A difference is investigated and explained, not failed automatically: an expected status line is a normal difference.
+An item is done when its manual cases have been run as a user, not when its automated checks pass. Where a prototype ran, its file tree is compared with the pull request's before it is marked ready. A difference is investigated and explained, not failed automatically: an expected status line is a normal difference.
 
 **Red flags in a report**, each a reason to check before believing:
 - "should work";
@@ -377,7 +315,7 @@ An item is done when its manual cases have been run as a user, not when its auto
 - a check that reports clean where it could not have run;
 - an Accept-when command edited by the executor;
 - only the check scripts the order named were run;
-- a pull request tree that differs from the prototype's, with no explanation.
+- a pull request tree that differs from the prototype's (where one ran), with no explanation.
 
 **The fresh reviewer and Codex** both review before a merge that needs no owner go (ADR 0022). The fresh reviewer wrote neither the brief nor the change; Codex is from another model family. They are adversarial, and neither is a conformance auditor: conformance is section 9.
 
@@ -500,10 +438,10 @@ One report per finished ask, not one per step. Lead with findings.
 | Assessment | Findings with numbers, each with its label (Fact, Estimate, Hypothesis) and evidence type (section 8); before and after; what was not verified, and why |
 | Recommendation | The one decision needed, as options with consequences and a recommendation; or "none" |
 
-The executor's report on a directive, which goes from the orchestrator to the owner and is read by the TPM for audit:
+A task session's result is shaped by the brief (playbook 5.2); the orchestrator's report to the owner is in playbook 5.6. The report on a work order, which goes from the orchestrator to the owner and is read by the fresh reviewer for audit:
 
 ```
-Directive: <file stem>   Head before: <sha>   Head after: <sha>   PR: <link>
+Work order: <file stem>   Head before: <sha>   Head after: <sha>   PR: <link>
 Per step: <ID> — Done | Partial | Stopped — evidence (file:line, test, command output)
 Deviations: <ID> — what differs and why
 Not verified: what and why
@@ -526,13 +464,13 @@ A decision table: the first matching row wins, and the last row is functional es
 |---|---|---|---|
 | 1 | Scope, policy, money, access, anything public or irreversible | Owner | One question: options, consequences, recommendation |
 | 2 | A decision that is still pending blocks the work | Owner | A draft confirmation line for the owner to send |
-| 2a | A stage has no gate yet (no "start X" for a builder; no merge go for this head) | Owner | Ask for the gate by name; nothing starts or merges without it |
+| 2a | An item has no gate yet (plan not approved; no merge go for this head) | Owner | Ask for the gate by name; nothing starts or merges without it |
 | 3 | The spec or a record does not answer a question | Owner | Ask; never fill the gap with a guess |
 | 4 | How it feels to use | Owner | Ask, with what was seen |
-| 5 | The owner has said "your call" on a kind of decision | TPM | Decide; record the decision and why, in the retrospective |
-| 6 | Execution, dispatch, merge mechanics | ORC | A message in SBAR form |
-| 7 | A worker is blocked on a decision | Its dispatcher | One question; the dispatcher answers, or escalates by this table |
-| 8 | A worker's result fails its check | The worker, then a different worker | At most two rounds (section 5), then row 10 |
+| 5 | The owner has said "your call" on a kind of decision | Orchestrator | Decide; record the decision and why, in the retrospective |
+| 6 | Execution, release, merge mechanics | Orchestrator | Decide inside the briefs and standards; report in SBAR form |
+| 7 | A task session is blocked on a decision | The orchestrator | The session stops and reports; the orchestrator answers, or escalates by this table. It never asks the owner. |
+| 8 | A task session's result fails its check | A new task session | One retry with a corrected brief, then Opus at medium effort (section 5), then row 10 |
 | 9 | This SOP conflicts with a confirmed project standard | The project standard wins | Record it in the overlay; offer a change here |
 | 10 | Anything else, or a row above that cannot be resolved | Owner | One question, with what was tried |
 
