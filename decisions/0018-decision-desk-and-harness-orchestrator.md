@@ -1,6 +1,6 @@
 # 0018. A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register
 
-- Status: Accepted
+- Status: Superseded by [0022](0022-flat-session-model.md)
 - Date: 2026-12-08
 - Decider: owner
 
