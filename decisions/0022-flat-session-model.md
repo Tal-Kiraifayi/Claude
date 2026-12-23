@@ -84,9 +84,9 @@ The measures table, the exceptions list and the revisit line of 0019 are unchang
 
 - `standards/ai_role_TPM.md`: rewrite for one orchestrator and task sessions (the owner-questions rule, §8 and the tiers stay).
 - `playbooks/session-harness-playbook.md`: replace the desk, harness and per-project roles with the session types and the board; remove job 5.10d.
-- `standards/session-restart-and-resume.md`: clean handover, dirty restart, compaction, and when to restart the orchestrator.
-- The `team-method` plugin's skill file that names the desk: reword, then sync and bump the plugin version.
-- `standards/decision-heuristics.md`: name the orchestrator where it names the desk.
+- `standards/session-restart-and-resume.md`: clean handover, dirty restart, compaction, and when to restart the orchestrator. Done, 2026-12-23.
+- The `team-method` plugin's skill file that names the desk: reword, then sync and bump the plugin version. Done, 2026-12-23.
+- `standards/decision-heuristics.md`: name the orchestrator where it names the desk. Done, 2026-12-23.
 - The merge gate script: its record of the plan version is a separate tooling question, not decided here.
 
 ## Consequences
