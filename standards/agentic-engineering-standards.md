@@ -54,7 +54,7 @@ Look here first. Use the current version of each.
 | Code | Gang of Four *Design Patterns*; Clean Code; Clean Architecture; Ports and Adapters |
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
-| Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it. A version roll is a normal change: a daily check and report by Executive Coordination, then the owner's OK |
+| Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it. A version roll is a normal change: a version check at each orchestrator start and a report, then the owner's OK (the check: amended 2026-12-23, owner 2026-12-17 "None; check at each start") |
 | Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions, applied by the decision desk (ADR 0018) |
 | Pull model | Kanban pull and WIP limits; Theory of Constraints Drum-Buffer-Rope; plan-approved merges as standard changes (ADR 0019) |
 | Usage limits | `usage-limit-circuit-breaker.md` (same folder); the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns) |
