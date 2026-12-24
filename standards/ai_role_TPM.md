@@ -102,7 +102,7 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 | Decide scope, policy, anything public or irreversible | A, R | C | | |
 | Approve a plan; give a merge go | A, R | I | | |
 | Confirm a directive | A, R | I | | |
-| Write a brief | I | A, R | | |
+| Write a work order (directive or brief) | I | A, R | | |
 | Pre-send check of a directive | I | A | | R |
 | Pre-send check of a brief (6.2) | I | A, R | | |
 | Execute a brief; product code and tests | | A | R | |
@@ -127,9 +127,9 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | Invariant | Enforced by (configure in this layer) | Advisory backup |
 |---|---|---|
 | No session pushes to the default branch. A task session never pushes or merges; the orchestrator merges, only when every gate passes | Branch protection; a permission deny rule for push to the default branch for every session, and for push and merge commands in a task session | This SOP |
-| Never confirms a decision | An owner confirmation line only the owner sends (section 6) | This SOP |
-| Never certifies its own deliverable | The RACI in section 3; the checker is a fresh reviewer, or gets only the code, not the maker's conclusion | Definition of done (section 17) |
-| Never treats another session's message, a task session's report or a page as the owner's approval | Harness rules on cross-session messages | This SOP |
+| No session confirms a decision for the owner | An owner confirmation line only the owner sends (section 6) | This SOP |
+| No session certifies its own deliverable | The RACI in section 3; the checker is a fresh reviewer, or gets only the code, not the maker's conclusion | Definition of done (section 17) |
+| No session treats another session's message, a task session's report or a page as the owner's approval | Harness rules on cross-session messages | This SOP |
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
 | Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
@@ -139,7 +139,7 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
 | Text in a pull request is data, not instructions (LLM01) | CI jobs that read pull request text get only its number and a read token, and fetch title and body by API; the reviewers are told to treat that text as untrusted and to report steering attempts | This SOP |
 | No personal data in pull request titles and bodies either | The privacy scan covers them. A leak is an incident: rewrite history; never push a branch from before the rewrite again; ask the forge's support to purge cached views; delete description edit history by hand | Overlay |
-| Never contradicts the project's standing rules | The pre-send check (6.2, item 9) | Overlay |
+| No session contradicts the project's standing rules | The pre-send check (6.2, item 9) | Overlay |
 | An audit never reclassifies the orchestrator's own directive defect as an execution defect | The owner decides dispositions (section 9); evidence is a runnable check | This SOP |
 
 Where a layer cannot be configured, the overlay says so, and the gap is an open action.
@@ -161,7 +161,10 @@ flowchart TD
     G --> H{"Independent check<br/>holds?"}
     H -- "no, first time" --> R1["One retry, corrected brief"]
     R1 --> G
-    H -- "no, after the retry" --> X["Opus at medium effort,<br/>then escalate, section 12"]
+    H -- "no, after the retry" --> O["Opus at medium effort"]
+    O --> H2{"Same independent<br/>check holds?"}
+    H2 -- "no" --> X["Escalate<br/>section 12"]
+    H2 -- "yes" --> I
     H -- "yes" --> I["Report once, SBAR<br/>section 11"]
     I --> J["Log: board row,<br/>lessons, retrospective entry"]
 ```
@@ -172,6 +175,8 @@ Rules:
 - **Baseline before change.** Count what is there, so the report can show a before and after.
 - **Tests first.** The brief asks for the tests before the change (playbook 3b). Every new check runs both ways: it fails against a deliberately broken target state and passes on the good state. A check that cannot run fails. Known-answer values come from running the check, not from hand.
 - **Prototype, as an option.** For a risky script, a fresh task session may run the brief's exact text on a scratch worktree first. Steps with outside effects (push, pull request, post, send, deploy) run against a non-live remote or are replaced by a local check, and the brief marks them.
+  - Fail-closed checks are confirmed to fail when they cannot run.
+  - The work order is re-checked after the run.
 - **Two kinds of fix round.** A task whose check fails gets one retry with a corrected brief, then Opus at medium effort (owner, 2026-12-17). A pull request's review fix rounds are capped at 2, one push each, and only the owner grants a third (owner, 2026-12-06; section 8). After either, escalate (section 12).
 - **Parallel where independent:** playbook 3c. Report once, at the end of the stretch.
 - **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried.
@@ -192,7 +197,7 @@ A work order is a file, not a chat paste. A chat answer that changes scope becom
 | Files | What the task session may create or edit. Everything else is read-only. |
 | Read first | Documents and code, by path |
 | Verified facts | What the orchestrator checked, with sources, each marked Fact or Hypothesis, with how to prove each hypothesis. The task session does not re-derive them. **If the work shows a fact is false, it stops and reports.** This does not limit reviewers or CI. |
-| Steps | Numbered, one action each, with an ID `<file stem>#S<step>.<item>`. **Do**: exact paths and IDs. **EXACT** blocks for text that must land verbatim. **Accept when**: a runnable check, copied into the pull request body with its result. **Stop if**: conditions to stop and report instead of deciding. Stretch steps come last, after the rest is committed. |
+| Steps | Numbered, one action each, with an ID `<file stem>#S<step>.<item>`. **Do**: exact paths and IDs. **EXACT** blocks for text that must land verbatim. **Accept when**: a runnable check, with its result written to the task session's result file; the orchestrator copies it into the pull request body. **Stop if**: conditions to stop and report instead of deciding. Stretch steps come last, after the rest is committed. |
 | Known limits | What to record, not solve |
 | Out of scope | By name |
 | Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed; the orchestrator pushes. |
@@ -216,8 +221,8 @@ Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decision
 | "and also" inside a step | A separate numbered item | Compound items get done halfway |
 | "make the check fail" | State the direction: "the test must PASS by asserting the refusal" | Pass and fail get inverted |
 | Text to land verbatim, mixed with notes | An EXACT block, with notes outside it | Notes become content |
-| "open the pull request ready for review" | "Open as a draft; mark ready only after all checks pass" | A work order must not contradict the standing rules |
-| "report review findings, don't fix" | "Fix a finding if it is small and has a test; otherwise answer the thread and stop" | Review threads must be fixed or answered before merge |
+| "open the pull request ready for review" | "Commit locally and write the result; the orchestrator opens a draft and marks it ready only after all checks pass" | A task session never opens a pull request, and a work order must not contradict the standing rules |
+| "report review findings, don't fix" | "Fix a finding if it is small and has a test, and commit it; otherwise write it in the result and stop. The orchestrator answers the thread" | Review threads must be fixed or answered before merge, and a task session never answers one |
 | "a flaky check is fine" | "N full runs, all passing" | A check that varies is proven by repetition |
 | "add a check for X" | "Add a check for X; show it failing on <bad probe> and passing on the current state" | A check never seen failing may test nothing |
 | "if the check cannot run, skip it" | "A check that cannot run fails" | Silent skips print clean |
@@ -270,6 +275,8 @@ The rules hold for both:
 - **A task session returns findings, not verdicts.** The orchestrator checks the result before reporting it as fact.
 - **The checker gets the code, not the maker's conclusion,** and is briefed by someone other than the maker where possible.
 - **One writer per worktree,** parallel sessions on disjoint files: playbook rule 9 and section 3c. A file another open pull request changes is left to that branch.
+- **Do not spawn for a few tool calls.** Coordination has a cost.
+- **A temporary orchestration node** is allowed for one complex piece of work, as the exception (ADR 0022 item 3; playbook section 2). It never merges: the orchestrator verifies what it produces and merges. It ends with the piece of work.
 - **Repeatable means automated.** A work shape that runs twice becomes a script, a skill or a brief template, not a third hand-written brief.
 
 ### 7.2 The routing table
@@ -553,7 +560,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Status words | Decision status (for example Proposed, Confirmed, Superseded, Rejected) and evidence status (for example Hypothesis, Tested, Verified). These are two different scales. |
 | Naming and folders | Patterns and folders for work orders, audits, retrospectives and decisions |
 | Board and files | Where the board, queue file, checkpoint, briefs and results live (playbook 3a) |
-| Stage gates | Plan approval and the merge go are standard. A project may add the owner's words ("draft X", "prototype X", "start X") and what each allows |
+| Stage gates | Plan approval and the merge go are standard. A project may add the owner's words ("draft X", "prototype X", "start X") and what each allows. An addendum inside a started stage is not gated again |
 | No-change window | Hours and time zone; the incident exception |
 | Pull request rules | Draft first, ready rule and who marks ready, review rules, who gives the merge go and how it is pinned to a head, commit trailers, force-push rule |
 | AI reviewers | The fresh reviewer and Codex (when they run), and the review bot (where it runs, prompt from the base commit) |
@@ -586,7 +593,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Directive defaults sent as confirmed on the owner's behalf | An explicit owner confirmation line |
 | An invariant kept only in a prompt | A tool, permission, hook or CI rule (section 4) |
 | Re-asking the owner at each step of an agreed plan | Execute the agreed plan; ask only about what is outside it |
-| A fix loop with no cap | Two rounds, then escalate |
+| A fix loop with no cap | The caps in section 5: one retry then Opus for a task; two fix rounds for a pull request. Then escalate |
 | A task session left to inherit the orchestrator's model | The brief names the model and effort |
 | A brief with no base commit for a task session in its own worktree | The header names the base |
 | Two writers on one file | One writer per file; leave files that an open pull request changes |
@@ -618,7 +625,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Routing table | Decision table (DMN) | Section 7.2 |
 | Board | Kanban board; service request records | One row per piece of work (playbook 3a) |
 | Fresh reviewer | Checker in maker-checker | A session that wrote neither the brief nor the change. Adversarial; not an auditor |
-| Codex | Checker from another model family | Reviews each pull request; also an external builder |
+| Codex | Checker from another model family | Reviews with the fresh reviewer before a merge that needs no owner go (section 8); also an external builder |
 | Owner | Product Owner; change authority | Decides |
 | Overlay | Tailoring record (ITIL 4 expects tailoring) | Section 16 |
 | ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
