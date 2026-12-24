@@ -4,15 +4,33 @@
 # Gates, in order: the head is the approved one; every check has finished and none failed;
 # no review thread is unresolved. Fails closed: if a gate cannot be read, it does not merge.
 #
-# Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only]
+# Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version>]
+# --plan records the authorization: the merge commit's body is the pull request's title, an empty line, then the
+# trailers "Approved-Plan: <plan>@<version>" and "Approved-Head: <full head sha>"; the MERGED line ends with
+# " on plan <plan>@<version>". The script does NOT check that the plan exists or was approved: it records what the
+# caller names, so the caller must name the plan version the owner approved. If the title cannot be read, or git would
+# not read both trailers back with that title above them, no merge.
 # Why: a merge printed its open-thread count and merged anyway. Displayed is not gated.
 set -u
 
 fail() { echo "NOT MERGED: $*" >&2; exit 1; }
 
-[ $# -ge 3 ] && [ $# -le 4 ] || fail "usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only]"
-repo="$1"; pr="$2"; approved="$3"; mode="${4:-}"
-case "$mode" in "" | --check-only) ;; *) fail "unknown option '$mode'; the only option is --check-only";; esac
+usage="usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version>]"
+[ $# -ge 3 ] || fail "$usage"
+repo="$1"; pr="$2"; approved="$3"; shift 3
+mode=""; plan=""; plan_given=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check-only) [ -z "$mode" ] || fail "--check-only given twice"; mode="--check-only"; shift;;
+    --plan)
+      [ "$plan_given" -eq 0 ] || fail "--plan given twice"; plan_given=1
+      [ $# -ge 2 ] || fail "invalid --plan: a value <plan>@<version> is needed"
+      plan="$2"; shift 2
+      [[ "$plan" =~ ^[A-Za-z0-9._/#-]{1,80}@[A-Za-z0-9._-]{1,40}$ ]] \
+        || fail "invalid --plan value: it must be <plan>@<version>, plan 1-80 of letters digits . _ / # -, version 1-40 of letters digits . _ -";;
+    *) fail "unknown option '$1'; the options are --check-only and --plan <plan>@<version>";;
+  esac
+done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "repository must be owner/name"
 [[ "$pr" =~ ^[0-9]+$ ]] || fail "pull request number must be digits"
 [[ "$approved" =~ ^[0-9a-f]{7,40}$ ]] || fail "approved head must be 7 to 40 lowercase hex characters"
@@ -68,6 +86,19 @@ unresolved="${counts% *}"; more="${counts#* }"
 [ "$more" = "false" ] || fail "more than 100 review threads; check them by hand"
 [ "$unresolved" -eq 0 ] || fail "$unresolved review thread(s) unresolved"
 
-if [ "$mode" = "--check-only" ]; then echo "ALL GATES HOLD for $repo#$pr at $head (check only, not merged)"; exit 0; fi
-gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" || fail "merge command failed"
-echo "MERGED $repo#$pr at $head"
+suffix=""; [ -z "$plan" ] || suffix=" on plan $plan"
+if [ "$mode" = "--check-only" ]; then echo "ALL GATES HOLD for $repo#$pr at $head (check only, not merged)$suffix"; exit 0; fi
+if [ -n "$plan" ]; then
+  # The title is untrusted text: read it once, pass it only as one quoted argument, never evaluate it.
+  title=$(timeout "$read_s" gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
+  printf -v body '%s\n\nApproved-Plan: %s\nApproved-Head: %s' "$title" "$plan" "$head"
+  # A title such as "---" or git's scissors line ends the message for git, and the trailers after it are not read.
+  trailers=$(printf 'Merge pull request #%s\n\n%s\n' "$pr" "$body" | git interpret-trailers --parse) \
+    || fail "cannot check the approval trailers with git"
+  [ "$trailers" = "Approved-Plan: $plan"$'\n'"Approved-Head: $head" ] \
+    || fail "git does not read the approval trailers under this pull request title; change the title"
+  gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" --body "$body" || fail "merge command failed"
+else
+  gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" || fail "merge command failed"
+fi
+echo "MERGED $repo#$pr at $head$suffix"
