@@ -1,6 +1,6 @@
 # <Kind>-<Target>_<YYYY-MM-DD>_<HHMM>
 
-| Target | <branch or PR> | Expected head | <sha> | Base commit (workers) | <sha> | Supersedes | <file stem or none> |
+| Target | <branch or PR> | Expected head | <sha> | Base commit (task sessions) | <sha> | Supersedes | <file stem or none> |
 
 Owner confirmation (directive only): sending this confirms <items> only.
 Goal: <one sentence>; serves the owner's decision of <date>, "<owner's words>".
@@ -23,7 +23,7 @@ S1.1 Do: <one action, exact paths and IDs>
 
 Known limits: <record, do not solve>
 Out of scope: <by name>
-Done criteria: <checks; N of N runs for checks that vary; commits; pushed if anyone tests it>
-Finish: CI; draft and ready rules (who marks ready); merge rule; run every check script.
+Done criteria: <checks; N of N runs for checks that vary; committed locally, or by the orchestrator where the kind of work uses no git; the orchestrator pushes>
+Finish: commit locally unless the card forbids git, write the result, do not push; the orchestrator pushes, opens the draft, marks it ready and merges; run every check script.
 Report: first line = branch, commit, checks N of M, what was not seen; then per step ID: Done | Partial | Stopped, with evidence.
-Role card: team-method:<card>, routing row <n>.
+Model and effort: <from routing row <n>; Sonnet, low unless it says otherwise>. Kind of work: team-method:<card>, if one fits.
