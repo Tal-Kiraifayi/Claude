@@ -8,7 +8,8 @@
 # --plan records the authorization: the merge commit's body is the pull request's title, an empty line, then the
 # trailers "Approved-Plan: <plan>@<version>" and "Approved-Head: <full head sha>"; the MERGED line ends with
 # " on plan <plan>@<version>". The script does NOT check that the plan exists or was approved: it records what the
-# caller names, so the caller must name the plan version the owner approved. If the title cannot be read, no merge.
+# caller names, so the caller must name the plan version the owner approved. If the title cannot be read, or git would
+# not read both trailers back with that title above them, no merge.
 # Why: a merge printed its open-thread count and merged anyway. Displayed is not gated.
 set -u
 
@@ -89,8 +90,13 @@ suffix=""; [ -z "$plan" ] || suffix=" on plan $plan"
 if [ "$mode" = "--check-only" ]; then echo "ALL GATES HOLD for $repo#$pr at $head (check only, not merged)$suffix"; exit 0; fi
 if [ -n "$plan" ]; then
   # The title is untrusted text: read it once, pass it only as one quoted argument, never evaluate it.
-  title=$(gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
+  title=$(timeout "$read_s" gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
   printf -v body '%s\n\nApproved-Plan: %s\nApproved-Head: %s' "$title" "$plan" "$head"
+  # A title such as "---" or git's scissors line ends the message for git, and the trailers after it are not read.
+  trailers=$(printf 'Merge pull request #%s\n\n%s\n' "$pr" "$body" | git interpret-trailers --parse) \
+    || fail "cannot check the approval trailers with git"
+  [ "$trailers" = "Approved-Plan: $plan"$'\n'"Approved-Head: $head" ] \
+    || fail "git does not read the approval trailers under this pull request title; change the title"
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" --body "$body" || fail "merge command failed"
 else
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" || fail "merge command failed"

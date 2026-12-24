@@ -17,13 +17,14 @@ head_sha="0123456789abcdef0123456789abcdef01234567"
 
 # The stub: `pr view` gives the head, `pr checks` gives the next line of $STUB/checks (a JSON array, or
 # NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge and its arguments, one per line;
-# `pr view --json title` gives $STUB_TITLE (or ERROR).
+# `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL).
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 filter() { while [ $# -gt 0 ]; do [ "$1" = "-q" ] && { printf '%s' "$2"; return; }; shift; done; }
 case "$1 $2" in
   "pr view") case "$*" in *title*) [ "${STUB_TITLE-}" = "ERROR" ] && { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
+                                    [ "${STUB_TITLE-}" = "STALL" ] && { sleep 30; exit 0; }
                                     printf '%s\n' "${STUB_TITLE-Add a thing}"; exit 0;; esac
              [ "$STUB_HEAD" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "$STUB_HEAD";;
   "pr checks")
@@ -104,7 +105,7 @@ plan_case() {
   local dir="$work/$name"; mkdir -p "$dir"
   printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
   plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_TITLE="$title" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
-             bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
+             GATE_READ_TIMEOUT="${PLAN_READ_TIMEOUT:-10}" bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
 }
 check() { # check <name> <condition result 0/1>
   if [ "$2" -eq 0 ]; then echo "pass  $1"; else echo "FAIL  $1: out='$plan_out' args='$(cat "$plan_dir/merge_args" 2>/dev/null)'"; failures=$((failures + 1)); fi
@@ -128,6 +129,22 @@ plan_case no_plan_merge "Add a thing"
 [[ "$(cat "$plan_dir/merge_args" 2>/dev/null)" == "$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha")" && "$plan_out" == "MERGED owner/repo#7 at $head_sha" ]]; check no_plan_merge_call_unchanged $?
 plan_case plan_title_unreadable ERROR --plan "$plan@$ver"
 [[ "$plan_out" == *"NOT MERGED: cannot read the pull request title"* && ! -f "$plan_dir/merged" ]]; check plan_unreadable_title_refused $?
+plan_started=$SECONDS
+PLAN_READ_TIMEOUT=3 plan_case plan_title_stalls STALL --plan "$plan@$ver"
+[[ "$plan_out" == *"NOT MERGED: cannot read the pull request title"* && ! -f "$plan_dir/merged" && $((SECONDS - plan_started)) -lt 25 ]]; check plan_stalled_title_refused $?
+# Git must read both trailers back from the whole message, as a merge commit carries it.
+trailers() { printf 'Merge pull request #7 from owner/topic\n\n%s\n' "$(sed -n '8,$p' "$plan_dir/merge_args")" | git interpret-trailers --parse; }
+both="Approved-Plan: $plan@$ver
+Approved-Head: $head_sha"
+for title in "Add a thing" "$nasty" "Approved-Plan: other@9" "# 7 things"; do
+  plan_case plan_trailers "$title" --plan "$plan@$ver"
+  [[ -f "$plan_dir/merged" && "$(trailers)" == "$both" ]]; check "plan_trailers_read_back: $title" $?
+done
+hide_i=0
+for title in "# ------------------------ >8 ------------------------" "---" "--- a thing"; do
+  hide_i=$((hide_i + 1)); plan_case "plan_hides_$hide_i" "$title" --plan "$plan@$ver"
+  [[ "$plan_out" == "NOT MERGED: git does not read the approval trailers"* && ! -f "$plan_dir/merged" ]]; check "plan_title_that_hides_trailers_refused_$hide_i" $?
+done
 long80=$(printf 'a%.0s' $(seq 1 81)); long40=$(printf 'v%.0s' $(seq 1 41))
 bad_i=0
 for bad in "" "--check-only" "noversion" "@v1" "plan@" "a@b@c" "pl an@v1" "plan@v 1" "plan@v/1" 'pl$an@v1' "plan#@v+1" "$long80@v1" "plan@$long40" "plan@@v1" 'plan\n@v1' $'plan@v1\n'; do
