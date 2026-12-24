@@ -289,9 +289,9 @@ A configuration item, kept as a decision table: first match wins, last row escal
 | # | Work shape | Who does it | Model, effort | Status | Evidence |
 |---|---|---|---|---|---|
 | 1 | Fixed steps: build, deploy, collect results | A script | No model | Hypothesis | |
-| 2 | A bounded task with no design decision left | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
-| 3 | A row 2 task whose check failed once | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
-| 4 | A row 2 task whose retry failed too | A new task session | Opus, medium effort | Hypothesis | |
+| 2 | A bounded task with no design decision left, first try | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
+| 3 | The same task, after its first try failed its check | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
+| 4 | The same task, after the retry failed too | A new task session | Opus, medium effort | Hypothesis | |
 | 5 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
 | 6 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
 | 7 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
