@@ -11,15 +11,15 @@ Status: <Proposed | Confirmed by the owner, date, owner's words>
 | Flow | <Kanban with WIP limit N \| Sprints of N weeks, start day>; backlog location and hierarchy |
 | Status words | Decisions: <…>. Evidence: <…> |
 | Naming and folders | Work orders: <pattern, folder>. Audits: <…>. Retrospectives: <…>. Decisions: <…> |
-| Who drafts work orders | <TPM (default) \| orchestrator>; the role that did not draft runs the pre-send check |
-| Stage gates | <the owner's words: draft, prototype, start, merge go> |
+| Board and files | <where the board, queue file, checkpoint, briefs and results live (playbook 3a)> |
+| Stage gates | Plan approval and merge go; optional owner words: <draft X, prototype X, start X and what each allows> |
 | No-change window | <hours, time zone, incident exception \| none> |
 | Pull request rules | <draft first, who marks ready, review rules, merge go, pinned head, trailers, force-push> |
-| AI reviewers | <first reviewer: where it runs, prompt from the base commit>; <second reviewer: model family, when> |
+| AI reviewers | <fresh reviewer and Codex: when they run>; <review bot: where it runs, prompt from the base commit> |
 | Definition of done for items | <checks, evidence type needed, manual cases, documents> |
-| Role cards and routing | `team-method:` cards; routing table at <path> |
+| Routing | Routing table at <path>; `team-method:` cards for kinds of work; rows that differ from SOP 7.2 |
 | Test environments | <servers, ports, data, how a tested build is made> |
-| TPM lifecycle | Owner: <…>. Risk: <…>. Permissions configured (SOP section 4): <…>. Acceptance thresholds: <…>. Stop criteria: <…>. Retirement criteria: <…>. Maturity now / target: <…> |
+| Orchestrator lifecycle | Owner: <…>. Risk: <…>. Permissions configured (SOP section 4): <…>. Acceptance thresholds: <…>. Stop criteria: <…>. Retirement criteria: <…>. Maturity now / target: <…> |
 
 ## Role-card notes
 

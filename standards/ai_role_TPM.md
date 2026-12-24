@@ -275,6 +275,7 @@ The rules hold for both:
 - **A task session returns findings, not verdicts.** The orchestrator checks the result before reporting it as fact.
 - **The checker gets the code, not the maker's conclusion,** and is briefed by someone other than the maker where possible.
 - **One writer per worktree,** parallel sessions on disjoint files: playbook rule 9 and section 3c. A file another open pull request changes is left to that branch.
+- **A role card** (in the `team-method` plugin) describes a kind of task session or sub-agent: its tools, turn cap and method. It does not set the model; the routing row and the brief do (7.2).
 - **Do not spawn for a few tool calls.** Coordination has a cost.
 - **A temporary orchestration node** is allowed for one complex piece of work, as the exception (ADR 0022 item 3; playbook section 2). It never merges: the orchestrator verifies what it produces and merges. It ends with the piece of work.
 - **Repeatable means automated.** A work shape that runs twice becomes a script, a skill or a brief template, not a third hand-written brief.
