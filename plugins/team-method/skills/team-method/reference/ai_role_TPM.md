@@ -120,7 +120,7 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 Notes:
 - **Merge:** the owner's go is the A; the orchestrator merges on it, or under plan approval. A project whose owner delegates merges records that in its overlay.
 - **Pre-send check:** a fresh reviewer checks a directive. The orchestrator checks its own briefs, as any dispatcher checks its own; the independent check comes on the result.
-- **Task sessions:** a task session stops at a local commit with every check green. The orchestrator pushes, opens the pull request as a draft and marks it ready, which starts the AI review. A task session never marks its own work ready.
+- **Task sessions:** a task session stops at a local commit with every check green. One whose kind of work uses no git (a review, research, documents under a card that forbids it) stops at its result, and the orchestrator commits any files. The orchestrator pushes, opens the pull request as a draft and marks it ready, which starts the AI review. A task session never marks its own work ready.
 
 ## 4. Invariants and how they are enforced
 
@@ -202,8 +202,8 @@ A work order is a file, not a chat paste. A chat answer that changes scope becom
 | Steps | Numbered, one action each, with an ID `<file stem>#S<step>.<item>`. **Do**: exact paths and IDs. **EXACT** blocks for text that must land verbatim. **Accept when**: a runnable check, with its result written to the task session's result file; the orchestrator copies it into the pull request body. **Stop if**: conditions to stop and report instead of deciding. Stretch steps come last, after the rest is committed. |
 | Known limits | What to record, not solve |
 | Out of scope | By name |
-| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed; the orchestrator pushes. |
-| Finish | The task session commits locally and writes its result; it does not push. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
+| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed, by the orchestrator where the kind of work uses no git; the orchestrator pushes. |
+| Finish | The task session commits locally, unless its kind of work uses no git (section 3), and writes its result; it does not push. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
 | Report shape | First line: branch, commit, checks passed of total, and what was not seen. Then section 11. |
 | Model and effort | Set by the routing row (7.2), and named in the brief. |
 
@@ -246,7 +246,7 @@ Run before the owner sends a directive (by a fresh reviewer), and before a brief
 9. **Standing rules:** read at the current head; nothing contradicts them.
 10. **Model:** named by the routing row (7.2): Sonnet at low effort unless it says otherwise.
 11. **Privacy:** no personal data, secrets or local paths, since the file may be public.
-12. **Tests:** written first. Every new check was seen failing on a bad probe and passing on the good state. Known-answer values come from running it. Where a prototype ran (section 5), its text was the one sent.
+12. **Tests:** the brief asks for them first, names what each new check must show, and asks for proof that it was seen failing on a bad probe and passing on the good state. That proof is checked on the result (section 8), not before sending. Known-answer values come from running the check. Where a prototype ran (section 5), its text was the one sent.
 13. **Gate:** the owner's go the order needs (plan approval, or a directive's confirmation) was given, by name.
 14. **Question IDs:** every owner question in it carries an ID (`D<n>`), so the answer can be recorded as `D<n>-<option>`.
 
@@ -273,11 +273,11 @@ Finish: commit locally; do not push. Result to <RESULT FILE>, at most 15 lines: 
 
 The rules hold for both:
 
-- **Models are named in the brief.** A session given no model inherits the dispatcher's, usually the most expensive. The routing row (7.2) sets it.
+- **Models are named in the brief.** A session given no model inherits the dispatcher's, usually the most expensive. The routing row (7.2) sets it, and the launch passes it: a brief is text and changes no model, and a role card starts on its own front matter unless told otherwise.
 - **A task session returns findings, not verdicts.** The orchestrator checks the result before reporting it as fact.
 - **The checker gets the code, not the maker's conclusion,** and is briefed by someone other than the maker where possible.
 - **One writer per worktree,** parallel sessions on disjoint files: playbook rule 9 and section 3c. A file another open pull request changes is left to that branch.
-- **A role card** (in the `team-method` plugin) describes a kind of task session or sub-agent: its tools, turn cap and method. It does not set the model; the routing row and the brief do (7.2).
+- **A role card** (in the `team-method` plugin) describes a kind of task session or sub-agent: its tools, turn cap and method. Its front matter holds the default, Sonnet at low effort; when the routing row names another model or effort (7.2), the orchestrator passes it at launch.
 - **Do not spawn for a few tool calls.** Coordination has a cost.
 - **A temporary orchestration node** is allowed for one complex piece of work, as the exception (ADR 0022 item 3; playbook section 2). It never merges: the orchestrator verifies what it produces and merges. It ends with the piece of work.
 - **Repeatable means automated.** A work shape that runs twice becomes a script, a skill or a brief template, not a third hand-written brief.
@@ -289,15 +289,15 @@ A configuration item, kept as a decision table: first match wins, last row escal
 | # | Work shape | Who does it | Model, effort | Status | Evidence |
 |---|---|---|---|---|---|
 | 1 | Fixed steps: build, deploy, collect results | A script | No model | Hypothesis | |
-| 2 | A bounded task with no design decision left, first try | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
-| 3 | The same task, after its first try failed its check | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
-| 4 | The same task, after the retry failed too | A new task session | Opus, medium effort | Hypothesis | |
-| 5 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
+| 2 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
+| 3 | A bounded task with no design decision left, first try | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
+| 4 | The same task, after its first try failed its check and before any retry | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
+| 5 | The same task, after the retry failed too | A new task session | Opus, medium effort | Hypothesis | |
 | 6 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
 | 7 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
 
 - **Status:** Hypothesis means not tried. Trial means being tried. Tested means a task on this row was accepted: merged, or it passed its check.
-- **Changing a row:** only on evidence, such as the first-pass rate (section 15). The ladder of rows 2 to 4 is the owner's.
+- **Changing a row:** only on evidence, such as the first-pass rate (section 15). The ladder of rows 3 to 5 is the owner's.
 
 ## 8. Evidence and checking
 

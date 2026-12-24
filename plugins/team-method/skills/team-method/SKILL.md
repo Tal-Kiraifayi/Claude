@@ -31,8 +31,8 @@ One method for every project; each project adds only an overlay of its own value
 ## Rules that hold without reading further
 
 - A confirmed project standard outranks this method inside its project; the overlay records the difference.
-- The brief names the model and effort (SOP section 7.2). A project's confirmed model rule wins through its routing row.
-- The checker is never the maker. A task session's result is a finding until the orchestrator has checked it. A task session commits locally and never pushes, opens or merges a pull request.
+- The brief names the model and effort (SOP section 7.2), and the launch passes them. A card starts on its front matter, Sonnet at low effort, so pass any other model or effort at launch, and check in the result that it ran on it. A project's confirmed model rule wins through its routing row.
+- The checker is never the maker. A task session's result is a finding until the orchestrator has checked it. A task session commits locally, where its card allows git, and never pushes, opens or merges a pull request.
 - Merge only through the merge gate, by the orchestrator, on the owner's go for that pull request at that head, or on plan approval (ADR 0019).
 - Replying to or resolving review threads on a public repository needs the owner's go, unless a confirmed project rule says who does it (SOP section 4; the overlay names the rule).
 - Escalate by SOP section 12: the owner decides scope, policy, money, access, anything public or irreversible, pending decisions, gaps in the spec, missing stage gates, and how it feels to use; anything unresolved goes to the owner too.
