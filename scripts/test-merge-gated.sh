@@ -64,10 +64,10 @@ run_case() {
 }
 
 p='{"name":"build","bucket":"pass"}'
+# Three and four reads, one second apart: more time than the default, so that a busy machine does not fail them.
 run_case late_check_that_fails "checks not passed: build=pass, neoforge=fail" "[$p]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
-[$p,{\"name\":\"neoforge\",\"bucket\":\"fail\"}]"
-# Four reads, one second apart: more time than the default, so that a busy machine does not fail it.
+[$p,{\"name\":\"neoforge\",\"bucket\":\"fail\"}]" "" "" --check-only 1 30
 run_case late_check_that_passes "ALL GATES HOLD" "[$p]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pass\"}]" "" "" --check-only 1 30
@@ -123,14 +123,14 @@ plan_case plan_order2 "Add a thing" --check-only --plan "$plan@$ver"
 [[ "$plan_out" == *"not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_either_order $?
 nasty='Fix "x" and '"'"'y'"'"' $(touch '"$work"'/pwned) `touch '"$work"'/pwned2` $HOME; rm -rf'
 plan_case plan_nasty_title "$nasty" --plan "$plan@$ver"
-[[ "$(sed -n 8p "$plan_dir/merge_args")" == "$nasty" && "$(sed -n 9,12p "$plan_dir/merge_args" | head -c 0)" == "" && ! -e "$work/pwned" && ! -e "$work/pwned2" ]]; check plan_hostile_title_unchanged_and_inert $?
+[[ "$(sed -n 8p "$plan_dir/merge_args")" == "$nasty" && "$(sed -n 9p "$plan_dir/merge_args")" == "" && "$(sed -n 10p "$plan_dir/merge_args")" == "Approved-Plan: $plan@$ver" && ! -e "$work/pwned" && ! -e "$work/pwned2" ]]; check plan_hostile_title_unchanged_and_inert $?
 plan_case no_plan_merge "Add a thing"
 [[ "$(cat "$plan_dir/merge_args" 2>/dev/null)" == "$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha")" && "$plan_out" == "MERGED owner/repo#7 at $head_sha" ]]; check no_plan_merge_call_unchanged $?
 plan_case plan_title_unreadable ERROR --plan "$plan@$ver"
 [[ "$plan_out" == *"NOT MERGED: cannot read the pull request title"* && ! -f "$plan_dir/merged" ]]; check plan_unreadable_title_refused $?
 long80=$(printf 'a%.0s' $(seq 1 81)); long40=$(printf 'v%.0s' $(seq 1 41))
 bad_i=0
-for bad in "" "--check-only" "noversion" "@v1" "plan@" "a@b@c" "pl an@v1" "plan@v 1" "plan@v/1" 'pl$an@v1' "plan#@v+1" "$long80@v1" "plan@$long40" "plan@@v1" 'plan\n@v1'; do
+for bad in "" "--check-only" "noversion" "@v1" "plan@" "a@b@c" "pl an@v1" "plan@v 1" "plan@v/1" 'pl$an@v1' "plan#@v+1" "$long80@v1" "plan@$long40" "plan@@v1" 'plan\n@v1' $'plan@v1\n'; do
   bad_i=$((bad_i + 1))
   plan_case "plan_bad_$bad_i" "Add a thing" --plan "$bad"
   [[ "$plan_out" == "NOT MERGED: invalid --plan"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check "plan_bad_value_$bad_i" $?
