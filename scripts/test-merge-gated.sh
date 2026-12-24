@@ -16,13 +16,16 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 head_sha="0123456789abcdef0123456789abcdef01234567"
 
 # The stub: `pr view` gives the head, `pr checks` gives the next line of $STUB/checks (a JSON array, or
-# NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge.
+# NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge and its arguments, one per line;
+# `pr view --json title` gives $STUB_TITLE (or ERROR).
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 filter() { while [ $# -gt 0 ]; do [ "$1" = "-q" ] && { printf '%s' "$2"; return; }; shift; done; }
 case "$1 $2" in
-  "pr view") [ "$STUB_HEAD" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "$STUB_HEAD";;
+  "pr view") case "$*" in *title*) [ "${STUB_TITLE-}" = "ERROR" ] && { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
+                                    printf '%s\n' "${STUB_TITLE-Add a thing}"; exit 0;; esac
+             [ "$STUB_HEAD" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "$STUB_HEAD";;
   "pr checks")
     n=$(( $(cat "$STUB/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$STUB/reads"
     line=$(sed -n "${n}p" "$STUB/checks"); [ -n "$line" ] || line=$(tail -n 1 "$STUB/checks")
@@ -34,7 +37,7 @@ case "$1 $2" in
     printf '%s' "$line" | jq -r "$(filter "$@")";;
   "api graphql") [ "$(cat "$STUB/threads")" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }
                  jq -r "$(filter "$@")" < "$STUB/threads";;
-  "pr merge") echo merged > "$STUB/merged";;
+  "pr merge") echo merged > "$STUB/merged"; shift 2; printf '%s\n' "$@" > "$STUB/merge_args";;
   *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
 esac
 STUB
@@ -93,5 +96,51 @@ run_case merges_when_all_hold "MERGED owner/repo#7" "[$p]" "$no_threads" "$head_
 for c in thread_read_error_refused thread_count_garbage_refused head_read_error_refused; do
   [ ! -f "$work/$c/merged" ] || { echo "FAIL  $c: merged"; failures=$((failures + 1)); }
 done
+
+# --plan: the merge records which plan version authorized it. plan_case <name> <title> <args after the sha...>
+plan_case() {
+  local name="$1" title="$2"; shift 2
+  local dir="$work/$name"; mkdir -p "$dir"
+  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
+  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_TITLE="$title" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
+             bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
+}
+check() { # check <name> <condition result 0/1>
+  if [ "$2" -eq 0 ]; then echo "pass  $1"; else echo "FAIL  $1: out='$plan_out' args='$(cat "$plan_dir/merge_args" 2>/dev/null)'"; failures=$((failures + 1)); fi
+}
+plan="release/plan-9#2"; ver="v1.2_rc-3"
+plan_case plan_merge "Add a thing" --plan "$plan@$ver"
+expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha" --body "Add a thing
+
+Approved-Plan: $plan@$ver
+Approved-Head: $head_sha")
+[ "$(cat "$plan_dir/merge_args" 2>/dev/null)" = "$expected_args" ]; check plan_merge_carries_title_and_trailers $?
+[[ "$plan_out" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
+plan_case plan_order "Add a thing" --plan "$plan@$ver" --check-only
+[[ "$plan_out" == "ALL GATES HOLD for owner/repo#7 at $head_sha (check only, not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_check_only_no_merge $?
+plan_case plan_order2 "Add a thing" --check-only --plan "$plan@$ver"
+[[ "$plan_out" == *"not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_either_order $?
+nasty='Fix "x" and '"'"'y'"'"' $(touch '"$work"'/pwned) `touch '"$work"'/pwned2` $HOME; rm -rf'
+plan_case plan_nasty_title "$nasty" --plan "$plan@$ver"
+[[ "$(sed -n 8p "$plan_dir/merge_args")" == "$nasty" && "$(sed -n 9,12p "$plan_dir/merge_args" | head -c 0)" == "" && ! -e "$work/pwned" && ! -e "$work/pwned2" ]]; check plan_hostile_title_unchanged_and_inert $?
+plan_case no_plan_merge "Add a thing"
+[[ "$(cat "$plan_dir/merge_args" 2>/dev/null)" == "$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha")" && "$plan_out" == "MERGED owner/repo#7 at $head_sha" ]]; check no_plan_merge_call_unchanged $?
+plan_case plan_title_unreadable ERROR --plan "$plan@$ver"
+[[ "$plan_out" == *"NOT MERGED: cannot read the pull request title"* && ! -f "$plan_dir/merged" ]]; check plan_unreadable_title_refused $?
+long80=$(printf 'a%.0s' $(seq 1 81)); long40=$(printf 'v%.0s' $(seq 1 41))
+bad_i=0
+for bad in "" "--check-only" "noversion" "@v1" "plan@" "a@b@c" "pl an@v1" "plan@v 1" "plan@v/1" 'pl$an@v1' "plan#@v+1" "$long80@v1" "plan@$long40" "plan@@v1" 'plan\n@v1'; do
+  bad_i=$((bad_i + 1))
+  plan_case "plan_bad_$bad_i" "Add a thing" --plan "$bad"
+  [[ "$plan_out" == "NOT MERGED: invalid --plan"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check "plan_bad_value_$bad_i" $?
+done
+plan_case plan_missing_value "Add a thing" --plan
+[[ "$plan_out" == "NOT MERGED: invalid --plan"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check plan_missing_value_refused $?
+plan_case plan_twice "Add a thing" --plan a@1 --plan b@2
+[[ "$plan_out" == "NOT MERGED: --plan given twice"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check plan_twice_refused $?
+plan_case check_twice "Add a thing" --check-only --check-only
+[[ "$plan_out" == "NOT MERGED: --check-only given twice"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check check_only_twice_refused $?
+plan_case plan_max_ok "Add a thing" --plan "$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))" --check-only
+[[ "$plan_out" == "ALL GATES HOLD"* ]]; check plan_max_lengths_accepted $?
 
 if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $failures"; exit 1; fi
