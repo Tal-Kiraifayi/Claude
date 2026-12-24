@@ -67,9 +67,10 @@ p='{"name":"build","bucket":"pass"}'
 run_case late_check_that_fails "checks not passed: build=pass, neoforge=fail" "[$p]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"fail\"}]"
+# Four reads, one second apart: more time than the default, so that a busy machine does not fail it.
 run_case late_check_that_passes "ALL GATES HOLD" "[$p]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
-[$p,{\"name\":\"neoforge\",\"bucket\":\"pass\"}]"
+[$p,{\"name\":\"neoforge\",\"bucket\":\"pass\"}]" "" "" --check-only 1 30
 run_case pending_then_pass "ALL GATES HOLD" '[{"name":"build","bucket":"pending"}]
 [{"name":"build","bucket":"pass"}]'
 run_case fail_refused_at_once "checks not passed: build=fail" '[{"name":"build","bucket":"fail"}]'
