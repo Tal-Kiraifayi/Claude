@@ -113,7 +113,7 @@ class Cli(unittest.TestCase):
                 handle.write(good + "\n" + cut)
             code = main(["--transcript", path, "--newest", NEW, "--now", "2026-01-01T12:00:00Z"])
         self.assertEqual(code, NOT_CHECKED)
-        self.assertIn("NOT CHECKED", out.getvalue())
+        self.assertIn(f"NOT CHECKED: {path}: line 2, ", out.getvalue())
 
     def test_a_damaged_field_clears_when_a_later_reply_is_readable(self):
         def line(tokens, time="2026-01-01T11:59:00Z"):
@@ -171,6 +171,28 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, SWITCH_NOW)
         self.assertIn("170000 to auto-compaction", out)
         self.assertIn("idle 1 min", out)
+
+    def test_nothing_else_in_the_record_reaches_the_output(self):
+        marker = "MADE-UP-SENSITIVE"
+        good = {"type": "assistant", "timestamp": "2026-01-01T11:59:00Z", "cwd": marker, "credential": marker,
+                "message": {"model": OLD, "content": [{"type": "text", "text": marker}],
+                            "usage": {"input_tokens": 30_000, "note": marker}}}
+        after_good = json.dumps(good) + "\n" + json.dumps(good)[:-1]
+        bad_time = {**good, "timestamp": marker}
+        bad_count = {**good, "message": {**good["message"], "usage": {"input_tokens": marker}}}
+        cases = {"good": (json.dumps(good), SWITCH_NOW), "cut short": (json.dumps(good)[:-1], NOT_CHECKED),
+                 "damaged after a good one": (after_good, NOT_CHECKED),
+                 "bad time": (json.dumps(bad_time), NOT_CHECKED), "bad count": (json.dumps(bad_count), NOT_CHECKED)}
+        for name, (line, expected) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                path = os.path.join(folder, "record.jsonl")
+                with open(path, "w", encoding="utf-8") as handle:
+                    handle.write(line + "\n")
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors):
+                    code, out = self.run_main("--transcript", path, "--newest", NEW, "--now", "2026-01-01T12:00:00Z")
+                self.assertEqual(code, expected)
+                self.assertNotIn(marker, out + errors.getvalue())
 
 
 if __name__ == "__main__":

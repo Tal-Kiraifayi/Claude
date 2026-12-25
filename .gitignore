@@ -1,0 +1,3 @@
+# Python bytecode: compiled files hold local paths
+__pycache__/
+*.pyc
