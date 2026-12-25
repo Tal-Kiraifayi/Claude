@@ -206,14 +206,28 @@ class CommandLineTest(unittest.TestCase):
             Path(self.root, "project", name + ".jsonl").write_text(text, encoding="utf-8")
         return ("--transcripts", str(self.root), "--session", BOSS + "=aaaaaaaa", "--session", DESK + "=bbbbbbbb")
 
-    def test_message_text_is_printed_only_when_asked_for(self):
-        ask = self.transcripts(send((DESK, "SECRET TEXT")))
+    def test_a_lost_message_is_named_by_its_line_and_never_quoted(self):
+        lost = send((DESK, "SECRET TEXT")).replace("about it", "SECRET SUMMARY")
+        other = entry("user", {"cwd": "SECRET FOLDER", "message": {"content": "SECRET TURN"}})
+        ask = self.transcripts("\n" + other + "\n" + lost)  # a blank line counts: the number is the file's own
         status, output = self.run_report(*ask)
         self.assertEqual(status, 0)
         self.assertIn("1 found, among 2 sessions. There can be more", output)
-        self.assertIn("local_boss to local_desk: about it", output)
-        self.assertNotIn("SECRET TEXT", output)
-        self.assertIn("SECRET TEXT", self.run_report(*ask, "--full")[1])
+        self.assertIn("local_boss to local_desk: line 3 of the transcript of local_boss", output)
+        self.assertNotIn("SECRET", output)
+
+    def test_a_damaged_record_is_named_by_its_line_and_never_quoted(self):
+        cut_short = send((DESK, "SECRET TEXT"))[:-1]
+        undated = send((DESK, "SECRET TEXT"), time="SECRET TIME")
+        for line in (cut_short, undated):
+            with self.subTest(line[:20]), tempfile.TemporaryDirectory() as folder:
+                Path(folder, "project").mkdir()
+                Path(folder, "project", "aaaaaaaa-1.jsonl").write_text(send((BUILDER, "x")) + "\n" + line + "\n",
+                                                                       encoding="utf-8")
+                status, output = self.run_report("--transcripts", folder, "--session", BOSS + "=aaaaaaaa")
+                self.assertEqual(status, 3)
+                self.assertIn("1 damaged record in local_boss, first at line 2", output)
+                self.assertNotIn("SECRET", output)
 
     def test_finding_nothing_is_never_reported_as_proof(self):
         status, output = self.run_report(*self.transcripts(send((DESK, "go")), arrived("go")))

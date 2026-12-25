@@ -4,7 +4,7 @@
 
 Lists messages between the named sessions that the recipient never received, worktrees
 holding uncommitted or unpushed work, and local ports nothing listens on.
-Prints no message text unless --full is given.
+Never prints a message's text or summary: it names the transcript line that holds the message.
 Exit status: 0 everything asked for was checked, 3 something could not be checked or is unclear.
 """
 import argparse
@@ -26,8 +26,8 @@ NAME = re.compile(r"[\w-]+")
 class Send(NamedTuple):
     time: datetime
     to: str
-    summary: str
     text: str
+    place: tuple  # (session id, line number) of the first copy found
     senders: set  # more than one when a forked session holds a copy of this call
 
 
@@ -61,21 +61,23 @@ def instant(value):
 
 
 def _entries(lines):
-    for line in lines:
+    """(line number, entry) of each line that can be read."""
+    for number, line in enumerate(lines, 1):
         try:
             entry = json.loads(line)
         except (ValueError, RecursionError):
             continue
         if isinstance(entry, dict):
-            yield entry
+            yield number, entry
 
 
 def _damaged_records(lines):
-    """How many records cannot be read, or send a message at no known time."""
-    written = [line for line in lines if line.strip()]
-    entries = list(_entries(written))
-    undated = [entry for entry in entries if instant(entry.get("timestamp")) is None and any(_sends(entry))]
-    return len(written) - len(entries) + len(undated)
+    """Line numbers of the records that cannot be read, or that send a message at no known time."""
+    entries = dict(_entries(lines))
+    unread = [number for number, line in enumerate(lines, 1) if line.strip() and number not in entries]
+    undated = [number for number, entry in entries.items()
+               if instant(entry.get("timestamp")) is None and any(_sends(entry))]
+    return sorted(unread + undated)
 
 
 def _content(entry):
@@ -88,14 +90,14 @@ def _id(value):
 
 
 def _sends(entry):
-    """(call id, recipient, summary, text) of each message the entry sends."""
+    """(call id, recipient, text) of each message the entry sends."""
     content = _content(entry) if entry.get("type") == "assistant" else None  # other types hold the app's own copies
     for block in content if isinstance(content, list) else []:
         if not (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "SendMessage"):
             continue
         call = block.get("input")
         if isinstance(call, dict) and isinstance(call.get("message"), str) and call["message"]:
-            yield _id(block.get("id")), str(call.get("to", "")), str(call.get("summary", "")), call["message"]
+            yield _id(block.get("id")), str(call.get("to", "")), call["message"]
 
 
 def _receipts(entry):
@@ -118,14 +120,14 @@ def _collect(transcripts, since):
     """Sends and receipts in the window. An entry copied into a forked session is counted once."""
     sends, receipts = {}, {}
     for session, lines in transcripts:
-        for number, entry in enumerate(_entries(lines)):
+        for number, entry in _entries(lines):
             when = instant(entry.get("timestamp"))
             if when is None or when < since:
                 continue
             place = _id(entry.get("uuid")) or (session, number)
-            for index, (call, to, summary, text) in enumerate(_sends(entry)):
+            for index, (call, to, text) in enumerate(_sends(entry)):
                 key = (call or (place, index), to, text)
-                sends.setdefault(key, Send(when, to, summary, text, set())).senders.add(session)
+                sends.setdefault(key, Send(when, to, text, (session, number), set())).senders.add(session)
             for index, (sender, body) in enumerate(_receipts(entry)):
                 key = (place, index, sender, body)
                 receipts.setdefault(key, Receipt(when, sender, body, set())).recipients.add(session)
@@ -240,7 +242,7 @@ def _read_transcripts(root, sessions):
     return transcripts
 
 
-def report_messages(root, since, sessions, full):
+def report_messages(root, since, sessions):
     try:
         transcripts = _read_transcripts(root, sessions)
     except OSError as problem:
@@ -253,14 +255,15 @@ def report_messages(root, since, sessions, full):
     found = f"{len(missing)} found, among {len(transcripts)} sessions. There can be more"
     nothing = f"none found, among {len(transcripts)} sessions. This is not proof"
     print(f"{found if missing else nothing}. Ask each session what it is still waiting for.")
-    damaged = {session: count for session, lines in transcripts if (count := _damaged_records(lines))}
-    for session, count in damaged.items():
-        print(f"NOT CHECKED: {count} damaged record{'s' if count > 1 else ''} in {session}")
+    damaged = {session: found_at for session, lines in transcripts if (found_at := _damaged_records(lines))}
+    for session, found_at in damaged.items():
+        print(f"NOT CHECKED: {len(found_at)} damaged record{'s' if len(found_at) > 1 else ''} in {session}, "
+              f"first at line {found_at[0]}")
     for send, certain in missing:
         unsure = "" if certain else " (UNCLEAR: a message that arrived could have been this one)"
-        print(f"- {send.time:%Y-%m-%d %H:%M} UTC, {' or '.join(sorted(send.senders))} to {send.to}: {send.summary}{unsure}")
-        if full:
-            print(f"\n{send.text}\n")
+        session, line = send.place
+        print(f"- {send.time:%Y-%m-%d %H:%M} UTC, {' or '.join(sorted(send.senders))} to {send.to}: "
+              f"line {line} of the transcript of {session}{unsure}")
     return not damaged and all(certain for _, certain in missing)
 
 
@@ -311,14 +314,13 @@ def main(arguments=None):
                         help="a session to cover; messages between covered sessions are checked")
     parser.add_argument("--repo", type=Path, action="append", default=[])
     parser.add_argument("--port", type=_port, action="append", default=[])
-    parser.add_argument("--full", action="store_true", help="also print the text of undelivered messages")
     options = parser.parse_args(arguments)
 
     print(f"Since {options.since:%Y-%m-%d %H:%M} UTC")
     print("\n## Messages")
     messages_ok = bool(options.session)
     if options.session:
-        messages_ok = report_messages(options.transcripts, options.since, options.session, options.full)
+        messages_ok = report_messages(options.transcripts, options.since, options.session)
     else:
         print("NOT CHECKED: name the sessions with --session")
     print("\n## Worktrees with unsaved work")
