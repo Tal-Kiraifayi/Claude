@@ -83,4 +83,6 @@ Led to: section 6 of `secrets-management-standards.md` (identity for agents and 
 
 **15.** (2026-12-25, on sessions left on an older model) "Also, I noticed that when models update, like when we got access to Opus 5.6, a lot of conversations were not being moved to it. So I'd like to also start looking into how to automatically upgrade to the most recent model when that becomes available, but to do it in a smart way, which means assessing how soon you can auto-compact and then going to the new model so that we're not wasting tokens. Also, that should probably go into SOP somewhere."
 
+Then, when asked whether to copy the older model's effort and compaction settings to the newer one: "We should probably just make it SOP that whenever a new session starts, that it always starts on the most recent mossel, but the effort always stays at the whatever the default designation is."
+
 Led to: `standards/model-upgrade.md`, `scripts/model_switch_gauge.py` and ADR 0023.

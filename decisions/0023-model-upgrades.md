@@ -19,15 +19,19 @@ The owner, 2026-12-25: "I noticed that when models update, like when we got acce
 
 ## Decision
 
-Disposition: **Adopt** ITIL change enablement (moving to a newer model of the same family is a standard change) and release management (a new model is a supplier release, checked at fixed points). **Adapt** the restart SOP's clean handover as the fallback way to move a session.
+Disposition: **Adopt** ITIL change enablement (moving to a newer model of the same family is a standard change) and release management (a new model is a supplier release, checked at fixed points). **Adapt** the restart SOP's clean handover as the default way to move a long-lived session.
 
 - `standards/model-upgrade.md` holds the checks, the decision table, the two ways to switch and the launch rule (use the family alias).
 - `scripts/model_switch_gauge.py` (tier 0) reads a session transcript and applies the table (tier 1). Its tests cover one row each, plus the no-input case.
+- The owner's answers, 2026-12-25:
+  - Long-lived sessions switch by clean handover. Typing `/model` was the recommended option and was not chosen.
+  - New sessions: "We should probably just make it SOP that whenever a new session starts, that it always starts on the most recent mossel, but the effort always stays at the whatever the default designation is." ("mossel" is a typing slip for "model".) So a new model gets no copy of the old model's per-model settings.
+  - Timing: after the session's next compaction.
 - Moving to another model family, or pinning an older model, stays a normal change for the owner.
 
 ## Consequences
 
 - Long-lived sessions follow new models within a working day, at the lowest token cost the table can find.
-- The switch itself still needs `/model` typed in the session (way A) or a handover (way B). A session cannot change its own model from a tool. If Claude Code adds a supported way, revisit way A.
+- A handover needs the owner to start the successor, and loses any context that is not in the checkpoint. A session cannot change its own model from a tool. If Claude Code adds a supported way, revisit this.
 - The 25% and 75% bounds and the 60-minute cache life are estimates. Review them after the first three switches, against the checkpoints' token counts.
 - A session started on the alias can still land on an older model under documented conditions (for example fast mode on a model that cannot run fast). The SOP treats that as an incident to diagnose, not a reason to pin.

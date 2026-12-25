@@ -91,7 +91,7 @@ def decide(reply: LastReply, newest: str, role: str, hold: bool, window: int,
     if share >= NEAR_SHARE:
         return Verdict("6 near compaction", WAIT,
                        f"context {share:.0%} of the window: let auto-compaction run, then switch")
-    return Verdict("7 otherwise", WAIT, "at the next task boundary: compact first, then switch")
+    return Verdict("7 otherwise", WAIT, "wait for the next compaction, then switch")
 
 
 def main(argv=None) -> int:
