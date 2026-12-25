@@ -54,7 +54,7 @@ Look here first. Use the current version of each.
 | Code | Gang of Four *Design Patterns*; Clean Code; Clean Architecture; Ports and Adapters |
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
-| Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it. A version roll is a normal change: a version check at each orchestrator start and a report, then the owner's OK (the check: amended 2026-12-23, owner 2026-12-17 "None; check at each start") |
+| Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it; each lab server is started on demand (amended 2026-12-23). A version roll is a normal change: a version check at each orchestrator start and a report, then the owner's OK (the check: amended 2026-12-23, owner 2026-12-17 "None; check at each start") |
 | Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions (ADR 0018), applied by the orchestrator (ADR 0022) |
 | Session model | Orchestrator-workers (Anthropic "Building effective agents"; Azure orchestration guide), with state in files: one orchestrator plans, briefs, checks, merges and keeps the records; bounded task sessions do one task and end; no scheduled check (ADR 0022, which supersedes ADR 0018 and amends ADR 0019 and ADR 0020) |
 | Pull model | Kanban pull and WIP limits; Theory of Constraints Drum-Buffer-Rope; plan-approved merges as standard changes (ADR 0019) |

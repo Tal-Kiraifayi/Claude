@@ -34,6 +34,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   - **Lab N−1:** the previous version's save.
   - Every Minecraft project targets Lab N on `main`. Lab N−1 stays available to a project that hasn't yet moved.
   - **Both run at the same time, on different ports.** Clarified by the owner, 2026-12-09, on a decision-desk card, verbatim: "n-1 is not deleted after 72 hrs . N-s is. This would mean there is always a n-l lab and n lab concurrently on the different ports that we blue green swap" [sic: "N-s" is N−2, "n-l" is n−1]. A roll swaps which port holds N and which holds N−1. Lab N−1 is never deleted; only the old N−1, which becomes N−2, is archived and later deleted (step 6 below).
+  - **Started on demand (amended 2026-12-23).** The owner, 2026-12-23, on a card about memory for the lab servers: "Start each on demand (Recommended)". Each lab server is started only for a run that needs it and stopped after; it is not left running. Both instances stay ready on their own ports, so "at the same time" now means both are available at any moment, not both running. Reason: the lab PC has 31.2 GB, about 11 GB was free during test runs, and Lab N and Lab N−1 on Paper and NeoForge are four servers at 2–4 GB each.
 - **Version check, at each orchestrator start (amended 2026-12-23):** the owner, 2026-12-17, on the audit card about scheduled jobs: "None; check at each start". There is no timer: each orchestrator runs the check when it starts. The check is `tools/mc_version_check.py`, with its steps in `tools/mc-version-check.md`, in the Roaming-Prime-Orchestration-Role repository. That file holds the current "Lab N" and "Lab N-1" lines, and whoever rolls the lab updates them in the same change. As first written (2026-12-08), this was a daily check scheduled by Executive Coordination, a session since retired. It asks:
   - Is there a new stable Minecraft release?
   - Are Paper and NeoForge builds for it available?
@@ -49,7 +50,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
   1. Copy Lab N's world.
   2. The new client and server open the copy, so it is converted forward once.
   3. Save the converted world as the new baseline snapshot.
-  4. Today's Lab N becomes Lab N−1 and keeps running on its port.
+  4. Today's Lab N becomes Lab N−1 on its port, and it is stopped after the runs that need it (see the on-demand amendment).
   5. The old N−1 is stopped and archived first (step 6), which frees its port; the new snapshot then starts there as Lab N (the blue-green swap).
   6. The old N−1 (now N−2) is deprecated and retired from testing. The owner, 2026-12-08: "You're going to want to archive the prior n-2 copy until the new n copy is confirmed working." So it's archived until the new Lab N is confirmed working. Then, the owner, 2026-12-08: "Delete after 72 hrs from confirming." The archive is deleted 72 hours after the new Lab N is confirmed working. The deletion is part of the roll the owner approved, so it needs no second go; Executive Coordination records the confirmation time and the deletion.
 - **Snapshots are named by version.** At most one archived N−2 exists, and only from the roll until 72 hours after the new Lab N is confirmed working. A new roll does not start while an archived N−2 is still held: it waits until that archive is deleted, so at most one archive ever exists (Confirmed by the owner, 2026-12-08, on a decision-desk card: "Yes, at most one archive (Recommended)").
@@ -61,7 +62,7 @@ Disposition: **Adopt** ITIL service configuration management (the lab world is a
 |---|---|---|---|
 | Lab world and its snapshots | ITIL service configuration management (configuration item, baseline) | Adopt | The world is a shared fixture; each version's snapshot is a baseline |
 | The roll | ITIL change enablement (normal change) | Adopt | One-way and affects every project, so it needs the owner's authorization |
-| Lab N and Lab N−1 | Blue-green deployment | Adapt | Tailored in three ways: applied to a test fixture, not a production service; the "green" instance is made by a one-way conversion, so there is no switch back, and N−1 stays available instead; the previous-previous instance (N−2) is archived, then deleted 72 hours after the new Lab N is confirmed |
+| Lab N and Lab N−1 | Blue-green deployment | Adapt | Tailored in four ways (the fourth added 2026-12-23): applied to a test fixture, not a production service; the "green" instance is made by a one-way conversion, so there is no switch back, and N−1 stays available instead; the previous-previous instance (N−2) is archived, then deleted 72 hours after the new Lab N is confirmed; and both instances are kept ready but started only on demand, not left running |
 | Version check and report | ITIL monitoring and event management | Adopt | A check at each orchestrator start that reports only when something changed (amended 2026-12-23; first a daily scheduled check) |
 
 ## Consequences
