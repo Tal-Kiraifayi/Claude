@@ -71,7 +71,7 @@ def last_reply(lines) -> Optional[LastReply]:
             continue
         found = LastReply(instant(entry["timestamp"]), message["model"], tokens)
         damaged = False
-    if damaged:
+    if found and damaged:
         raise ValueError("a line after the last readable reply is damaged or half written; run it again")
     return found
 
