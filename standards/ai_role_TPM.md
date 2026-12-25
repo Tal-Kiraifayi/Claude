@@ -179,7 +179,7 @@ Rules:
   - The work order is re-checked after the run.
 - **Two kinds of fix round.** A task whose check fails gets one retry with a corrected brief, then Opus at medium effort (owner, 2026-12-17). A pull request's review fix rounds are capped at 2, one push each, and only the owner grants a third (owner, 2026-12-06; section 8). After either, escalate (section 12).
 - **Parallel where independent:** playbook 3c. Report once, at the end of the stretch.
-- **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried.
+- **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried. What a route is and when to stop: [playbook](../playbooks/session-harness-playbook.md), section 3, rule 14.
 
 ## 6. Work orders: directives and briefs
 
