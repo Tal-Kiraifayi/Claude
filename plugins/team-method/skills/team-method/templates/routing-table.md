@@ -1,16 +1,13 @@
 # Routing table
 
-A decision table (DMN style): first match wins; the last row escalates. Status: Hypothesis (not tried), Trial (being tried), Tested (a dispatch on this row was accepted). A row moves to a cheaper tier only after an accepted dispatch there, and up after two rejected dispatches at its tier.
+A decision table (DMN style): first match wins; the last row escalates (SOP section 7.2). Status: Hypothesis (not tried), Trial (being tried), Tested (a task on this row was accepted). A row changes only on evidence; the ladder of rows 3 to 5 is the owner's.
 
-| # | Work shape | Role card | Model, effort | Status | Evidence |
+| # | Work shape | Who does it | Model, effort | Status | Evidence |
 |---|---|---|---|---|---|
-| 1 | Fixed steps: build, deploy, collect results | None: a script | No model | Hypothesis | |
-| 2 | Read-only review against named principles | team-method:reviewer | Sonnet | Hypothesis | |
-| 3 | Read-only research with sources and Verified marks | team-method:researcher | Sonnet | Hypothesis | |
-| 4 | Documents from named sources | team-method:doc-writer | Sonnet | Hypothesis | |
-| 5 | Tests whose expected values come from stated rules | team-method:test-writer | Sonnet | Hypothesis | |
-| 6 | Mechanical change: move, split, rename | team-method:refactorer | Sonnet | Hypothesis | |
-| 7 | Structural change that needs design judgement | team-method:refactorer, called with model opus | Opus | Hypothesis | |
-| 8 | New behaviour, or a defect fixed from evidence | team-method:builder | Opus, high | Hypothesis | |
-| 9 | Planning, owner decisions, verifying reports | None: the TPM or orchestrator | Top tier | Hypothesis | |
-| 10 | No row matches | The dispatcher decides; the TPM adds a row | | | Functional escalation |
+| 1 | Fixed steps: build, deploy, collect results | A script | No model | Hypothesis | |
+| 2 | Work in a repository set up for an external builder | Codex, through pull requests | Its own | Hypothesis | |
+| 3 | A bounded task with no design decision left, first try | Task session (a `team-method:` card fits the kind of work) | Sonnet, low effort | Hypothesis | |
+| 4 | The same task, after its first try failed its check and before any retry | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
+| 5 | The same task, after the retry failed too | A new task session | Opus, medium effort | Hypothesis | |
+| 6 | Planning, owner decisions, checking results | The orchestrator | Not set here | | |
+| 7 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |

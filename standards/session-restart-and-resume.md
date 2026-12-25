@@ -1,22 +1,24 @@
 # Session restart and resume: SOP
 
-How a set of AI sessions goes down and comes back when the computer or the app restarts, so work resumes from records instead of memory. Version 1.0, 2026-12-10. It extends section 6 of `usage-limit-circuit-breaker.md` ("Session lost"), which covers a single session; this covers all of them at once.
+How the orchestrator and its task sessions go down and come back when the computer, the app or the orchestrator's own session restarts, so work resumes from files instead of memory. Version 2.0, 2026-12-23 (2.0: the flat session model of ADR 0022; the orchestrator and task sessions replace the desk and the per-project sessions; clean handover, dirty restart and compaction; no scheduled checks). Earlier: 1.0, 2026-12-10. It extends section 6 of `usage-limit-circuit-breaker.md` ("Session lost"), which covers a single session; this covers a restart of all of them at once.
 
 Disposition:
 - **Adopt** ITIL service continuity management (a continuity plan, recovery order, a drill) and incident management (log, restore, review).
 - **Adopt** RTO and RPO (ISO 22301): how long until work moves again, and how much work may be lost.
 - **Adapt** write-ahead logging to agent sessions: a session records what it owes before it can be interrupted, not after.
 
-## 1. The case this came from (one observed case)
+The roles (ADR 0022): the **orchestrator** plans, briefs, checks and keeps the records. A **task session** does one bounded task in its own worktree and ends. State lives in files, not in sessions, so the orchestrator's files must be current at all times.
+
+## 1. The case this came from (one observed case, under the earlier model)
 
 | Order | What happened | Effect |
 |---|---|---|
-| 1 | The decision desk opened a button card while nobody was there to answer it | The card held the desk's turn open. Its timers fire only between turns, so the watch, nudge and roll-up jobs all stopped |
-| 2 | The orchestrator sent the desk four more messages | Never delivered. Three projects reached a point that needed the desk, and stopped |
+| 1 | A session opened a button card while nobody was there to answer it | The card held that session's turn open. Its timers fire only between turns, so its scheduled jobs all stopped |
+| 2 | Other sessions sent it four more messages | Never delivered. Three projects reached a point that needed it, and stopped |
 | 3 | An operating system update restarted the computer twice | Every session, background command and test server ended |
 | 4 | The app was opened again | Only the sessions that were opened or messaged came back |
 
-About 12 hours passed. **The restart explains about 4 of them; the open card explains the rest.** No committed work was lost.
+About 12 hours passed. **The restart explains about 4 of them; the open card explains the rest.** No committed work was lost. The flat model removes the long-lived layers and the scheduled jobs that case depended on; what survives a restart (section 2) is still true.
 
 ## 2. What survives
 
@@ -28,59 +30,69 @@ Evidence labels: **Tested** means seen in the case above.
 | Local commits and uncommitted files in a worktree | Intact on disk; nobody is told they are there | Tested |
 | Session transcripts | Intact, including the text of messages that were never delivered | Tested |
 | Messages sent to a session that was busy or blocked | **Not delivered** | Tested |
-| A session's scheduled jobs | Came back, with the same ids, in the two sessions checked. Never assume it: run the job list | Tested (two sessions) |
-| A session nobody opens or messages | Not running. Its jobs don't run either | Tested |
+| A session nobody opens or messages | Not running | Tested |
 | Background commands, listeners, stress runs, sub-agents | Gone | Tested |
 | Local test servers and game clients | Gone | Tested |
 | A session's grants to control the screen | Gone; the session asks again, and the owner answers in that session | Tested (one session) |
 | Files in a temp or scratch folder | Survived this time. A cleanup can clear them | Tested (one case) |
 
-## 3. Before a restart: be ready to lose the session at any moment
+## 3. Before a restart: files are current at all times
 
-1. **Checkpoint at every handover point,** as the circuit-breaker SOP section 3 says: on push, dispatch, a question to the owner, and the end of an item.
-2. **State lives somewhere durable.** Queues, snapshots and job prompts go in a process repository or a synced notes folder, never only in a temp or scratch folder.
-3. **The desk keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
-4. **The checkpoint says what should be running:** each server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
-5. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
-6. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
+1. **Checkpoint at every handover point,** as the circuit-breaker SOP section 3 says: on push, on starting a task session, on a question to the owner, and at the end of a task.
+2. **State lives somewhere durable.** Queues, snapshots and briefs go in a process repository or a synced notes folder, never only in a temp or scratch folder.
+3. **The orchestrator keeps a queue file** with every open question, check and ruling it owes, written when the item arrives and ticked when it is answered. It writes a card's question and opening time there *before* it shows the card.
+4. **The checkpoint says what should be running:** each task session, server, listener and long run, marked *needed* or *stopped on purpose*, and any usage breaker that is open. A stop or a cancelled run is written down **when it happens**, before it is stopped, not at the next handover point.
+5. **Every task session has a written brief and ends with a commit and a result,** so its state is in files and an ended session loses nothing.
+6. **Long runs write their output to a file as they go,** under their own name, and the checkpoint names the file.
+7. **Don't let a planned restart surprise you.** Know the operating system's update window. Changing update settings is the owner's decision.
 
 ### Cards must not hold the line
 
-An open card stops the session that shows it: no timers, no messages, no other work. So the desk:
+An open card stops the session that shows it: no other work, no messages. So the orchestrator:
 1. **Clears first.** It answers every check and ruling it can decide itself before it opens a card.
-2. **Shows cards only while the owner is there.** "There" means the owner wrote or answered within the last 60 minutes and has not said they are leaving. Otherwise the question goes in the queue file and in one plain message, and the card is shown when the owner next writes.
-3. **Is watched too.** The orchestrator alone runs the desk watch (playbook 5.10d). A card open for more than 30 minutes with at least one message waiting is a stall. Measure it by the age of the unanswered card: a session's "last activity" time also moves when a message is queued for it. The orchestrator tells the owner directly, once per card, because a message to a blocked desk goes nowhere (ADR 0020).
+2. **Shows cards only while the owner is there.** "There" means the owner wrote or answered within the last 60 minutes and has not said they are leaving. Otherwise the question goes in the queue file and in one plain message, and the card is shown when the owner next writes (ADR 0022, which carries this rule over from ADR 0020).
 
-## 4. After a restart: the recovery order
+There is no scheduled check on a card or on any session (ADR 0022: "No scheduled check"). A card the owner has not seen is noticed when the orchestrator next runs.
 
-Targets: **RTO 15 minutes** from the first session opening; **RPO zero** for committed work and for messages between sessions.
+## 4. Three ways the orchestrator changes or stops
 
-The owner does one thing: open the app and write anything in the decision desk. The sessions do the rest.
+### Clean handover
 
-| Step | Who | Does |
-|---|---|---|
-| 1. Detect | The first session to resume | This SOP applies when the computer started after the session's last checkpoint, or the app was closed and reopened (the resume reminder or the owner says so), or background work the checkpoint lists is gone. Compare with the last checkpoint, never with the message that woke the session |
-| 2. Wake the orchestrator | Decision desk | Messages the orchestrator and waits for its answer **before opening any card**. No answer in 5 minutes: names that one session for the owner to open |
-| 3. Assess | Decision desk | Runs the read-only report (section 5) from the last checkpoint and reads the queue file. Tells the owner the cause and the gap in one line |
-| 4. Take in messages | Decision desk | Reads the undelivered messages and writes each one in the queue file. **Intake only:** nothing is ruled on or relayed yet |
-| 5. Wake the rest | Orchestrator | Messages every project session that isn't live. A message starts it; a session that doesn't answer is opened by the owner, named in one line |
-| 6. Re-read | Every session | Reads its checkpoint, checks branch heads and pull requests against it, runs its job list and recreates what is missing. Tells the desk what it is still waiting for |
-| 7. Answer | Decision desk | Takes each queued message: checks who sent it, finds the owner's own recorded words for any go it claims (ADR 0018), looks for a later decision by the owner on the same thing, and reads the current head (ADR 0019). Then rules, relays or cards it. A go for another head is not a go, except under ADR 0019's update-only rule |
-| 8. Restart services | The session that owns each one | Only what the checkpoint marks *needed*, after checking it isn't already running, and through the project's normal deploy gate. Stopped on purpose, or not recorded: it stays stopped and the owning session decides |
-| 9. Resume work | Every session | In the circuit-breaker SOP's order: items blocking the owner, in-flight pull requests, Ready items, reviews, research. A usage breaker that was open is still open until that SOP's probe passes |
-| 10. Redo dead runs | The session that started them | A needed listener, stress run or sub-agent is started again; anything else is recorded as not finished. A half-finished run is never counted as a pass |
-| 11. Close | Orchestrator | One line per session (alive, next step), the outage length in the digest, and an issue for anything that didn't come back |
+The old orchestrator is still working and a new one takes over (for example, to start fresh before its context is full).
+1. The old orchestrator brings its files up to date: checkpoint, queue file, board, and a line for each task session in flight (its brief, branch, and head).
+2. It says what authority it holds, as recorded in the files: the owner's words and the plan versions and heads they are bound to.
+3. The new orchestrator starts from the files, not from the old session's memory. It inherits the authority recorded there and no other: a go that is not in the files, or is bound to a head that has since moved, is not inherited (ADR 0019).
+4. It reads the board and checks branch heads and pull requests against the checkpoint before it acts. The old one stops once the new one has confirmed what it read.
+
+### Dirty restart
+
+The computer, the app or the orchestrator's session went down without a handover, and the owner starts a new orchestrator session. The owner does one thing: start it. Targets: **RTO 15 minutes** from the start; **RPO zero** for committed work.
+
+| Step | Does |
+|---|---|
+| 1. Detect | This SOP applies when the computer started after the last checkpoint, or the app was closed and reopened, or background work the checkpoint lists is gone. Compare with the last checkpoint, never with the message that woke the session |
+| 2. Read first | The newest checkpoint, the queue file and the board, then the read-only report (section 5) from the checkpoint's time. Tell the owner the cause and the gap in one line |
+| 3. Take in messages | Read any message the report shows was never delivered and write it in the queue file. **Intake only:** nothing is ruled on or acted on yet |
+| 4. Sort the work in flight | **Sort only:** nothing is started yet. For each task session the checkpoint lists, first check whether it is still running: a missing result alone does not mean it stopped. **Still running** (only the orchestrator's session was lost): leave it alone and wait for its result. **Ended:** it left a commit and a result; read the result and check it as for any finished task. **Cut off:** confirmed to have stopped, with no result; mark it to start again in step 8. If you can't tell, it counts as running, and no second session starts in its worktree. A half-finished run is never counted as a pass |
+| 5. Re-read | Check branch heads and pull requests against the checkpoint. Anything that moved is re-verified, never assumed |
+| 6. Rule | Take each queued message: check who sent it, find the owner's own recorded words for any go it claims (ADR 0018, as ADR 0022 keeps it), look for a later decision by the owner on the same thing, and read the current head (ADR 0019). Then rule it, act on it or card it. A go for another head is not a go, except under ADR 0019's update-only rule |
+| 7. Restart services | Only what the checkpoint marks *needed*, after checking it isn't already running, and through the project's normal deploy gate. Stopped on purpose, or not recorded: it stays stopped and the orchestrator decides |
+| 8. Resume work | In the circuit-breaker SOP's order: items blocking the owner, in-flight pull requests, Ready items, reviews, research. A usage breaker that was open is still open until that SOP's probe passes. Only now start the cut-off task sessions again from their briefs, each after its model's breaker is known to be closed |
+| 9. Close | In its report at the start: one line per task session (still running, ended, started again, or waiting), the outage length, and an issue for anything that didn't come back |
 
 Rules while recovering:
-- Read before writing. No merge, push or deploy until step 6 is done in that session.
-- After a restart, no session acts on a go the owner gave before the restart, whenever it arrives, until the desk has confirmed it again. Merges under ADR 0019's plan rule keep their usual gates.
-- Uncommitted work found in a worktree is reported to its owner session. No other session commits, stashes or deletes it.
-- A missed scheduled job (a daily check) runs once, late, and says so. Look first for that day's output (the report or message it makes) and then for its recorded run: the job may have fired by itself, or posted and stopped before it recorded that.
+- Read before writing. No merge, push or deploy until step 5 is done.
+- After a restart, the orchestrator does not act on a go the owner gave before the restart until it has checked it against the owner's recorded words and the current head. Merges under ADR 0019's plan rule keep their usual gates.
+- Uncommitted work found in a worktree of a cut-off task session is not committed, stashed or deleted by anyone else; the orchestrator looks at it when it starts that task again and tells the owner what it found.
+
+### Compaction
+
+Compaction is a lossy hand-over, and **the owner triggers it**. Because the orchestrator's files are current at all times (section 3), a compaction at any moment loses nothing: afterwards the orchestrator re-reads its checkpoint, queue file and board, and checks branch heads before it acts, as after a dirty restart from step 5 on.
 
 ## 5. The report
 
-`scripts/restart_report.py` is a helper for finding lost messages quickly. **It is not proof that none were lost.** That is why the desk also asks each session what it is still waiting for. It lists:
-- messages between the named sessions that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a message when one that arrived could have been it, for example the same text sent twice. Deliveries are read from the app's own record of each one, not from what a turn's text says;
+`scripts/restart_report.py` is a helper for finding lost messages quickly. **It is not proof that none were lost.** That is why the orchestrator also reads each task session's result and brief. It lists:
+- messages between the named sessions (the orchestrator and any task session it started) that the recipient did not receive: time, sender, recipient and summary. The text is printed only with `--full`. UNCLEAR marks a message when one that arrived could have been it, for example the same text sent twice. Deliveries are read from the app's own record of each one, not from what a turn's text says;
 - worktrees that hold uncommitted or unpushed work, and how many of them were last touched before the checkpoint;
 - local ports that nothing is listening on. A port that answers is not proof that the right service is healthy.
 
@@ -88,7 +100,7 @@ Rules while recovering:
 python scripts/restart_report.py --since <last checkpoint, UTC> --session <id>=<transcript> --repo <path> --port <n>
 ```
 
-`--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the harness's own sessions, repositories and ports, in the project's private overlay. Exit status 3 with NOT CHECKED means a source could not be read: that part is unknown, not empty. With UNCLEAR it means a person has to look. A message that was refused when it was sent is listed too, because nobody received it.
+`--session`, `--repo` and `--port` repeat. `<transcript>` is the first 8 characters of the session's transcript file name. Messages to or from a session that isn't named are not checked. Keep the full command, with the sessions, repositories and ports of the setup, in the project's private overlay. Exit status 3 with NOT CHECKED means a source could not be read: that part is unknown, not empty. With UNCLEAR it means a person has to look. A message that was refused when it was sent is listed too, because nobody received it.
 
 What it can't know: a message that was never written to a transcript, one sent before the time you give it, which of two identical messages arrived when the receipt could be for either, and whether a delivered message was acted on. Two sessions that share copied history can also hide a loss.
 
@@ -98,11 +110,10 @@ The boot time and the restart's cause come from the operating system: on Windows
 
 | Measure | Source | Target |
 |---|---|---|
-| Recovery time: app open to every session working | The orchestrator's closing line | 15 minutes |
-| Undelivered messages found later than step 4 | The report | 0 |
-| Cards open over 30 minutes with a message waiting | The orchestrator's desk watch | 0 |
-| Committed work lost | Step 6 | 0 |
+| Recovery time: the owner starts the orchestrator to the work moving again | The orchestrator's closing line | 15 minutes |
+| Undelivered messages found later than step 3 | The report | 0 |
+| Committed work lost | Step 5 | 0 |
 
 ## 7. Drill
 
-Once after adopting this, and after any change to it: close the app while one session has a message waiting and one has a background command running, reopen it, and follow section 4. Pass: the waiting message is found by the report, the dead command is noticed and, if it is marked needed, restarted, and every session reports within 15 minutes. Mark the result as a drill in the digest.
+Once after adopting this, and after any change to it: close the app while the orchestrator has a message waiting, one task session is running and has not ended, and one background command is running. Reopen it, start the orchestrator, and follow the dirty restart in section 4. Pass: the waiting message is found by the report, the task session is confirmed to have stopped before it is started again from its brief, the dead command is noticed and, if it is marked needed, restarted, and the orchestrator reports within 15 minutes. Mark the result as a drill in its report.

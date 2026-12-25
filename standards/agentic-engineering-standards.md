@@ -2,7 +2,7 @@
 
 Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.5, 2026-12-10. Owner: the repository owner. Source of truth: this repository (project "Agentic Best Practice and Standards", repository "Claude"). Change it here, with an ADR in `decisions/` for any decision; copies elsewhere are pointers to this file.
 
-Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013); 2.4 (2026-12-08) the Minecraft mod build and test row in the register (ADR 0017); the decision desk, the harness orchestrator and the decision heuristics register (ADR 0018); the pull model and plan-approved merges (ADR 0019); owner questions on button cards (TPM SOP 1.2); and the usage-limit circuit breaker (`usage-limit-circuit-breaker.md`). 2.5 (2026-12-10) the session restart and resume SOP and the desk stall watch (ADR 0020).
+Version history: 1.0 decision tiers and curated logic; 1.1 maturity model; 1.2 solution selection and the agent lifecycle standard; 2.0 comply-or-explain, the standards register, and established terms replacing the ones 1.x invented; 2.1 moved into the Claude repository, with decisions recorded as ADRs; 2.2 the reading index is public on GitHub Pages; 2.2.1 its ADR renumbered to 0011; 2.3 the secrets management standard (ADR 0013); 2.4 (2026-12-08) the Minecraft mod build and test row in the register (ADR 0017); the decision desk, the harness orchestrator and the decision heuristics register (ADR 0018); the pull model and plan-approved merges (ADR 0019); owner questions on button cards (TPM SOP 1.2); and the usage-limit circuit breaker (`usage-limit-circuit-breaker.md`). 2.5 (2026-12-10) the session restart and resume SOP and the desk stall watch (ADR 0020). 2.6 (2026-12-23) the flat session model, one orchestrator and task sessions that end (ADR 0022), which supersedes the decision desk and harness orchestrator of ADR 0018.
 
 ## 1. Principles
 
@@ -55,7 +55,8 @@ Look here first. Use the current version of each.
 | Tools and instructions | MCP for tools; Agent Skills (SKILL.md) for instructions |
 | Testing | xUnit test patterns (stub, fake, mock); ISTQB terms |
 | Minecraft mod build and test | ADR 0017 (an Adapt of blue-green deployment): every Minecraft mod targets the lab world's current instance (Lab N), with Lab N−1 kept beside it; each lab server is started on demand (amended 2026-12-23). A version roll is a normal change: a version check at each orchestrator start and a report, then the owner's OK (the check: amended 2026-12-23, owner 2026-12-17 "None; check at each start") |
-| Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions, applied by the decision desk (ADR 0018) |
+| Decision heuristics | `decision-heuristics.md` (same folder): tier 1 rules for class H decisions (ADR 0018), applied by the orchestrator (ADR 0022) |
+| Session model | Orchestrator-workers (Anthropic "Building effective agents"; Azure orchestration guide), with state in files: one orchestrator plans, briefs, checks, merges and keeps the records; bounded task sessions do one task and end; no scheduled check (ADR 0022, which supersedes ADR 0018 and amends ADR 0019 and ADR 0020) |
 | Pull model | Kanban pull and WIP limits; Theory of Constraints Drum-Buffer-Rope; plan-approved merges as standard changes (ADR 0019) |
 | Usage limits | `usage-limit-circuit-breaker.md` (same folder); the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns) |
 | Automated review bot (CodeRabbit) | Ask it only for a pull request that changes code, scripts, pipelines or configuration. A pull request of documents only skips it; its independent review and Codex cover it. Owner, 2026-12-17: "if it is only documentation and it's not code or executing or configurations, we probably shouldn't be having CodeRabbit hit it." ADR 0021; builds on Hallonia's HAL-D-309 (2026-12-08). The free allowance is shared by every repository, so it is spent on code first |
@@ -107,7 +108,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 ## 7. How agents work in our sessions
 
 - **The session model is the orchestrator.** It plans, decides, delegates and verifies. It does not hand design decisions to workers.
-- **The owner's decisions are the constraint** (ADR 0018). A harness orchestrator session runs the other sessions, and a decision-desk session works with the owner. Decisions are classed S (a standard answers it), H (a row in `decision-heuristics.md` answers it, the decision is reversible, and the owner can veto it in the daily digest) or O (everything else goes to the owner). A session never makes an O decision itself.
+- **The owner's decisions are the constraint** (ADR 0018). The orchestrator runs the task sessions and works with the owner; task sessions do one bounded task and end (ADR 0022). Decisions are classed S (a standard answers it), H (a row in `decision-heuristics.md` answers it, the decision is reversible, and the owner can veto it in the orchestrator's report) or O (everything else goes to the owner). A session never makes an O decision itself.
 - **Delegate bounded work** to sub-agents with the cheapest model that does it well (in Claude Code, the sub-agent `model` setting). Each brief states: goal, inputs, out of scope, done criteria, output shape.
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
@@ -183,7 +184,7 @@ Rules:
 Standards bodies and frameworks: ITIL 4 (PeopleCert / AXELOS); ISO/IEC 20000-1; ISO/IEC 42001; KCS v6 (Consortium for Service Innovation); COBIT (ISACA); TOGAF (The Open Group); NIST AI RMF 1.0; OWASP Top 10 for LLM Applications; Scrum Guide; DORA; OMG DMN and BPMN.
 
 - CAF, AI agent adoption strategy and decision tree: https://learn.microsoft.com/azure/cloud-adoption-framework/ai-agents/executive-strategy
-- Session harness (roles, rules and prompts for running AI sessions with a decision desk): `playbooks/session-harness-playbook.md` in this repository
+- Session harness (roles, rules and prompts for running AI sessions with an orchestrator and task sessions): `playbooks/session-harness-playbook.md` in this repository
 - Azure Architecture Center, AI agent orchestration patterns: https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns
 - Azure Architecture Center, cloud design patterns: https://learn.microsoft.com/azure/architecture/patterns/
 - Azure Architecture Center, MLOps maturity model: https://learn.microsoft.com/azure/architecture/ai-ml/guide/mlops-maturity-model
