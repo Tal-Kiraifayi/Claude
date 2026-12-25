@@ -50,12 +50,13 @@ def last_reply(lines) -> Optional[LastReply]:
 
     Raises ValueError if a line after it can't be read: that line could be a newer reply."""
     found = None
-    damaged = False  # an unreadable line since the last reply found
-    for line in lines:
+    damaged = 0  # number of the first unreadable line since the last reply found
+    for number, line in enumerate(lines, 1):
         try:
             entry = json.loads(line)
         except ValueError:
-            damaged = damaged or bool(line.strip())
+            if line.strip():
+                damaged = damaged or number
             continue
         if not isinstance(entry, dict) or entry.get("type") != "assistant" or entry.get("isSidechain"):
             continue
@@ -70,14 +71,14 @@ def last_reply(lines) -> Optional[LastReply]:
                          ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
             when = instant(entry["timestamp"])
         except (ValueError, TypeError, AttributeError, OverflowError):  # a field that is not a number or a time
-            damaged = True
+            damaged = damaged or number
             continue
         if tokens == 0:  # an error or synthetic entry: it says nothing about the context
             continue
         found = LastReply(when, message["model"], tokens)
-        damaged = False
+        damaged = 0
     if found and damaged:
-        raise ValueError("a line after the last readable reply is damaged or half written; run it again")
+        raise ValueError(f"line {damaged}, after the last readable reply, is damaged or half written; run it again")
     return found
 
 
@@ -128,10 +129,17 @@ def main(argv=None) -> int:
         if args.window <= 0:
             raise ValueError("--window must be positive")
         now = instant(args.now) if args.now else datetime.now(timezone.utc)
+    except ValueError as error:
+        print(f"NOT CHECKED: {error}")
+        return NOT_CHECKED
+    try:
         with open(args.transcript, encoding="utf-8") as handle:
             reply = last_reply(handle)
-    except (OSError, ValueError, TypeError) as error:
-        print(f"NOT CHECKED: {error}")
+    except OSError as error:
+        print(f"NOT CHECKED: {args.transcript}: {error.strerror}")
+        return NOT_CHECKED
+    except ValueError as error:
+        print(f"NOT CHECKED: {args.transcript}: {error}")
         return NOT_CHECKED
     if reply is None:
         print("NOT CHECKED: no model reply with usage in the transcript")
