@@ -101,5 +101,52 @@ class Walk(unittest.TestCase):
         self.assertEqual(bc.walk(self.before + self.restart, bc.parse_since("2026-01-01T11:00:00Z")), [])
 
 
+class Boundaries(unittest.TestCase):
+    """Edges found in review: boots close together, an aborted request, an event from the wrong provider."""
+
+    Z = staticmethod(lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc))
+
+    def E(self, t, i, p, **d):
+        return bc.Event(self.Z(t), i, p, {k: str(v) for k, v in d.items()})
+
+    def boot(self, t, good):
+        return [self.E(t, 12, "Microsoft-Windows-Kernel-General"),
+                self.E(t, 20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood=good)]
+
+    def lost41(self, t):
+        return self.E(t, 41, "Microsoft-Windows-Kernel-Power", BugcheckCode=0, PowerButtonTimestamp=0,
+                      LongPowerButtonPressDetected="false")
+
+    def test_boots_60s_apart_keep_their_own_41(self):
+        ev = (self.boot("2026-01-01T09:00:00", "true")
+              + [self.E("2026-01-01T09:59:50", 109, "Microsoft-Windows-Kernel-Power", ShutdownActionType=5)]
+              + self.boot("2026-01-01T10:00:00", "true")
+              + self.boot("2026-01-01T10:01:00", "false") + [self.lost41("2026-01-01T10:01:05")])
+        r = bc.walk(ev, self.Z("2026-01-01T09:30:00"))
+        self.assertEqual([x.verdict for x in r], ["RESTART_CLEAN", "POWER_LOST"])
+
+    def test_aborted_request_is_not_in_progress(self):
+        ev = (self.boot("2026-01-01T09:00:00", "true")
+              + [self.E("2026-01-01T09:10:00", 1074, "User32", param5="restart"),
+                 self.E("2026-01-01T09:10:30", 1075, "User32")]
+              + self.boot("2026-01-01T12:00:00", "false") + [self.lost41("2026-01-01T12:00:05")])
+        r = bc.walk(ev, self.Z("2026-01-01T11:00:00"))
+        self.assertEqual((r[0].verdict, r[0].requested), ("POWER_LOST", None))
+        self.assertNotIn("never finished", r[0].detail)
+
+    def test_old_request_is_not_in_progress(self):
+        ev = (self.boot("2026-01-01T09:00:00", "true")
+              + [self.E("2026-01-01T09:10:00", 1074, "User32", param5="restart"),
+                 self.E("2026-01-01T11:00:00", 109, "Microsoft-Windows-Kernel-Power", ShutdownActionType=4)]
+              + self.boot("2026-01-01T12:00:00", "false") + [self.lost41("2026-01-01T12:00:05")])
+        r = bc.walk(ev, self.Z("2026-01-01T11:30:00"))
+        self.assertIsNone(r[0].requested)
+
+    def test_109_from_another_provider_is_ignored(self):
+        run = [self.E("2026-01-01T09:59:50", 109, "Some-Other-Provider", ShutdownActionType=5)]
+        good = self.E("2026-01-01T10:00:00", 20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="true")
+        self.assertEqual(bc.classify_end(run, good, None), "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()

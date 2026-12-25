@@ -89,7 +89,7 @@ Rules while recovering:
 
 ### Compaction
 
-Compaction is a lossy hand-over. In Claude Code **the owner triggers it** (`/compact`): a session has no tool to compact itself. Before a planned restart (section 4a), compact each session that can be compacted on request, even below its usual threshold, and confirm that it finished; where a client can't, write the checkpoint, record the gap in the restart's report, and don't claim a clean pass for that client. Compaction reduces what a session carries; it doesn't protect files. Because the orchestrator's files are current at all times (section 3), a compaction at any moment loses nothing: afterwards the orchestrator re-reads its checkpoint, queue file and board, and checks branch heads before it acts, as after a dirty restart from step 5 on.
+Compaction is a lossy hand-over. In an interactive Claude Code session **the owner triggers it** (`/compact`); otherwise it runs automatically near the context limit, and the documentation names no tool call that starts it (checked 2026-12-25). An Agent SDK session can compact by sending `/compact` as a prompt. Before a planned restart (section 4a), compact each session that can be compacted on request, even below its usual threshold, and confirm that it finished; where a client can't, write the checkpoint, record the gap in the restart's report, and don't claim a clean pass for that client. Compaction reduces what a session carries; it doesn't protect files. Because the orchestrator's files are current at all times (section 3), a compaction at any moment loses nothing: afterwards the orchestrator re-reads its checkpoint, queue file and board, and checks branch heads before it acts, as after a dirty restart from step 5 on.
 
 ## 4a. Machine restarts
 
@@ -100,24 +100,25 @@ A restart of the whole computer ends every session at once, and a computer that 
 | Kind | Comes back by itself | Windows evidence |
 |---|---|---|
 | Programmatic restart (`shutdown /r`, an update, Start > Restart) | Yes | 1074 type restart; Kernel-Power 109 action 5; the next boot's Kernel-Boot 20 says the last shutdown was good |
-| Clean power-off (`shutdown /s`, Start > Shut down) | No: the owner presses power, as expected | 1074 type power off; 109 action 6 |
+| Clean power-off (`shutdown /s`, Start > Shut down) | No: the owner presses power, as expected | 1074 type power off; 109 action 6 (not yet seen on a real log; with Fast Startup on, confirm it at the next planned power-off) |
 | Power lost or reset | No: the owner presses power, unexpectedly | Kernel-Power 41 with bugcheck 0 and no power-button timestamp |
 | Hang, forced off | No | 41 with a power-button timestamp or a long press |
 | Crash | Usually | 41 with a bugcheck code |
 
-`scripts/boot_classify.py --since <UTC>` gives one verdict for **every** boot since that time, oldest first; its decision table ends in UNKNOWN, which a person reads. Read every boot, not only the last: in the case behind this section, the first boot alone said "clean restart", the second alone said "unclean", and only both together showed a clean restart followed by a power loss a minute later. Exit 0: every boot came back by itself. Exit 2: power lost, forced off or a crash. Exit 3: a person has to look.
+`scripts/boot_classify.py --since <UTC>` gives one verdict for **every** boot since that time, oldest first; its decision table ends in UNKNOWN, which a person reads. Read every boot, not only the last: in the case behind this section, the first boot alone said "clean restart", the second alone said "unclean", and only both together showed a clean restart followed by a power loss a minute later. Exit 0: nothing unexpected (every boot came back by itself or followed a requested power-off). Exit 2: power lost, forced off or a crash. Exit 3: a person has to look.
 
 ### Before
 
-1. **Tell the owner the kind and a time:** "a restart; back by HH:MM; if the screen is still dark at HH:MM plus 5 minutes, press the power button". A dead computer can't send that message afterwards. If the owner wants to be told when a computer doesn't come back, the alert must come from something not on that computer; that is the owner's decision.
-2. **Checkpoint every session** (section 3) and compact where possible (section 4, Compaction).
-3. **Quiet the writers.** Close apps that write state (agent apps, editors, sync clients) the normal way, and copy their small configuration files to a dated folder. Operating-system snapshots are a backstop, not the plan. This makes a repair one step; it does not stop apps that start again at sign-in from writing while the new boot is still settling.
-4. **Use the operating system's restart with a grace timer** the owner can cancel, and log what was running first.
+1. **Say whether it is attended** (the owner is at the computer) **or unattended**, and plan for the computer not coming back: an unattended restart is run only where the owner has accepted that it may wait, powered off, until they return.
+2. **Tell the owner the kind and a time:** "a restart; back by HH:MM; if the screen is still dark at HH:MM plus 5 minutes, press the power button". A dead computer can't send that message afterwards. The time covers one restart. After a firmware update, or when memory is being retrained, a long dark screen is expected: say so, and say that power must not be pressed during it. If the owner wants to be told when a computer doesn't come back, the alert must come from something not on that computer; that is the owner's decision.
+3. **Checkpoint every session** (section 3) and compact where possible (section 4, Compaction).
+4. **Quiet the writers.** Close apps that write state (agent apps, editors, sync clients) the normal way, and copy their small configuration files to a dated folder. Operating-system snapshots are a backstop, not the plan. This makes a repair one step; it does not stop apps that start again at sign-in from writing while the new boot is still settling.
+5. **Use the operating system's restart with a grace timer** the owner can cancel, and log what was running first.
 
 ### After
 
 1. Run `boot_classify.py --since <the restart request>` and record the verdict in the report. A power-lost, forced-off or crash verdict is an incident; two in 30 days open a problem record, whatever the cause seems to be.
-2. Scan the profile and shared data folders for files written since the boot that are entirely zero bytes. Restore from the dated copy, else from a snapshot; move caches aside rather than delete them.
+2. Run `scripts/nul_scan.py --since <the restart request>` over the profile and shared data folders: it lists files written since then that are entirely zero bytes. Restore from the dated copy, else from a snapshot; move caches aside rather than delete them.
 3. **Check each agent app from outside it.** Its back-end process is running, its log is moving, its message queue is draining, and its agent answers a fresh message by echoing a new id. A check that runs inside the app can't report that the app is down. An agent the owner had to open by hand counts as an assisted recovery.
 4. Then the dirty restart (section 4) from step 1.
 

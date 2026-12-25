@@ -1,0 +1,111 @@
+"""Find files written since a time that are non-empty and entirely zero bytes.
+
+A power loss soon after a boot can leave files that apps were writing at full
+size but filled with NUL bytes (one observed case). Run this after any
+restart, with the restart request time, over the profile and shared data
+folders. It reads only; it never moves or deletes. Restore from the dated copy,
+else from a snapshot; move caches aside rather than delete them.
+
+Usage:
+  python scripts/nul_scan.py --since 2026-12-25T16:50:00Z [--until ...] [--root DIR ...] [--json]
+Exit: 0 none found; 2 at least one all-NUL file; 3 the scan could not run.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+CHUNK = 1 << 20
+SKIP_DIRS: set[str] = set()  # quarantine folders to leave out; add with --skip
+
+
+@dataclass
+class Hit:
+    path: str
+    size: int
+    written: datetime
+
+
+def is_all_nul(path: str) -> bool | None:
+    """True if every byte is 0, False if not, None if the file can't be read (locked)."""
+    try:
+        with open(path, "rb") as fh:
+            while chunk := fh.read(CHUNK):
+                if chunk.count(0) != len(chunk):
+                    return False
+        return True
+    except OSError:
+        return None
+
+
+def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[str]) -> tuple[list[Hit], int, int]:
+    """Walk roots without following junctions or links. Returns hits, files checked, files locked."""
+    lo, hi = since.timestamp(), (until.timestamp() if until else float("inf"))
+    hits: list[Hit] = []
+    checked = locked = 0
+    stack = list(roots)
+    while stack:
+        top = stack.pop()
+        try:
+            entries = list(os.scandir(top))
+        except OSError:
+            continue
+        for e in entries:
+            try:
+                if e.is_symlink() or e.is_junction():
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    if e.name not in skip:
+                        stack.append(e.path)
+                    continue
+                st = e.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if not (lo <= st.st_mtime <= hi) or st.st_size == 0:
+                continue
+            checked += 1
+            verdict = is_all_nul(e.path)
+            if verdict is None:
+                locked += 1
+            elif verdict:
+                hits.append(Hit(e.path, st.st_size, datetime.fromtimestamp(st.st_mtime, timezone.utc)))
+    hits.sort(key=lambda h: h.written)
+    return hits, checked, locked
+
+
+def parse_time(text: str) -> datetime:
+    dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--since", required=True, help="UTC time, normally the restart request")
+    ap.add_argument("--until", help="UTC time; default now")
+    ap.add_argument("--root", action="append", help="folder to scan; repeatable; default the user profile")
+    ap.add_argument("--skip", action="append", default=[], help="folder name to skip; repeatable")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    roots = a.root or [os.path.expanduser("~")]
+    if not all(os.path.isdir(r) for r in roots):
+        print(f"NOT CHECKED: a root is not a folder: {roots}")
+        return 3
+    hits, checked, locked = scan(roots, parse_time(a.since), parse_time(a.until) if a.until else None,
+                                 SKIP_DIRS | set(a.skip))
+    if a.json:
+        print(json.dumps({"checked": checked, "locked": locked,
+                          "hits": [{"path": h.path, "size": h.size, "written": h.written.isoformat()} for h in hits]},
+                         indent=2))
+    else:
+        print(f"{checked} files written in the window checked, {locked} locked (not read), {len(hits)} all-NUL.")
+        for h in hits:
+            print(f"{h.written.isoformat()}  {h.size:>10}  {h.path}")
+    return 2 if hits else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

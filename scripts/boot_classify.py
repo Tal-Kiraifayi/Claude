@@ -18,8 +18,9 @@ Usage:
   python scripts/boot_classify.py --since 2026-12-25T16:50:00Z
   python scripts/boot_classify.py --since ... --json
   python scripts/boot_classify.py --events fixture.json --since ...   (offline)
-Exit: 0 every boot came back by itself; 2 at least one needed the power button
-or crashed; 3 a run could not be classified (a person has to look).
+Exit: 0 nothing unexpected (every boot came back by itself, or followed a
+requested power-off); 2 power lost, forced off or a crash; 3 a run could not be
+classified (a person has to look).
 """
 from __future__ import annotations
 
@@ -33,10 +34,15 @@ from datetime import datetime, timedelta, timezone
 RESTART_ACTION = 5
 POWER_OFF_ACTIONS = {4, 6}
 SOON_AFTER_RESTART = timedelta(minutes=10)
+BOOT_EVIDENCE_WINDOW = timedelta(minutes=2)   # 20 and 41 are written in the first seconds of a boot
+REQUEST_WINDOW = timedelta(minutes=30)        # a 1074 older than this before the run's end is not "in progress"
+POWER = "Kernel-Power"
+USER32 = "User32"
 
 # Verdict codes. "came_back_by_itself" is what the owner asked to tell apart.
 VERDICTS = {
     "RESTART_CLEAN": (True, "Programmatic restart: Windows shut down cleanly and came back by itself."),
+    # Not yet seen on a real log (Fast Startup was on in the 95-day sample); confirm at the next planned power-off.
     "SHUTDOWN_CLEAN": (False, "Clean power-off was requested; someone powered the machine on (expected)."),
     "POWER_LOST": (False, "The machine went off without a clean shutdown, with no crash and no button press "
                           "recorded; someone had to power it on."),
@@ -88,13 +94,26 @@ def classify_end(events_in_run: list[Event], boot_event20: Event | None, event41
             return "FORCED_OFF"
         return "POWER_LOST"
     shutdown_good = boot_event20 is not None and str(boot_event20.data.get("LastShutdownGood")).lower() == "true"
-    actions = [_int(e.data.get("ShutdownActionType"), -1) for e in events_in_run if e.id == 109]
+    actions = [_int(e.data.get("ShutdownActionType"), -1) for e in events_in_run if e.id == 109 and POWER in e.provider]
     if shutdown_good and actions:
         if actions[-1] == RESTART_ACTION:
             return "RESTART_CLEAN"
         if actions[-1] in POWER_OFF_ACTIONS:
             return "SHUTDOWN_CLEAN"
     return "UNKNOWN"
+
+
+def _request_in_progress(run: list[Event]) -> str | None:
+    """The restart or power-off asked for (1074) near the run's end, unless it was aborted (1075) after."""
+    if not run:
+        return None
+    end = run[-1].time
+    for e in reversed(run):
+        if e.id == 1075 and USER32 in e.provider:
+            return None
+        if e.id == 1074 and USER32 in e.provider:
+            return e.data.get("param5") if end - e.time <= REQUEST_WINDOW else None
+    return None
 
 
 def walk(events: list[Event], since: datetime) -> list[RunEnd]:
@@ -104,15 +123,19 @@ def walk(events: list[Event], since: datetime) -> list[RunEnd]:
     results: list[RunEnd] = []
     previous_boot_time: datetime | None = None
     previous_verdict: str | None = None
-    for boot in boots:
+    for i, boot in enumerate(boots):
+        next_boot = boots[i + 1].time if i + 1 < len(boots) else None
         start = previous_boot_time or datetime.min.replace(tzinfo=timezone.utc)
         if boot.time >= since:
             run = [e for e in events if start <= e.time < boot.time]
-            near = [e for e in events if boot.time <= e.time <= boot.time + timedelta(minutes=2)]
+            limit = boot.time + BOOT_EVIDENCE_WINDOW
+            if next_boot is not None:
+                limit = min(limit, next_boot)
+            near = [e for e in events if boot.time <= e.time < limit]
             ev20 = next((e for e in near if e.id == 20 and "Kernel-Boot" in e.provider), None)
-            ev41 = next((e for e in near if e.id == 41 and "Kernel-Power" in e.provider), None)
+            ev41 = next((e for e in near if e.id == 41 and POWER in e.provider), None)
             verdict = classify_end(run, ev20, ev41)
-            req = next((e.data.get("param5") for e in reversed(run) if e.id == 1074), None)
+            req = _request_in_progress(run)
             soon = (previous_verdict == "RESTART_CLEAN" and previous_boot_time is not None
                     and boot.time - previous_boot_time <= SOON_AFTER_RESTART)
             detail = VERDICTS[verdict][1]
@@ -138,7 +161,7 @@ def exit_code(results: list[RunEnd]) -> int:
 
 _PS = r"""
 $s=[datetime]::Parse('%s').ToUniversalTime().AddHours(-1)
-$ids=12,20,41,109,1074
+$ids=12,20,41,109,1074,1075
 Get-WinEvent -FilterHashtable @{LogName='System'; Id=$ids; StartTime=$s.ToLocalTime()} -ErrorAction SilentlyContinue |
  ForEach-Object { $x=[xml]$_.ToXml(); $d=@{}; $x.Event.EventData.Data | ForEach-Object { if($_.Name){ $d[$_.Name]=$_.'#text' } }
   if($_.Id -eq 1074){ $d=@{ param5=$d.param5; process=[IO.Path]::GetFileName(($d.param1 -split ' \(')[0]) } }
