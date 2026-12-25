@@ -46,12 +46,16 @@ def instant(text: str) -> datetime:
 
 
 def last_reply(lines) -> Optional[LastReply]:
-    """The last assistant entry that carries usage. Context = all input tokens of that request."""
+    """The last assistant entry that carries usage. Context = all input tokens of that request.
+
+    Raises ValueError if a line after it can't be read: that line could be a newer reply."""
     found = None
+    damaged = False  # an unreadable line since the last reply found
     for line in lines:
         try:
             entry = json.loads(line)
         except ValueError:
+            damaged = damaged or bool(line.strip())
             continue
         if not isinstance(entry, dict) or entry.get("type") != "assistant" or entry.get("isSidechain"):
             continue
@@ -66,6 +70,9 @@ def last_reply(lines) -> Optional[LastReply]:
         if tokens == 0:  # an error or synthetic entry: it says nothing about the context
             continue
         found = LastReply(instant(entry["timestamp"]), message["model"], tokens)
+        damaged = False
+    if damaged:
+        raise ValueError("a line after the last readable reply is damaged or half written; run it again")
     return found
 
 

@@ -100,6 +100,21 @@ class Cli(unittest.TestCase):
             code = main(list(args))
         return code, out.getvalue()
 
+    def test_damaged_line_after_the_last_reply_is_not_checked(self):
+        good = json.dumps({"type": "assistant", "timestamp": "2026-01-01T11:59:00Z",
+                           "message": {"model": OLD, "usage": {"input_tokens": 10_000}}})
+        cut = good[:60]
+        with self.assertRaises(ValueError):
+            last_reply([good, cut])
+        self.assertEqual(last_reply([cut, good, ""]).context_tokens, 10_000)  # an older damaged line is no matter
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as out:
+            path = os.path.join(folder, "t.jsonl")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(good + "\n" + cut)
+            code = main(["--transcript", path, "--newest", NEW, "--now", "2026-01-01T12:00:00Z"])
+        self.assertEqual(code, NOT_CHECKED)
+        self.assertIn("NOT CHECKED", out.getvalue())
+
     def test_missing_transcript_is_not_checked(self):
         code, out = self.run_main("--transcript", "no-such-file.jsonl", "--newest", NEW)
         self.assertEqual(code, NOT_CHECKED)

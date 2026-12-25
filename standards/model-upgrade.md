@@ -44,7 +44,7 @@ When a newer model is found, the orchestrator records it on the board and applie
 | 5 | Its context is at most 25% of the auto-compact window (for example, just after a compaction) | Switch now. The uncached re-read is small | 2 |
 | 6 | Its context is at least 75% of the window | Wait. Let auto-compaction run, then switch (row 5 will match) | 4 |
 | 7 | Anything else | Wait for the next compaction, then switch (row 5 will match) | 4 |
-| — | The transcript is missing, holds no model reply, or its context is over the window given | Not checked: report it, switch nothing | 3 |
+| — | The transcript is missing, holds no model reply, or has a damaged line after the last one; or its context is over the window given | Not checked: report it, switch nothing | 3 |
 
 The gauge needs the session's real auto-compact window for its model (`--window`). If the context is larger than the window it was given, it reports "not checked" instead of guessing.
 
