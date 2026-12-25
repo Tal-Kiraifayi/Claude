@@ -8,7 +8,8 @@ else from a snapshot; move caches aside rather than delete them.
 
 Usage:
   python scripts/nul_scan.py --since 2026-12-25T16:50:00Z [--until ...] [--root DIR ...] [--json]
-Exit: 0 none found; 2 at least one all-NUL file; 3 the scan could not run.
+Exit: 0 completed, none found; 2 at least one all-NUL file; 3 not checked: the scan could not run, or a
+folder or file could not be enumerated or its metadata read and nothing was found (coverage incomplete).
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 CHUNK = 1 << 20
+SHOW = 5  # unreadable paths printed
 SKIP_DIRS: set[str] = set()  # quarantine folders to leave out; add with --skip
 
 
@@ -42,17 +44,21 @@ def is_all_nul(path: str) -> bool | None:
         return None
 
 
-def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[str]) -> tuple[list[Hit], int, int]:
-    """Walk roots without following junctions or links. Returns hits, files checked, files locked."""
+def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[str]
+         ) -> tuple[list[Hit], int, int, list[str]]:
+    """Walk roots without following junctions or links.
+    Returns hits, files checked, files locked, and paths that could not be enumerated or stat-ed."""
     lo, hi = since.timestamp(), (until.timestamp() if until else float("inf"))
     hits: list[Hit] = []
     checked = locked = 0
+    unreadable: list[str] = []
     stack = list(roots)
     while stack:
         top = stack.pop()
         try:
             entries = list(os.scandir(top))
         except OSError:
+            unreadable.append(top)
             continue
         for e in entries:
             try:
@@ -64,6 +70,7 @@ def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[st
                     continue
                 st = e.stat(follow_symlinks=False)
             except OSError:
+                unreadable.append(e.path)
                 continue
             if not (lo <= st.st_mtime <= hi) or st.st_size == 0:
                 continue
@@ -74,7 +81,7 @@ def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[st
             elif verdict:
                 hits.append(Hit(e.path, st.st_size, datetime.fromtimestamp(st.st_mtime, timezone.utc)))
     hits.sort(key=lambda h: h.written)
-    return hits, checked, locked
+    return hits, checked, locked, unreadable
 
 
 def parse_time(text: str) -> datetime:
@@ -94,17 +101,35 @@ def main(argv: list[str] | None = None) -> int:
     if not all(os.path.isdir(r) for r in roots):
         print(f"NOT CHECKED: a root is not a folder: {roots}")
         return 3
-    hits, checked, locked = scan(roots, parse_time(a.since), parse_time(a.until) if a.until else None,
-                                 SKIP_DIRS | set(a.skip))
+    try:
+        since = parse_time(a.since)
+        until = parse_time(a.until) if a.until else datetime.now(timezone.utc)   # "default now", captured once
+    except ValueError as exc:
+        print(f"NOT CHECKED: a time is not valid ({exc})")
+        return 3
+    hits, checked, locked, unreadable = scan(roots, since, until, SKIP_DIRS | set(a.skip))
     if a.json:
-        print(json.dumps({"checked": checked, "locked": locked,
+        print(json.dumps({"checked": checked, "locked": locked, "unreadable": len(unreadable),
+                          "unreadable_first": unreadable[:SHOW],
                           "hits": [{"path": h.path, "size": h.size, "written": h.written.isoformat()} for h in hits]},
                          indent=2))
     else:
         print(f"{checked} files written in the window checked, {locked} locked (not read), {len(hits)} all-NUL.")
         for h in hits:
             print(f"{h.written.isoformat()}  {h.size:>10}  {h.path}")
-    return 2 if hits else 0
+        if unreadable:
+            print(f"INCOMPLETE: {len(unreadable)} folders or files could not be listed or read; first {SHOW}:")
+            for path in unreadable[:SHOW]:
+                print(f"  {path}")
+    if hits:
+        return 2
+    if unreadable:
+        if a.json:
+            print("NOT CHECKED: coverage incomplete (see unreadable)", file=sys.stderr)
+        else:
+            print("NOT CHECKED: coverage incomplete, so no hits does not mean clean.")
+        return 3
+    return 0
 
 
 if __name__ == "__main__":

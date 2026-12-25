@@ -4,6 +4,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[0]))
@@ -32,7 +33,7 @@ class NulScan(unittest.TestCase):
 
     def test_all_nul_file_in_window_is_a_hit(self):
         p = self.write("a/settings.toml", b"\0" * 14627)
-        hits, checked, _ = self.run_scan()
+        hits, checked, *_ = self.run_scan()
         self.assertEqual([h.path for h in hits], [str(p)])
         self.assertEqual(checked, 1)
 
@@ -42,7 +43,7 @@ class NulScan(unittest.TestCase):
 
     def test_empty_file_is_not_checked(self):
         self.write("c.lock", b"")
-        hits, checked, _ = self.run_scan()
+        hits, checked, *_ = self.run_scan()
         self.assertEqual((hits, checked), ([], 0))
 
     def test_file_written_before_since_is_ignored(self):
@@ -63,6 +64,47 @@ class NulScan(unittest.TestCase):
         since = (self.now - timedelta(minutes=1)).isoformat()
         self.assertEqual(ns.main(["--since", since, "--root", str(self.root)]), 2)
         self.assertEqual(ns.main(["--since", since, "--root", str(self.root / "missing")]), 3)
+
+    def test_default_until_is_now(self):
+        self.write("future.bin", b"\0" * 4, age=timedelta(hours=-2))   # mtime two hours ahead
+        since = (self.now - timedelta(minutes=1)).isoformat()
+        self.assertEqual(ns.main(["--since", since, "--root", str(self.root)]), 0)
+        until = (self.now + timedelta(hours=3)).isoformat()
+        self.assertEqual(ns.main(["--since", since, "--until", until, "--root", str(self.root)]), 2)
+
+    def test_enumeration_failure_is_not_clean(self):
+        since = (self.now - timedelta(minutes=1)).isoformat()
+        with mock.patch.object(ns.os, "scandir", side_effect=PermissionError("denied")):
+            hits, checked, locked, unreadable = self.run_scan()
+            self.assertEqual(unreadable, [str(self.root)])
+            self.assertEqual(ns.main(["--since", since, "--root", str(self.root)]), 3)
+
+    def test_stat_failure_is_not_clean(self):
+        class Entry:
+            name, path = "f.bin", str(self.root / "f.bin")
+            is_symlink = is_junction = lambda self: False
+            is_dir = lambda self, follow_symlinks=True: False
+            def stat(self, follow_symlinks=True):
+                raise PermissionError("denied")
+        real = os.scandir
+        def fake(top):
+            return [Entry()] if top == str(self.root) else real(top)
+        with mock.patch.object(ns.os, "scandir", side_effect=fake):
+            self.assertEqual(self.run_scan()[3], [str(self.root / "f.bin")])
+            self.assertEqual(ns.main(["--since", (self.now - timedelta(minutes=1)).isoformat(),
+                                      "--root", str(self.root)]), 3)
+
+    def test_hit_still_exits_2_with_errors(self):
+        self.write("a.bin", b"\0" * 3)
+        real = os.scandir
+        def fake(top):
+            if top.endswith("bad"):
+                raise PermissionError("denied")
+            return real(top)
+        (self.root / "bad").mkdir()
+        with mock.patch.object(ns.os, "scandir", side_effect=fake):
+            self.assertEqual(ns.main(["--since", (self.now - timedelta(minutes=1)).isoformat(),
+                                      "--root", str(self.root)]), 2)
 
 
 if __name__ == "__main__":

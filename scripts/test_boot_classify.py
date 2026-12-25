@@ -77,6 +77,7 @@ class Walk(unittest.TestCase):
         self.before = [
             E("2026-01-01T09:00:00", 12, "Microsoft-Windows-Kernel-General"),
             E("2026-01-01T10:00:00", 1074, "User32", param5="restart"),
+            E("2026-01-01T10:00:20", 7036, "Service Control Manager"),   # services stopping: alive after the request
         ]
         self.lost = [
             E("2026-01-01T10:05:00", 12, "Microsoft-Windows-Kernel-General"),
@@ -96,6 +97,15 @@ class Walk(unittest.TestCase):
         r = bc.walk(self.before + self.lost, bc.parse_since("2026-01-01T09:59:00Z"))
         self.assertEqual((r[0].verdict, r[0].requested), ("POWER_LOST", "restart"))
         self.assertIn("never finished", r[0].detail)
+
+    def test_since_does_not_change_context(self):
+        ev = self.before + self.restart + self.lost
+        early = bc.walk(ev, bc.parse_since("2026-01-01T09:59:00Z"))[-1]
+        late = bc.walk(ev, bc.parse_since("2026-01-01T10:02:00Z"))
+        self.assertEqual(len(late), 1)
+        self.assertTrue(early.soon_after_restart)
+        self.assertEqual(late[0].soon_after_restart, early.soon_after_restart)
+        self.assertEqual(late[0].detail, early.detail)
 
     def test_no_boot_since(self):
         self.assertEqual(bc.walk(self.before + self.restart, bc.parse_since("2026-01-01T11:00:00Z")), [])
@@ -142,10 +152,71 @@ class Boundaries(unittest.TestCase):
         r = bc.walk(ev, self.Z("2026-01-01T11:30:00"))
         self.assertIsNone(r[0].requested)
 
+    def test_request_with_nothing_after_it_is_not_in_progress(self):
+        ev = (self.boot("2026-01-01T09:00:00", "true")
+              + [self.E("2026-01-01T09:10:00", 1074, "User32", param5="restart")]
+              + self.boot("2026-01-01T12:00:00", "false") + [self.lost41("2026-01-01T12:00:05")])
+        r = bc.walk(ev, self.Z("2026-01-01T11:00:00"))
+        self.assertEqual((r[0].verdict, r[0].requested), ("POWER_LOST", None))
+        self.assertNotIn("during the shutdown", r[0].detail)
+        self.assertIn("nothing shows", r[0].detail)
+
+    def test_later_ordinary_event_clears_request(self):
+        ev = (self.boot("2026-01-01T09:00:00", "true")
+              + [self.E("2026-01-01T09:10:00", 1074, "User32", param5="restart"),
+                 self.E("2026-01-01T11:00:00", 7036, "Service Control Manager")]
+              + self.boot("2026-01-01T12:00:00", "false") + [self.lost41("2026-01-01T12:00:05")])
+        r = bc.walk(ev, self.Z("2026-01-01T11:00:00"))
+        self.assertIsNone(r[0].requested)
+        self.assertNotIn("during the shutdown", r[0].detail)
+
+    def test_event_41_does_not_say_who_powered_on(self):
+        for v in ("POWER_LOST", "FORCED_OFF", "BUGCHECK", "UNKNOWN"):
+            self.assertIsNone(bc.VERDICTS[v][0], v)
+        self.assertTrue(bc.VERDICTS["RESTART_CLEAN"][0])
+        self.assertFalse(bc.VERDICTS["SHUTDOWN_CLEAN"][0])
+
     def test_109_from_another_provider_is_ignored(self):
         run = [self.E("2026-01-01T09:59:50", 109, "Some-Other-Provider", ShutdownActionType=5)]
         good = self.E("2026-01-01T10:00:00", 20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="true")
         self.assertEqual(bc.classify_end(run, good, None), "UNKNOWN")
+
+
+class InputValidation(unittest.TestCase):
+    """Bad records print NOT CHECKED and exit 3; they do not raise."""
+
+    def run_main(self, records):
+        import contextlib, io, json, os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "e.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(records, fh)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = bc.main(["--events", path, "--since", "2026-01-01T00:00:00Z"])
+        return code, out.getvalue()
+
+    def test_bad_records(self):
+        good = {"time": "2026-01-01T10:00:00Z", "id": 12, "provider": "Microsoft-Windows-Kernel-General"}
+        bad = [
+            [{"id": 12, "provider": "p"}],                                   # no time
+            [dict(good, id="x")],                                            # id not an integer
+            [dict(good, id=True)],                                           # bool is not an id
+            [dict(good, time="yesterday")],                                  # not a time
+            [dict(good, provider=None)],
+            [dict(good, data=[1])],
+            ["text"],
+            {"not": "a list"},
+        ]
+        for records in bad:
+            code, out = self.run_main(records)
+            self.assertEqual(code, 3, records)
+            self.assertIn("NOT CHECKED", out)
+
+    def test_good_record_still_works(self):
+        code, _ = self.run_main([{"time": "2026-01-01T10:00:00Z", "id": 12, "provider": "Microsoft-Windows-Kernel-General",
+                                  "data": {}}])
+        self.assertEqual(code, 3)   # a boot with no evidence escalates: UNKNOWN
 
 
 if __name__ == "__main__":

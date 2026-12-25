@@ -72,7 +72,7 @@ The computer, the app or the orchestrator's session went down without a handover
 
 | Step | Does |
 |---|---|
-| 1. Detect | This SOP applies when the computer started after the last checkpoint, or the app was closed and reopened, or background work the checkpoint lists is gone. Compare with the last checkpoint, never with the message that woke the session |
+| 1. Detect | This SOP applies when the computer started after the last checkpoint, or the app was closed and reopened, or background work the checkpoint lists is gone. Compare with the last checkpoint, never with the message that woke the session. If the computer restarted without a plan, first run the boot classification and the file and agent checks in section 4a, "After", before services or work resume |
 | 2. Read first | The newest checkpoint, the queue file and the board, then the read-only report (section 5) from the checkpoint's time. Tell the owner the cause and the gap in one line |
 | 3. Take in messages | Read any message the report shows was never delivered and write it in the queue file. **Intake only:** nothing is ruled on or acted on yet |
 | 4. Sort the work in flight | **Sort only:** nothing is started yet. For each task session the checkpoint lists, first check whether it is still running: a missing result alone does not mean it stopped. **Still running** (only the orchestrator's session was lost): leave it alone and wait for its result. **Ended:** it left a commit and a result; read the result and check it as for any finished task. **Cut off:** confirmed to have stopped, with no result; mark it to start again in step 8. If you can't tell, it counts as running, and no second session starts in its worktree. A half-finished run is never counted as a pass |
@@ -101,9 +101,9 @@ A restart of the whole computer ends every session at once, and a computer that 
 |---|---|---|
 | Programmatic restart (`shutdown /r`, an update, Start > Restart) | Yes | 1074 type restart; Kernel-Power 109 action 5; the next boot's Kernel-Boot 20 says the last shutdown was good |
 | Clean power-off (`shutdown /s`, Start > Shut down) | No: the owner presses power, as expected | 1074 type power off; 109 action 6 (not yet seen on a real log; with Fast Startup on, confirm it at the next planned power-off) |
-| Power lost or reset | No: the owner presses power, unexpectedly | Kernel-Power 41 with bugcheck 0 and no power-button timestamp |
-| Hang, forced off | No | 41 with a power-button timestamp or a long press |
-| Crash | Usually | 41 with a bugcheck code |
+| Power lost or reset | Not shown by the log | Kernel-Power 41 with bugcheck 0 and no power-button timestamp. Microsoft's Event 41 guide (Scenario 3) says an automatic reset can look the same, so 41 does not show who powered the machine on |
+| Hang, forced off | Not shown by the log | 41 with a power-button timestamp or a long press |
+| Crash | Not shown by the log | 41 with a bugcheck code |
 
 `scripts/boot_classify.py --since <UTC>` gives one verdict for **every** boot since that time, oldest first; its decision table ends in UNKNOWN, which a person reads. Read every boot, not only the last: in the case behind this section, the first boot alone said "clean restart", the second alone said "unclean", and only both together showed a clean restart followed by a power loss a minute later. Exit 0: nothing unexpected (every boot came back by itself or followed a requested power-off). Exit 2: power lost, forced off or a crash. Exit 3: a person has to look.
 
@@ -117,8 +117,11 @@ A restart of the whole computer ends every session at once, and a computer that 
 
 ### After
 
-1. Run `boot_classify.py --since <the restart request>` and record the verdict in the report. A power-lost, forced-off or crash verdict is an incident; two in 30 days open a problem record, whatever the cause seems to be.
-2. Run `scripts/nul_scan.py --since <the restart request>` over the profile and shared data folders: it lists files written since then that are entirely zero bytes. Restore from the dated copy, else from a snapshot; move caches aside rather than delete them.
+`<T>` is the start of the window to check. For a planned restart, use the time the restart was requested (recorded in the checkpoint). For an unplanned outage, use the last checkpoint time; if there is none, use the last clean boot in the classifier's output. The classifier reads earlier boots for context, so a later `<T>` does not change a verdict.
+
+1. Run `boot_classify.py --since <T>` and record the verdict in the report. A power-lost, forced-off or crash verdict is an incident; two in 30 days open a problem record, whatever the cause seems to be.
+2. Run `scripts/nul_scan.py --since <T> --root <user profile> --root <shared app-data folder>`: it lists files written since then that are entirely zero bytes. `--root` replaces the default, so give every folder you want scanned. Exit 3 means some folders or files could not be read: the scan is not clean, so fix access and run it again.
+   An all-NUL file is a candidate, not proof. Check each one: does the app that owns it treat it as valid, or as empty by design? If it is damaged, keep a copy of the current file first. Only then restore from the dated copy, else from a snapshot. Move caches aside rather than delete them.
 3. **Check each agent app from outside it.** Its back-end process is running, its log is moving, its message queue is draining, and its agent answers a fresh message by echoing a new id. A check that runs inside the app can't report that the app is down. An agent the owner had to open by hand counts as an assisted recovery.
 4. Then the dirty restart (section 4) from step 1.
 
@@ -146,7 +149,7 @@ The boot time and the restart's cause come from the operating system: `scripts/b
 | Recovery time: the owner starts the orchestrator to the work moving again | The orchestrator's closing line | 15 minutes |
 | Undelivered messages found later than step 3 | The report | 0 |
 | Committed work lost | Step 5 | 0 |
-| Boots that needed the power button when none was planned (power lost, forced off) | `boot_classify.py` over 30 days | 0 |
+| Boots that ended unexpectedly (power lost, forced off, crash), counted as a manual power-on only where there is separate evidence of one | `boot_classify.py` over 30 days | 0 |
 | Agent apps back without the owner opening them | Section 4a, After, step 3 | All |
 
 ## 7. Drill
