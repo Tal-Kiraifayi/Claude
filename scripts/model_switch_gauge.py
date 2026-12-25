@@ -65,11 +65,16 @@ def last_reply(lines) -> Optional[LastReply]:
         usage = message.get("usage")
         if not isinstance(usage, dict) or not entry.get("timestamp") or not message.get("model"):
             continue
-        tokens = sum(int(usage.get(key) or 0) for key in
-                     ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        try:
+            tokens = sum(int(usage.get(key) or 0) for key in
+                         ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+            when = instant(entry["timestamp"])
+        except (ValueError, TypeError, AttributeError, OverflowError):  # a field that is not a number or a time
+            damaged = True
+            continue
         if tokens == 0:  # an error or synthetic entry: it says nothing about the context
             continue
-        found = LastReply(instant(entry["timestamp"]), message["model"], tokens)
+        found = LastReply(when, message["model"], tokens)
         damaged = False
     if found and damaged:
         raise ValueError("a line after the last readable reply is damaged or half written; run it again")
@@ -101,8 +106,16 @@ def decide(reply: LastReply, newest: str, role: str, hold: bool, window: int,
     return Verdict("7 otherwise", WAIT, "wait for the next compaction, then switch")
 
 
+class Parser(argparse.ArgumentParser):
+    """Argument errors exit NOT_CHECKED: argparse's own status, 2, means SWITCH_NOW here."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        self.exit(NOT_CHECKED, f"NOT CHECKED: {message}\n")
+
+
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("--transcript", required=True, help="session transcript (.jsonl)")
     parser.add_argument("--newest", required=True, help="full ID of the newest model, e.g. claude-opus-5-6")
     parser.add_argument("--role", choices=("long-lived", "task"), default="long-lived")
@@ -131,7 +144,7 @@ def main(argv=None) -> int:
     print(f"model {reply.model}; context {reply.context_tokens} tokens "
           f"({reply.context_tokens / args.window:.0%} of {args.window}); "
           f"{max(args.window - reply.context_tokens, 0)} to auto-compaction; "
-          f"last reply {reply.time:%Y-%m-%dT%H:%M:%SZ}")
+          f"last reply {reply.time:%Y-%m-%dT%H:%M:%SZ}, idle {(now - reply.time).total_seconds() / 60:.0f} min")
     print(f"rule {verdict.rule}: {verdict.text}")
     return verdict.exit_code
 

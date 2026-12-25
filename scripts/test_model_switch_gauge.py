@@ -115,6 +115,22 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, NOT_CHECKED)
         self.assertIn("NOT CHECKED", out.getvalue())
 
+    def test_a_damaged_field_clears_when_a_later_reply_is_readable(self):
+        def line(tokens, time="2026-01-01T11:59:00Z"):
+            return json.dumps({"type": "assistant", "timestamp": time,
+                               "message": {"model": OLD, "usage": {"input_tokens": tokens}}})
+        good = line(10_000)
+        for bad in (line("broken"), line(5, time=123), line(5, time="noon"), line(5).replace(": 5}", ": 1e999}")):
+            self.assertEqual(last_reply([bad, good]).context_tokens, 10_000)
+            with self.assertRaises(ValueError):
+                last_reply([good, bad])
+
+    def test_argument_errors_are_not_a_switch_signal(self):
+        for args in ([], ["--transcript", "x", "--newest", NEW, "--window", "wide"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                main(args)
+            self.assertEqual(stop.exception.code, NOT_CHECKED)
+
     def test_missing_transcript_is_not_checked(self):
         code, out = self.run_main("--transcript", "no-such-file.jsonl", "--newest", NEW)
         self.assertEqual(code, NOT_CHECKED)
@@ -154,6 +170,7 @@ class Cli(unittest.TestCase):
             os.unlink(path)
         self.assertEqual(code, SWITCH_NOW)
         self.assertIn("170000 to auto-compaction", out)
+        self.assertIn("idle 1 min", out)
 
 
 if __name__ == "__main__":

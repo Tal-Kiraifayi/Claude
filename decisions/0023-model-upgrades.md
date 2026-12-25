@@ -1,6 +1,6 @@
 # 0023. Sessions move to a newer model at the cheapest moment, under a decision table
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-25
 - Decider: owner
 
@@ -26,7 +26,7 @@ Disposition: **Adopt** ITIL change enablement (moving to a newer model of the sa
 - The owner's answers, 2026-12-25:
   - Long-lived sessions switch by clean handover. Typing `/model` was the recommended option and was not chosen.
   - New sessions: "We should probably just make it SOP that whenever a new session starts, that it always starts on the most recent mossel, but the effort always stays at the whatever the default designation is." ("mossel" is a typing slip for "model".) So a new model gets no copy of the old model's per-model settings.
-  - Timing: after the session's next compaction.
+  - Timing: after the session's next compaction. That is the normal point. A session whose cache has already gone cold can switch without waiting for one (row 4 of the table).
 - Moving to another model family, or pinning an older model, stays a normal change for the owner.
 
 ## Consequences

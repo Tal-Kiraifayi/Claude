@@ -56,7 +56,7 @@ The 25% and 75% bounds and the 60-minute cache life are settings of the table. T
 - **The alternative: `/model <full id>`,** typed by the owner in the session. It keeps the working context and pays for it once, uncached. Use it when the owner prefers it for that session.
 - **Agent SDK sessions** switch with `setModel` at a task boundary, under the same table.
 
-**Effort stays at the new model's default** (owner, 2026-12-25). Do not copy the old model's per-model settings to the new one. Without an entry the session also runs on the new model's default auto-compact window, so give the gauge that window (`--window`).
+**Effort stays at the new model's default** (owner, 2026-12-25). Do not copy the old model's per-model settings to the new one. The default holds only where nothing else sets effort: the `CLAUDE_CODE_EFFORT_LEVEL` environment variable, and a top-level `effortLevel` in project, local or managed settings, apply to every model (code.claude.com/docs/en/model-config). Check both at a switch. Without an entry the session also runs on the new model's default auto-compact window, so give the gauge that window (`--window`).
 
 After any switch, the session states its new model ID in its next checkpoint.
 
