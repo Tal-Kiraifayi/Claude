@@ -2,7 +2,7 @@
 
 A playbook for one person (the **owner**) running several AI coding sessions across several projects without drowning in decisions. It covers the roles, the rules, the board and files, how a task session runs, setup, and copy-paste prompts.
 
-Version 2.0, 2026-12-23 (2.0 rewrites the playbook for the flat session model of ADR 0022: one orchestrator and task sessions that end; the decision desk, the harness orchestrator and the per-project sessions go; no scheduled checks). Earlier: 1.3, 2026-12-10. Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second reviewer and an external builder.
+Version 2.1, 2026-12-25 (2.1 adds rules 14 and 15: when a blocked session stops trying, and closing leftover test clients). Earlier: 2.0, 2026-12-23 (2.0 rewrites the playbook for the flat session model of ADR 0022: one orchestrator and task sessions that end; the decision desk, the harness orchestrator and the per-project sessions go; no scheduled checks); 1.3, 2026-12-10. Shareable: contains no personal data. Licence: CC BY 4.0. Built and used with Claude Code (desktop app), with OpenAI Codex as a second reviewer and an external builder.
 
 ## 1. The idea in one paragraph
 
@@ -62,6 +62,11 @@ With several AI sessions working in parallel, **the owner's decisions are the bo
 11. **A card holds the line.** The orchestrator opens one only while you are there, after clearing what it can decide, and writes the question to its queue file first (`standards/session-restart-and-resume.md`).
 12. **A process change is written down the same day,** in the project's own process document. Memory and handover notes point to it; they never replace it.
 13. **Records are kept by machine, or retired.** A log nobody keeps is worse than none: automate it or retire it openly.
+14. **Blocked: every reasonable route, then stop.** A *route* is a different way to the same result, inside the session's own permissions and the agreed plan. The same command again is not a new route; waiting for something that is still running is not a block.
+   - **Stop at once,** without another route, when the owner, a permission check or a safety rule said no: a second way round a no is a bypass. The same holds when only the owner can supply what is missing (a password, a purchase, a decision).
+   - **Otherwise stop** when three different routes have failed, or sooner when no other route is left.
+   - **Then report once:** what is blocked, each route tried and what it said, and the one thing that would unblock it. Go on with work that doesn't need it.
+15. **Leftover test clients are closed by the session, not by you** (owner, 2026-12-09: "That should be an SOP since it's not risky to close the app after testing."). After or between tests, never during one, a session may close an application window that a test left open. It first checks, from the process and its log, that the window belongs to a test and not to you. It closes it the normal way (the window's close or quit), never by ending the process. Servers are not covered: they stop through their own command.
 
 ## 3a. The board and the files
 
