@@ -45,12 +45,14 @@ def is_all_nul(path: str) -> bool | None:
 
 
 def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[str]
-         ) -> tuple[list[Hit], int, int, list[str]]:
+         ) -> tuple[list[Hit], int, list[str], list[str]]:
     """Walk roots without following junctions or links.
-    Returns hits, files checked, files locked, and paths that could not be enumerated or stat-ed."""
+    Returns hits, files checked, paths that could not be opened (locked), and paths that could not be
+    enumerated or stat-ed."""
     lo, hi = since.timestamp(), (until.timestamp() if until else float("inf"))
     hits: list[Hit] = []
-    checked = locked = 0
+    checked = 0
+    locked: list[str] = []
     unreadable: list[str] = []
     stack = list(roots)
     while stack:
@@ -77,7 +79,7 @@ def scan(roots: list[str], since: datetime, until: datetime | None, skip: set[st
             checked += 1
             verdict = is_all_nul(e.path)
             if verdict is None:
-                locked += 1
+                locked.append(e.path)
             elif verdict:
                 hits.append(Hit(e.path, st.st_size, datetime.fromtimestamp(st.st_mtime, timezone.utc)))
     hits.sort(key=lambda h: h.written)
@@ -109,23 +111,27 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     hits, checked, locked, unreadable = scan(roots, since, until, SKIP_DIRS | set(a.skip))
     if a.json:
-        print(json.dumps({"checked": checked, "locked": locked, "unreadable": len(unreadable),
+        print(json.dumps({"checked": checked, "locked": len(locked), "locked_paths": locked, "unreadable": len(unreadable),
                           "unreadable_first": unreadable[:SHOW],
                           "hits": [{"path": h.path, "size": h.size, "written": h.written.isoformat()} for h in hits]},
                          indent=2))
     else:
-        print(f"{checked} files written in the window checked, {locked} locked (not read), {len(hits)} all-NUL.")
+        print(f"{checked} files written in the window checked, {len(locked)} locked (not read), {len(hits)} all-NUL.")
         for h in hits:
             print(f"{h.written.isoformat()}  {h.size:>10}  {h.path}")
+        if locked:
+            print("LOCKED, so not checked:")
+            for path in locked:
+                print(f"  {path}")
         if unreadable:
             print(f"INCOMPLETE: {len(unreadable)} folders or files could not be listed or read; first {SHOW}:")
             for path in unreadable[:SHOW]:
                 print(f"  {path}")
     if hits:
         return 2
-    if unreadable:
+    if unreadable or locked:
         if a.json:
-            print("NOT CHECKED: coverage incomplete (see unreadable)", file=sys.stderr)
+            print("NOT CHECKED: coverage incomplete (see unreadable and locked_paths)", file=sys.stderr)
         else:
             print("NOT CHECKED: coverage incomplete, so no hits does not mean clean.")
         return 3

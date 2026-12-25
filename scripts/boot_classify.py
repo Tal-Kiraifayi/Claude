@@ -177,26 +177,35 @@ def exit_code(results: list[RunEnd]) -> int:
 LOOKBACK_HOURS = 24   # earlier boots are read so each boot's context does not depend on --since
 
 # Liveness: the filtered ids above rarely show when the machine last ran. For each boot the query also
-# returns the newest System event of any id before it, so a 1074 request has an independent age.
+# returns the newest System event of any id before it, so a 1074 request has an independent age. The end
+# of that query is 1 ms before the boot: its bound is inclusive and rounded to milliseconds.
+# Only "no events matched" counts as empty. Any other read error ends the script with an error.
 _PS = r"""
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.Encoding]::UTF8
+function Find-Event($filter,$max){
+  try { Get-WinEvent -FilterHashtable $filter -MaxEvents $max }
+  catch { if($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*'){ throw } } }
 $s=[datetime]::Parse('%s').ToUniversalTime().AddHours(-%d)
 $ids=12,20,41,109,1074,1075
 function ConvertTo-Row($e){ $x=[xml]$e.ToXml(); $d=@{}; $x.Event.EventData.Data | ForEach-Object { if($_.Name){ $d[$_.Name]=$_.'#text' } }
   if($e.Id -eq 1074){ $d=@{ param5=$d.param5; process=[IO.Path]::GetFileName(($d.param1 -split ' \(')[0]) } }
   [pscustomobject]@{ time=$e.TimeCreated.ToUniversalTime().ToString('o'); id=$e.Id; provider=$e.ProviderName; data=$d } }
-$rows=@(Get-WinEvent -FilterHashtable @{LogName='System'; Id=$ids; StartTime=$s.ToLocalTime()} -ErrorAction SilentlyContinue | ForEach-Object { ConvertTo-Row $_ })
+$rows=@(Find-Event @{LogName='System'; Id=$ids; StartTime=$s.ToLocalTime()} ([int]::MaxValue) | ForEach-Object { ConvertTo-Row $_ })
 $alive=@(foreach($b in ($rows | Where-Object { $_.id -eq 12 })){
   $t=[datetime]::Parse($b.time,$null,'RoundtripKind').ToLocalTime()
-  Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=$t.AddDays(-1); EndTime=$t} -MaxEvents 1 -ErrorAction SilentlyContinue | ForEach-Object { ConvertTo-Row $_ } })
+  Find-Event @{LogName='System'; StartTime=$t.AddDays(-1); EndTime=$t.AddMilliseconds(-1)} 1 | ForEach-Object { ConvertTo-Row $_ } })
 ConvertTo-Json -InputObject @($rows + $alive) -Depth 4 -Compress
 """
 
 
 def read_events_from_windows(since: datetime) -> list[dict]:
-    out = subprocess.run(["powershell", "-NoProfile", "-Command", _PS % (since.isoformat(), LOOKBACK_HOURS)],
-                         capture_output=True, text=True, check=True).stdout.strip()
-    if not out:
-        return []
+    done = subprocess.run(["powershell", "-NoProfile", "-Command", _PS % (since.isoformat(), LOOKBACK_HOURS)],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    out = done.stdout.strip()
+    if done.returncode != 0 or not out:   # the script prints [] when nothing matched
+        reason = (done.stderr.strip().splitlines() or ["no output"])[0]
+        raise OSError(f"the System log query failed: {reason}")
     raw = json.loads(out)
     return raw if isinstance(raw, list) else [raw]
 
@@ -227,7 +236,12 @@ def _to_event(i: int, r) -> Event:
 def to_events(raw) -> list[Event]:
     if not isinstance(raw, list):
         raise BadEvent("input is not a list of events")
-    return [_to_event(i, r) for i, r in enumerate(raw)]
+    events: list[Event] = []
+    for i, r in enumerate(raw):
+        e = _to_event(i, r)
+        if e not in events:   # the liveness query can return an event the main query already did
+            events.append(e)
+    return events
 
 
 def parse_since(text: str) -> datetime:
@@ -253,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             raw = read_events_from_windows(since)
         events = to_events(raw)
-    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, ValueError) as exc:   # JSONDecodeError and BadEvent are ValueErrors
         print(f"NOT CHECKED: could not read events ({exc})")
         return 3
     results = walk(events, since)

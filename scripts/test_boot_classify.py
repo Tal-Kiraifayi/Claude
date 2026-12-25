@@ -4,10 +4,15 @@ Expected values come from the rows in classify_end()'s docstring, not from
 running the code. The walk is a synthetic copy of one observed case: a clean
 restart, then a power loss a minute into the new boot.
 """
+import contextlib
+import io
+import json
 import pathlib
+import subprocess
 import sys
 import unittest
 from datetime import datetime, timezone
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import boot_classify as bc  # noqa: E402
@@ -217,6 +222,41 @@ class InputValidation(unittest.TestCase):
         code, _ = self.run_main([{"time": "2026-01-01T10:00:00Z", "id": 12, "provider": "Microsoft-Windows-Kernel-General",
                                   "data": {}}])
         self.assertEqual(code, 3)   # a boot with no evidence escalates: UNKNOWN
+
+
+class LogQuery(unittest.TestCase):
+    """A failed System log query is NOT CHECKED; only a query that matched nothing means no boot."""
+
+    def run_main(self, returncode, stdout, stderr=""):
+        done = subprocess.CompletedProcess([], returncode, stdout, stderr)
+        out = io.StringIO()
+        with mock.patch.object(bc.subprocess, "run", return_value=done), contextlib.redirect_stdout(out):
+            return bc.main(["--since", "2026-01-01T00:00:00Z"]), out.getvalue()
+
+    def test_query_failure_is_not_checked(self):
+        code, out = self.run_main(1, "", "Access is denied")
+        self.assertEqual(code, 3)
+        self.assertIn("NOT CHECKED", out)
+        self.assertIn("Access is denied", out)
+
+    def test_no_output_is_not_checked(self):
+        self.assertEqual(self.run_main(0, "")[0], 3)
+
+    def test_no_matching_events_is_no_boot(self):
+        code, out = self.run_main(0, "[]")
+        self.assertEqual(code, 0)
+        self.assertIn("No boot since", out)
+
+    def test_repeated_event_counts_once(self):
+        rows = [
+            {"time": "2026-01-01T10:00:00Z", "id": 109, "provider": "Microsoft-Windows-Kernel-Power",
+             "data": {"ShutdownActionType": "5"}},
+            {"time": "2026-01-01T10:00:20Z", "id": 12, "provider": "Microsoft-Windows-Kernel-General", "data": {}},
+            {"time": "2026-01-01T10:00:21Z", "id": 20, "provider": "Microsoft-Windows-Kernel-Boot",
+             "data": {"LastShutdownGood": "true"}},
+        ]
+        code, out = self.run_main(0, json.dumps(rows + [rows[1]]))
+        self.assertEqual((code, out.count("RESTART_CLEAN"), out.count("UNKNOWN")), (0, 1, 0))
 
 
 if __name__ == "__main__":

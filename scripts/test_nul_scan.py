@@ -1,4 +1,6 @@
 """Tests for scripts/nul_scan.py. Expected values come from its docstring's rules, not from running it."""
+import contextlib
+import io
 import os
 import pathlib
 import sys
@@ -93,6 +95,25 @@ class NulScan(unittest.TestCase):
             self.assertEqual(self.run_scan()[3], [str(self.root / "f.bin")])
             self.assertEqual(ns.main(["--since", (self.now - timedelta(minutes=1)).isoformat(),
                                       "--root", str(self.root)]), 3)
+
+    def test_locked_file_is_not_clean(self):
+        path = str(self.write("held.bin", b"abc"))
+        args = ["--since", (self.now - timedelta(minutes=1)).isoformat(), "--root", str(self.root)]
+        with mock.patch.object(ns, "is_all_nul", return_value=None):
+            self.assertEqual(self.run_scan()[2], [path])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(ns.main(args), 3)
+            self.assertIn(path, out.getvalue())   # named, so someone can close the app that holds it
+        self.assertEqual(ns.main(args), 0)
+
+    def test_hit_still_exits_2_with_a_locked_file(self):
+        self.write("held.bin", b"abc")
+        self.write("z.bin", b"\0" * 3)
+        real = ns.is_all_nul
+        with mock.patch.object(ns, "is_all_nul", side_effect=lambda p: None if p.endswith("held.bin") else real(p)):
+            self.assertEqual(ns.main(["--since", (self.now - timedelta(minutes=1)).isoformat(),
+                                      "--root", str(self.root)]), 2)
 
     def test_hit_still_exits_2_with_errors(self):
         self.write("a.bin", b"\0" * 3)
