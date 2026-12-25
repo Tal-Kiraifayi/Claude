@@ -64,6 +64,30 @@ class Transcript(unittest.TestCase):
                                                  "cache_creation_input_tokens": 20}}}))
         self.assertEqual(found, LastReply(instant("2026-01-01T10:02:00Z"), NEW, 125))
 
+    def test_skips_non_objects_sidechains_and_zero_usage(self):
+        found = last_reply(self.lines(
+            [1, 2],
+            {"type": "assistant", "timestamp": "2026-01-01T10:00:00Z",
+             "message": {"model": OLD, "usage": {"input_tokens": 7}}},
+            {"type": "assistant", "isSidechain": True, "timestamp": "2026-01-01T10:01:00Z",
+             "message": {"model": NEW, "usage": {"input_tokens": 9}}},
+            {"type": "assistant", "timestamp": "2026-01-01T10:02:00Z",
+             "message": {"model": OLD, "usage": {"input_tokens": 0}}}))
+        self.assertEqual(found, LastReply(instant("2026-01-01T10:00:00Z"), OLD, 7))
+
+    def test_bad_usage_type_is_not_checked(self):
+        entry = {"type": "assistant", "timestamp": "2026-01-01T10:00:00Z",
+                 "message": {"model": OLD, "usage": {"input_tokens": {"x": 1}}}}
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as handle:
+            handle.write(json.dumps(entry) + "\n")
+            path = handle.name
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(main(["--transcript", path, "--newest", NEW]), NOT_CHECKED)
+        finally:
+            os.unlink(path)
+
     def test_skips_bad_lines_and_entries_without_usage(self):
         found = last_reply(["not json", json.dumps({"type": "assistant", "message": {"model": OLD}})])
         self.assertIsNone(found)
@@ -88,6 +112,19 @@ class Cli(unittest.TestCase):
             self.assertEqual(self.run_main("--transcript", path, "--newest", NEW)[0], NOT_CHECKED)
         finally:
             os.unlink(path)
+
+    def test_context_over_the_window_is_not_checked(self):
+        entry = {"type": "assistant", "timestamp": "2026-01-01T11:59:00Z",
+                 "message": {"model": OLD, "usage": {"input_tokens": 250_000}}}
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as handle:
+            handle.write(json.dumps(entry) + "\n")
+            path = handle.name
+        try:
+            code, out = self.run_main("--transcript", path, "--newest", NEW)
+        finally:
+            os.unlink(path)
+        self.assertEqual(code, NOT_CHECKED)
+        self.assertIn("--window", out)
 
     def test_end_to_end_small_context_switches_now(self):
         entry = {"type": "assistant", "timestamp": "2026-01-01T11:59:00Z",

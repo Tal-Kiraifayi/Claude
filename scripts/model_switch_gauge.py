@@ -53,14 +53,18 @@ def last_reply(lines) -> Optional[LastReply]:
             entry = json.loads(line)
         except ValueError:
             continue
-        message = entry.get("message") if isinstance(entry, dict) else None
-        if entry.get("type") != "assistant" or not isinstance(message, dict):
+        if not isinstance(entry, dict) or entry.get("type") != "assistant" or entry.get("isSidechain"):
+            continue
+        message = entry.get("message")
+        if not isinstance(message, dict):
             continue
         usage = message.get("usage")
         if not isinstance(usage, dict) or not entry.get("timestamp") or not message.get("model"):
             continue
         tokens = sum(int(usage.get(key) or 0) for key in
                      ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        if tokens == 0:  # an error or synthetic entry: it says nothing about the context
+            continue
         found = LastReply(instant(entry["timestamp"]), message["model"], tokens)
     return found
 
@@ -106,11 +110,15 @@ def main(argv=None) -> int:
         now = instant(args.now) if args.now else datetime.now(timezone.utc)
         with open(args.transcript, encoding="utf-8") as handle:
             reply = last_reply(handle)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, TypeError) as error:
         print(f"NOT CHECKED: {error}")
         return NOT_CHECKED
     if reply is None:
         print("NOT CHECKED: no model reply with usage in the transcript")
+        return NOT_CHECKED
+    if reply.context_tokens > args.window:
+        print(f"NOT CHECKED: context {reply.context_tokens} is over the window {args.window}; "
+              "pass the session's real auto-compact window with --window")
         return NOT_CHECKED
     verdict = decide(reply, args.newest, args.role, args.hold, args.window, args.ttl_minutes, now)
     print(f"model {reply.model}; context {reply.context_tokens} tokens "

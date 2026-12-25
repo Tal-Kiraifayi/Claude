@@ -7,26 +7,29 @@ Disposition:
 - **Adopt** ITIL release management for detection: a new model is a release from a supplier, checked at fixed points (section 2), not watched continuously.
 - **Adapt** the restart SOP's clean handover (`session-restart-and-resume.md`, section 4) as the fallback way to move a session (section 4, way B).
 
-## 1. How model changes work (facts, from the Claude Code documentation)
+## 1. How model changes work
 
-| Fact | Source |
+Status per row: **Verified** (the Claude Code documentation says so), **Observed** (seen in session transcripts, 2026-12-21 to 2026-12-25), **Inference** (follows from the rows above, not tested).
+
+| Fact | Status and source |
 |---|---|
-| Aliases (`opus`, `sonnet`, `default`) move to newer models over time, but a session resolves its alias **once, at start**. A running session never moves by itself. | code.claude.com/docs/en/model-config (model aliases; when settings take effect) |
-| A resumed session (`--resume`, `--continue`) keeps the model it was saved with. | model-config, "which model a resumed session uses" |
-| Each model has its own prompt cache. After a switch, the next request reads the whole conversation with no cache hits. | code.claude.com/docs/en/prompt-caching, "switching models" |
-| A session cannot change its own model with a tool. In a terminal session, someone types `/model <id>`. A session hosted on the Agent SDK can call `setModel`. | model-config; Agent SDK reference |
-| `/compact` before `/model` is cheaper than the reverse: the summary request still reads the warm cache, and the new model then reads only the summary. | prompt-caching (cache mechanics); the order is an inference from them |
-| The main conversation's cache lives about an hour on a subscription within plan limits, and five minutes on an API key or past usage credits. Past that, a switch costs no more than any other next turn. | prompt-caching, "cache lifetime" |
-| No push notice for a new model is documented. A CLI update can move an alias, and the alias may require a minimum CLI version. | model-config, version history; the changelog |
+| A session resolves its model alias (`opus`, `sonnet`, `default`) once, when it starts. Aliases move to newer models with CLI releases. A running session does not move by itself. | Verified for start-time resolution and for aliases moving (code.claude.com/docs/en/model-config). Observed for running sessions: two long-lived sessions started with `--model opus` stayed on the older model, while a new `--model opus` session on the current CLI the same day answered as the newer one |
+| A resumed session (`--resume`, `--continue`) keeps the model it was saved with. | Verified (model-config, "which model a resumed session uses") |
+| Each model has its own prompt cache. After a switch, the next request writes almost the whole conversation to the cache again. | Verified (code.claude.com/docs/en/prompt-caching, "switching models"). Observed in two switches: of 138K and 161K context tokens, only 24K (the shared system prompt and tools) were still cached. The rest (113K and 137K) were written again |
+| A session cannot change its own model with a tool. In a terminal session, someone types `/model <id>`. A session hosted on the Agent SDK can call `setModel`. | Verified (model-config; Agent SDK reference) |
+| `/compact` before `/model` is cheaper than the reverse. The summary request still reads the warm cache, and the new model then reads only the summary. | Inference from the cache rows |
+| The main conversation's cache lives about an hour on a subscription within plan limits, and five minutes on an API key or past usage credits. After that, a switch costs no more than any other next turn. | Verified (prompt-caching, "cache lifetime") |
+| Per-model settings (effort, auto-compact window) are keyed by the full model ID. A newer model without its own entry runs on the defaults, which can be a larger auto-compact window. | Observed: a session on the newer model with no entry ran past the older model's 200K window, to 244K |
+| No push notice for a new model is documented. A session started on the alias can still land on an older model under documented conditions (fast mode, organisation defaults, model environment variables). | Verified (model-config; changelog) |
 
 ## 2. When to check
 
 At three fixed points, never on a timer:
-1. **Each orchestrator start.** It compares its own model ID (shown in its system prompt and in `/status`) with the newest model of the same family in the documentation's version history and the changelog.
-2. **Each checkpoint** the orchestrator writes. The same comparison, done in one line.
+1. **Each session start.** Every session, task sessions included, states the full model ID it runs on (its system prompt and `/status` show it). A launcher that captures a session's JSON output records the model that answered. The orchestrator compares it with the newest model of the same family in the documentation's version history and the changelog.
+2. **Each checkpoint** the orchestrator writes. The same comparison, in one line, for every long-lived session it runs.
 3. **When the owner mentions a new model.**
 
-When a newer model is found, the orchestrator records it on the board and checks every long-lived session it runs (section 3). Task sessions need no check: they start on the alias, so the next one gets the newer model.
+When a newer model is found, the orchestrator records it on the board and applies section 3 to each long-lived session. A task session that starts on the alias and reports the newer model needs nothing more. One that reports an older model is a section 5 incident.
 
 ## 3. When to switch: the decision table
 
@@ -41,15 +44,19 @@ When a newer model is found, the orchestrator records it on the board and checks
 | 5 | Its context is at most 25% of the auto-compact window (for example, just after a compaction) | Switch now. The uncached re-read is small | 2 |
 | 6 | Its context is at least 75% of the window | Wait. Let auto-compaction run, then switch (row 5 will match) | 4 |
 | 7 | Anything else | At the next task boundary: compact first, then switch | 4 |
-| — | The transcript is missing or holds no model reply | Not checked: report it, switch nothing | 3 |
+| — | The transcript is missing, holds no model reply, or its context is over the window given | Not checked: report it, switch nothing | 3 |
 
-The 25% and 75% bounds and the 60-minute cache life are settings of the table. Changing them is a standard change, made with their tests.
+The gauge needs the session's real auto-compact window for its model (`--window`). If the context is larger than the window it was given, it reports "not checked" instead of guessing.
+
+The 25% and 75% bounds and the 60-minute cache life are settings of the table. They are estimates: review them after the first three switches, against the token counts in the checkpoints. Changing them is a standard change, made with their tests.
 
 ## 4. How to switch
 
 - **Way A, the default: the owner types two commands.** When the table says "switch now", the orchestrator puts one line in its report to the owner: the session, the new model's full ID, and the two commands `/compact` and then `/model <full id>`. After a compaction that just happened, `/model` alone is enough. The owner does it when convenient; it is a standard change, so there is no card.
 - **Way B, the fallback: a clean handover.** If a session cannot take the commands (no one at its terminal, or it is too near a limit to compact), the orchestrator starts a successor on the new model from the session's files and hands over by the restart SOP's section 4. The new session confirms before the old one stops.
 - **Agent SDK sessions** switch with `setModel` at a task boundary, under the same table.
+
+**Before any switch,** check that the new model has its own per-model settings entry (effort and auto-compact window), matching the old model's. Adding it is a settings change for the owner, so it goes on the same report line. Without it, the session runs on the defaults, and the gauge's `--window` must be the default window.
 
 After any switch, the session states its new model ID in its next checkpoint.
 
