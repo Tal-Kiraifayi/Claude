@@ -1,6 +1,6 @@
 # Session restart and resume: SOP
 
-How the orchestrator and its task sessions go down and come back when the computer, the app or the orchestrator's own session restarts, so work resumes from files instead of memory. Version 2.0, 2026-12-23 (2.0: the flat session model of ADR 0022; the orchestrator and task sessions replace the desk and the per-project sessions; clean handover, dirty restart and compaction; no scheduled checks). Earlier: 1.0, 2026-12-10. It extends section 6 of `usage-limit-circuit-breaker.md` ("Session lost"), which covers a single session; this covers a restart of all of them at once.
+How the orchestrator and its task sessions go down and come back when the computer, the app or the orchestrator's own session restarts, so work resumes from files instead of memory. Version 2.1, 2026-12-25 (2.1: machine restarts, section 4a: the kinds of restart and how to tell them apart afterwards, quieting writers, the owner's "back by" time, checks that the apps' agents are really back, and the compaction gap. 2.0, 2026-12-23: the flat session model of ADR 0022; the orchestrator and task sessions replace the desk and the per-project sessions; clean handover, dirty restart and compaction; no scheduled checks). Earlier: 1.0, 2026-12-10. It extends section 6 of `usage-limit-circuit-breaker.md` ("Session lost"), which covers a single session; this covers a restart of all of them at once.
 
 Disposition:
 - **Adopt** ITIL service continuity management (a continuity plan, recovery order, a drill) and incident management (log, restore, review).
@@ -35,6 +35,8 @@ Evidence labels: **Tested** means seen in the case above.
 | Local test servers and game clients | Gone | Tested |
 | A session's grants to control the screen | Gone; the session asks again, and the owner answers in that session | Tested (one session) |
 | Files in a temp or scratch folder | Survived this time. A cleanup can clear them | Tested (one case) |
+| Files an app was writing when power was lost | Can be left at full size but filled with zero bytes; an app that reads one may refuse to start | Tested (one case) |
+| An app that hosts an agent | Its window can open while its back end and agent do not; only a reply to a fresh message proves the agent is back | Tested (one case) |
 
 ## 3. Before a restart: files are current at all times
 
@@ -87,7 +89,37 @@ Rules while recovering:
 
 ### Compaction
 
-Compaction is a lossy hand-over, and **the owner triggers it**. Because the orchestrator's files are current at all times (section 3), a compaction at any moment loses nothing: afterwards the orchestrator re-reads its checkpoint, queue file and board, and checks branch heads before it acts, as after a dirty restart from step 5 on.
+Compaction is a lossy hand-over. In Claude Code **the owner triggers it** (`/compact`): a session has no tool to compact itself. Before a planned restart (section 4a), compact each session that can be compacted on request, even below its usual threshold, and confirm that it finished; where a client can't, write the checkpoint, record the gap in the restart's report, and don't claim a clean pass for that client. Compaction reduces what a session carries; it doesn't protect files. Because the orchestrator's files are current at all times (section 3), a compaction at any moment loses nothing: afterwards the orchestrator re-reads its checkpoint, queue file and board, and checks branch heads before it acts, as after a dirty restart from step 5 on.
+
+## 4a. Machine restarts
+
+A restart of the whole computer ends every session at once, and a computer that doesn't come back can't tell anyone. So the plan for one is written before it starts.
+
+### The kinds, and how to tell them apart afterwards
+
+| Kind | Comes back by itself | Windows evidence |
+|---|---|---|
+| Programmatic restart (`shutdown /r`, an update, Start > Restart) | Yes | 1074 type restart; Kernel-Power 109 action 5; the next boot's Kernel-Boot 20 says the last shutdown was good |
+| Clean power-off (`shutdown /s`, Start > Shut down) | No: the owner presses power, as expected | 1074 type power off; 109 action 6 |
+| Power lost or reset | No: the owner presses power, unexpectedly | Kernel-Power 41 with bugcheck 0 and no power-button timestamp |
+| Hang, forced off | No | 41 with a power-button timestamp or a long press |
+| Crash | Usually | 41 with a bugcheck code |
+
+`scripts/boot_classify.py --since <UTC>` gives one verdict for **every** boot since that time, oldest first; its decision table ends in UNKNOWN, which a person reads. Read every boot, not only the last: in the case behind this section, the first boot alone said "clean restart", the second alone said "unclean", and only both together showed a clean restart followed by a power loss a minute later. Exit 0: every boot came back by itself. Exit 2: power lost, forced off or a crash. Exit 3: a person has to look.
+
+### Before
+
+1. **Tell the owner the kind and a time:** "a restart; back by HH:MM; if the screen is still dark at HH:MM plus 5 minutes, press the power button". A dead computer can't send that message afterwards. If the owner wants to be told when a computer doesn't come back, the alert must come from something not on that computer; that is the owner's decision.
+2. **Checkpoint every session** (section 3) and compact where possible (section 4, Compaction).
+3. **Quiet the writers.** Close apps that write state (agent apps, editors, sync clients) the normal way, and copy their small configuration files to a dated folder. Operating-system snapshots are a backstop, not the plan. This makes a repair one step; it does not stop apps that start again at sign-in from writing while the new boot is still settling.
+4. **Use the operating system's restart with a grace timer** the owner can cancel, and log what was running first.
+
+### After
+
+1. Run `boot_classify.py --since <the restart request>` and record the verdict in the report. A power-lost, forced-off or crash verdict is an incident; two in 30 days open a problem record, whatever the cause seems to be.
+2. Scan the profile and shared data folders for files written since the boot that are entirely zero bytes. Restore from the dated copy, else from a snapshot; move caches aside rather than delete them.
+3. **Check each agent app from outside it.** Its back-end process is running, its log is moving, its message queue is draining, and its agent answers a fresh message by echoing a new id. A check that runs inside the app can't report that the app is down. An agent the owner had to open by hand counts as an assisted recovery.
+4. Then the dirty restart (section 4) from step 1.
 
 ## 5. The report
 
@@ -104,7 +136,7 @@ python scripts/restart_report.py --since <last checkpoint, UTC> --session <id>=<
 
 What it can't know: a message that was never written to a transcript, one sent before the time you give it, which of two identical messages arrived when the receipt could be for either, and whether a delivered message was acted on. Two sessions that share copied history can also hide a loss.
 
-The boot time and the restart's cause come from the operating system: on Windows, the last boot time and System log events 1074 (who asked for the restart) and 6008 (an unexpected shutdown).
+The boot time and the restart's cause come from the operating system: `scripts/boot_classify.py` (section 4a) reads the Windows System log for every boot since a time. Event 6008 (an unexpected shutdown) gives the last moment the system was known to be well, not the time it went down, so don't use it to time the loss.
 
 ## 6. Measures
 
@@ -113,7 +145,11 @@ The boot time and the restart's cause come from the operating system: on Windows
 | Recovery time: the owner starts the orchestrator to the work moving again | The orchestrator's closing line | 15 minutes |
 | Undelivered messages found later than step 3 | The report | 0 |
 | Committed work lost | Step 5 | 0 |
+| Boots that needed the power button when none was planned (power lost, forced off) | `boot_classify.py` over 30 days | 0 |
+| Agent apps back without the owner opening them | Section 4a, After, step 3 | All |
 
 ## 7. Drill
 
 Once after adopting this, and after any change to it: close the app while the orchestrator has a message waiting, one task session is running and has not ended, and one background command is running. Reopen it, start the orchestrator, and follow the dirty restart in section 4. Pass: the waiting message is found by the report, the task session is confirmed to have stopped before it is started again from its brief, the dead command is noticed and, if it is marked needed, restarted, and the orchestrator reports within 15 minutes. Mark the result as a drill in its report.
+
+For a machine restart (section 4a), run it only inside a window the owner has approved, with the owner's go for that one restart. Pass: the owner was told the kind and the time first; `boot_classify.py` says RESTART_CLEAN for every boot since the request; no zero-filled files; each agent app came back from its sign-in start and answered a fresh message; and the dirty restart's own pass above.

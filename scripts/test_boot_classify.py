@@ -1,0 +1,105 @@
+"""Tests for scripts/boot_classify.py: one per decision-table row, plus a walk.
+
+Expected values come from the rows in classify_end()'s docstring, not from
+running the code. The walk is a synthetic copy of one observed case: a clean
+restart, then a power loss a minute into the new boot.
+"""
+import pathlib
+import sys
+import unittest
+from datetime import datetime, timezone
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import boot_classify as bc  # noqa: E402
+
+T = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
+def ev(id_, provider, **data):
+    return bc.Event(T, id_, provider, {k: str(v) for k, v in data.items()})
+
+
+E20_GOOD = ev(20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="true")
+E20_BAD = ev(20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="false")
+RESTART = ev(109, "Microsoft-Windows-Kernel-Power", ShutdownActionType=5)
+POWEROFF = ev(109, "Microsoft-Windows-Kernel-Power", ShutdownActionType=6)
+
+
+def e41(bug=0, button=0, long_press="false"):
+    return ev(41, "Microsoft-Windows-Kernel-Power", BugcheckCode=bug, PowerButtonTimestamp=button,
+              LongPowerButtonPressDetected=long_press)
+
+
+class DecisionTable(unittest.TestCase):
+    def test_row1_bugcheck(self):
+        self.assertEqual(bc.classify_end([], E20_BAD, e41(bug=0x139)), "BUGCHECK")
+
+    def test_row2_power_button_timestamp(self):
+        self.assertEqual(bc.classify_end([], E20_BAD, e41(button=134383256157735644)), "FORCED_OFF")
+
+    def test_row2_long_press(self):
+        self.assertEqual(bc.classify_end([], E20_BAD, e41(long_press="true")), "FORCED_OFF")
+
+    def test_row3_power_lost(self):
+        self.assertEqual(bc.classify_end([RESTART], E20_BAD, e41()), "POWER_LOST")
+
+    def test_row4_clean_restart(self):
+        self.assertEqual(bc.classify_end([RESTART], E20_GOOD, None), "RESTART_CLEAN")
+
+    def test_row5_clean_power_off(self):
+        self.assertEqual(bc.classify_end([POWEROFF], E20_GOOD, None), "SHUTDOWN_CLEAN")
+
+    def test_row6_no_match_escalates(self):
+        self.assertEqual(bc.classify_end([], E20_GOOD, None), "UNKNOWN")
+        self.assertEqual(bc.classify_end([RESTART], None, None), "UNKNOWN")
+
+    def test_exit_codes(self):
+        mk = lambda v: bc.RunEnd(T, v, None, False, "")
+        self.assertEqual(bc.exit_code([mk("RESTART_CLEAN")]), 0)
+        self.assertEqual(bc.exit_code([mk("SHUTDOWN_CLEAN")]), 0)
+        self.assertEqual(bc.exit_code([mk("RESTART_CLEAN"), mk("POWER_LOST")]), 2)
+        self.assertEqual(bc.exit_code([mk("BUGCHECK")]), 2)
+        self.assertEqual(bc.exit_code([mk("POWER_LOST"), mk("UNKNOWN")]), 3)
+
+
+class Walk(unittest.TestCase):
+    """Read alone, the first boot says clean restart and the second says unclean; the walk needs both."""
+
+    def setUp(self):
+        Z = lambda s: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
+        E = lambda t, i, p, **d: bc.Event(Z(t), i, p, {k: str(v) for k, v in d.items()})
+        self.restart = [
+            E("2026-01-01T10:01:30", 109, "Microsoft-Windows-Kernel-Power", ShutdownActionType=5),
+            E("2026-01-01T10:01:45", 12, "Microsoft-Windows-Kernel-General"),
+            E("2026-01-01T10:01:46", 20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="true"),
+            E("2026-01-01T10:02:40", 7036, "Service Control Manager"),
+        ]
+        self.before = [
+            E("2026-01-01T09:00:00", 12, "Microsoft-Windows-Kernel-General"),
+            E("2026-01-01T10:00:00", 1074, "User32", param5="restart"),
+        ]
+        self.lost = [
+            E("2026-01-01T10:05:00", 12, "Microsoft-Windows-Kernel-General"),
+            E("2026-01-01T10:05:01", 20, "Microsoft-Windows-Kernel-Boot", LastShutdownGood="false"),
+            E("2026-01-01T10:05:10", 41, "Microsoft-Windows-Kernel-Power", BugcheckCode=0, PowerButtonTimestamp=0,
+              LongPowerButtonPressDetected="false"),
+        ]
+
+    def test_clean_restart_then_power_lost(self):
+        r = bc.walk(self.before + self.restart + self.lost, bc.parse_since("2026-01-01T09:59:00Z"))
+        self.assertEqual([x.verdict for x in r], ["RESTART_CLEAN", "POWER_LOST"])
+        self.assertEqual(r[0].requested, "restart")
+        self.assertTrue(r[1].soon_after_restart)
+        self.assertEqual(bc.exit_code(r), 2)
+
+    def test_power_lost_during_requested_restart(self):
+        r = bc.walk(self.before + self.lost, bc.parse_since("2026-01-01T09:59:00Z"))
+        self.assertEqual((r[0].verdict, r[0].requested), ("POWER_LOST", "restart"))
+        self.assertIn("never finished", r[0].detail)
+
+    def test_no_boot_since(self):
+        self.assertEqual(bc.walk(self.before + self.restart, bc.parse_since("2026-01-01T11:00:00Z")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
