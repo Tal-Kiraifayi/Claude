@@ -2,20 +2,32 @@
 
 Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.9, 2026-12-26. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
-This page is loaded into every session, so it holds only what every session needs. **Open another page when its trigger comes up, not before:**
+This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 
-| When | Read (same folder) |
+Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever this text was copied to.
+
+| Event | Open |
 |---|---|
-| Designing or reviewing a solution, an agent, a decision table or a process | `design-standard.md` (sections 4 to 6 and 8 to 11: solution type, tiers, shift-left, maturity, measures, definition of done, anti-patterns) |
-| You need the established standard for a concern | `standards-register.md` (sections 3 and 12; search it) |
 | Before designing, writing or reviewing any code, script, IaC, pipeline, skill, prompt, decision table or agent | `clean-code-foundation.md` (`gof-patterns.md` for the patterns) |
-| Building or operating an agent | `agent-lifecycle-standards.md` |
-| Creating, handing over, rotating or revoking a secret, or one may have leaked | `secrets-management-standards.md` |
-| Briefing a worker, auditing or reporting as the AI TPM | `ai_role_TPM.md` |
+| Before designing or reviewing a solution or a process, and before any change to a tier 1 table or an invariant | `design-standard.md` (sections 4 to 6 and 8 to 11) |
+| Before designing, building, reviewing or operating an agent or a multi-agent system | also `agent-lifecycle-standards.md` |
+| A concern needs its established standard, or a standard was revised | `standards-register.md`: search section 3; for a revision, section 12 |
+| Before creating, storing, handing over, using, rotating or revoking a secret; as soon as one may have leaked; when a repository is set up | `secrets-management-standards.md` (new repository: section 11) |
+| A usage limit, an owner reset or a lost session | `usage-limit-circuit-breaker.md`; then `session-restart-and-resume.md`, section 4 |
+| Every session, at its start | Nothing to open: state the full model ID you run on |
+
+**For the session that orchestrates, a single-session one too:**
+
+| Event | Open |
+|---|---|
+| Start, each checkpoint, or the owner mentions a model | `model-upgrade.md`, section 2: compare with the newest model |
+| Before a push, a task's start or end, a card, a stop or cancel, a long run | `session-restart-and-resume.md`, section 3: checkpoint first |
+| A planned handover or restart | the same, section 4 |
 | A decision that may be class H | `decision-heuristics.md` |
-| A usage limit, an owner reset or a lost session | `usage-limit-circuit-breaker.md`, `session-restart-and-resume.md` |
-| A newer model is out | `model-upgrade.md` |
-| Running several sessions | `../playbooks/session-harness-playbook.md` |
+| Work is pulled, or a pull request is ready to merge | register row "Pull model" |
+| A pull request needs a review | register row "Automated review bot": code only, never documents only |
+| Start, in a Minecraft mod project | register row "Minecraft mod build and test": version check and report |
+| Briefing a worker, auditing, reporting | `ai_role_TPM.md`; for several sessions `../playbooks/session-harness-playbook.md` |
 
 ## 1. Principles
 
@@ -57,7 +69,7 @@ Every design, proposal or plan includes a **standards alignment table**: element
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
-- **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, at most four questions at a time, with the recommendation first, and never in the text of a reply. Replies to the owner are short, with the result first; detail comes when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
+- **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, with the result first; detail comes when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
 - **Before proposing anything bespoke,** produce the standards alignment table (section 2).
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).

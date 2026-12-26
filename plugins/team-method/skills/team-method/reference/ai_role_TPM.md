@@ -124,7 +124,7 @@ Notes:
 
 ## 4. Invariants and how they are enforced
 
-A rule that must never be broken is enforced in a layer the model cannot talk its way past: tools, permissions, hooks, branch protection, CI. Prose in a prompt is advisory ([agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md), sections 5 and 10).
+A rule that must never be broken is enforced in a layer the model cannot talk its way past: tools, permissions, hooks, branch protection, CI. Prose in a prompt is advisory ([design-standard.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/design-standard.md), sections 5 and 10).
 
 | Invariant | Enforced by (configure in this layer) | Advisory backup |
 |---|---|---|
@@ -491,7 +491,7 @@ Interrupt the owner only for something actionable that is theirs to decide; batc
 ### Owner questions
 
 **How a choice is put to the owner: button cards (required, for accessibility).** Every owner-facing choice is presented with the session's multiple-choice question tool (in Claude Code, the AskUserQuestion button card), not as a block of text:
-- one decision per question, at most four questions at a time;
+- one decision per question, at most four questions at a time, and one at a time in a walk-through;
 - the recommended option first and marked "(Recommended)", with a one-line description per option;
 - each question stands on its own;
 - the chat text before the card is a line or two, and never holds the question itself, a list of what waits for the owner, or "waiting on your answers".

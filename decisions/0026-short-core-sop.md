@@ -27,5 +27,5 @@ Disposition: **Adopt** progressive disclosure (Agent Skills specification).
 
 ## Consequences
 
-- Every session and sub-agent starts about 3,800 tokens lighter.
+- A session or sub-agent that loads the SOP starts about 3,500 tokens lighter (estimate), once its copy is refreshed: a generated copy, such as the one for Codex, changes only when it is generated again.
 - A session that designs something must open one more file. If designs start to miss the alignment table or the definition of done, move that rule back into the core.
