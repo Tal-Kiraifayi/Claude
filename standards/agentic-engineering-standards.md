@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Version 2.9, 2026-12-26. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.9, 2026-12-26. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page when its trigger comes up, not before:**
 
@@ -8,7 +8,7 @@ This page is loaded into every session, so it holds only what every session need
 |---|---|
 | Designing or reviewing a solution, an agent, a decision table or a process | `design-standard.md` (sections 4 to 6 and 8 to 11: solution type, tiers, shift-left, maturity, measures, definition of done, anti-patterns) |
 | You need the established standard for a concern | `standards-register.md` (sections 3 and 12; search it) |
-| Writing or reviewing code, scripts, IaC, pipelines, skills or prompts beyond a small fix | `clean-code-foundation.md` |
+| Before designing, writing or reviewing any code, script, IaC, pipeline, skill, prompt, decision table or agent | `clean-code-foundation.md` (`gof-patterns.md` for the patterns) |
 | Building or operating an agent | `agent-lifecycle-standards.md` |
 | Creating, handing over, rotating or revoking a secret, or one may have leaked | `secrets-management-standards.md` |
 | Briefing a worker, auditing or reporting as the AI TPM | `ai_role_TPM.md` |
@@ -21,27 +21,33 @@ This page is loaded into every session, so it holds only what every session need
 
 **Before all of them: answer the owner first.** What the owner asked comes before state checks, record keeping and rule reading. Check first only what the answer itself depends on.
 
-0. **Clean code is the foundation** (Gang of Four, Martin's Clean series). Nothing here overrides it. Reviews cite its principles by ID.
-1. **Standards first: comply or explain** (section 2). Reuse what exists before building anything new.
-2. **Curated logic, not organic prompts.** Decision logic is a configuration item: written down, versioned, reviewed and tested. A prompt that holds business rules is a defect.
-3. **The model is a cost layer, and usually the constraint** (Theory of Constraints). Spend it only where judgement is needed. Reading counts: a rule that is loaded and not used is waste.
-4. **Orchestrator and workers** (section 7). Each agent gets the model that matches its task.
-5. **Keep it simple and practical** (ITIL 4). The lowest level of complexity that reliably works: code before a model call, a model call before an agent, one agent before several.
+0. **Clean code is the foundation.** The Gang of Four's design principles and Martin's Clean series (Clean Code, SOLID, Clean Architecture, professional discipline) sit under everything else here; nothing in this SOP overrides them. Before designing, writing or reviewing any code, script, IaC, pipeline, skill, prompt, decision table or agent, read `clean-code-foundation.md` (same folder) and cite its principles by ID (G1, C3, S5, A4…) in reviews.
+1. **Standards first: comply or explain.** If an established standard, term or pattern covers it, use it. Adapt it only with a recorded reason. Replace it only when it is unacceptable as it currently exists, and say why (section 2). This is the ITIL 4 guiding principle *start where you are*: reuse what exists before building anything new.
+2. **Curated logic, not organic prompts.** Decision logic is a configuration item: written down, versioned, reviewed, tested and changed through change enablement. A prompt that holds business rules is a defect.
+3. **The model is a cost layer, and usually the constraint** (Theory of Constraints). Spend it only where judgement is needed.
+4. **Orchestrator and workers.** A capable model plans, decides and verifies; cheaper models and deterministic code do bounded work. Each agent gets the model that matches its task's complexity (Azure orchestration guide; Anthropic orchestrator-workers).
+5. **Keep it simple and practical** (ITIL 4). The lowest level of complexity that reliably works.
 6. **Proof is part of done** (Scrum definition of done). Deterministic tests for deterministic logic; scored evaluations for model output.
 
 ## 2. Comply or explain
 
-For each process, term, pattern, metric, artifact or role in a solution: find the established standard, then choose.
+The mechanic for every solution. "Comply or explain" is the governance principle from the UK Corporate Governance Code; TOGAF calls a recorded exception a *dispensation*.
+
+For each element of a solution (a process, term, pattern, metric, artifact or role):
+
+1. **Find the standard.** Name the established standard, its term and its version. If a search finds none, record the search.
+2. **Choose a disposition:**
 
 | Disposition | When | What to record |
 |---|---|---|
-| **Adopt** | The standard fits as it is | Its name and source. Use its terms |
-| **Adapt** | It fits with tailoring | What was tailored and why |
-| **Deviate** | It is unacceptable here as it currently exists | An ADR: the requirement it breaks, what replaces it, the risk, when to revisit |
+| **Adopt** | The standard fits as it is | Its name and source. Use its terms. |
+| **Adapt** | It fits with tailoring (ITIL 4 expects tailoring) | What was tailored and why |
+| **Deviate** | It is unacceptable here as it currently exists | The concrete fit failure (which requirement or constraint it breaks), what replaces it, the risk, and when to revisit. Written as an architecture decision record (ADR). |
 
-- If a search finds no standard, record the search. A local term is only an alias that maps to the standard one.
-- A design, proposal or plan shows a **standards alignment table** (element, standard and term, disposition, reason) before any bespoke work.
-- Deviations are reviewed when the standard is revised and at each major release's post-mortem. One without a reason goes back to Adopt.
+3. **Use the standard's terms.** A local term is allowed only as an alias in a glossary that maps it to the standard term.
+4. **Review deviations** when the standard is revised and at each major release's post-mortem. A deviation that no longer has a reason goes back to Adopt.
+
+Every design, proposal or plan includes a **standards alignment table**: element, standard and term, disposition, reason. Present it before any bespoke work. "We built our own" without that table is the defect this SOP exists to prevent.
 
 ## 7. How agents work in our sessions
 

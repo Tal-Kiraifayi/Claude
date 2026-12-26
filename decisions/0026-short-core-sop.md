@@ -18,14 +18,14 @@ The SOP is loaded into every session and every sub-agent. It had grown to about 
 
 Disposition: **Adopt** progressive disclosure (Agent Skills specification).
 
-- `agentic-engineering-standards.md` keeps its path and holds sections 1, 2 and 7 and the index. It stays under 2,000 tokens.
+- `agentic-engineering-standards.md` keeps its path and holds sections 1, 2 and 7 and the index. It stays under 2,500 tokens.
 - `standards-register.md` holds sections 3 and 12 and the version history; `design-standard.md` holds sections 4 to 6 and 8 to 11. The numbers stay, so "SOP §5" still finds its text.
-- Section 1 gains "answer the owner first", above the numbered principles, and is shortened; so is section 2. Their rules and numbers stay.
+- Sections 1, 2 and 7 stay in the core word for word, except: section 1 opens with "answer the owner first", and the line on owner questions in section 7 (next point).
 - Section 7 and the TPM SOP say the same about owner questions: one decision per question, at most four at a time, never in the text of a reply (owner, 2026-12-26).
 
 - `model-upgrade.md`: the auto-compact window moves with the session to a newer model; effort stays at the default. Context length, not the rules, was the larger cost.
 
 ## Consequences
 
-- Every session and sub-agent starts about 4200 tokens lighter.
+- Every session and sub-agent starts about 3,800 tokens lighter.
 - A session that designs something must open one more file. If designs start to miss the alignment table or the definition of done, move that rule back into the core.

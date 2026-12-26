@@ -1,6 +1,6 @@
 # Design standard: solution type, decision tiers, maturity and done
 
-Part of the agentic engineering standards (SOP), sections 4 to 6 and 8 to 11. Read it before designing or reviewing a solution, an agent, a decision table or a process. For a small fix the core SOP is enough.
+Part of the agentic engineering standards (SOP), sections 4 to 6 and 8 to 11. Read it before designing or reviewing a solution, an agent, a decision table or a process.
 
 ## 4. Solution type
 
