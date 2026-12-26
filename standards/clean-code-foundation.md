@@ -10,6 +10,7 @@ Sources, by ID prefix:
 | C | Robert C. Martin, *Clean Code* (2008, first edition), by chapter |
 | S | SOLID, from Martin's *Agile Software Development: Principles, Patterns, and Practices* (2002) and *Clean Architecture* (2017), part III |
 | A | Martin, *Clean Architecture* (2017), parts IV to VI |
+| C3, C4 exceptions | John Ousterhout, *A Philosophy of Software Design* (second edition, 2021); Martin and Ousterhout, "A Philosophy of Software Design vs Clean Code", discussion held September 2024 to February 2025, https://github.com/johnousterhout/aposd-vs-clean-code |
 | P | Martin, *The Clean Coder* (2011), *Clean Agile* (2019), *Clean Craftsmanship* (2021) |
 
 All principles are paraphrased, not quoted. Each entry gives: the principle, the mechanism (why it works), how it applies here, the check a reviewer runs, and how it is misused.
@@ -92,7 +93,7 @@ The GoF book's first chapter is a set of principles; the 23 patterns are applica
 - **Applies here:** Scripts: one function per verb; a switch parameter that changes what a function does is a flag argument and means two functions. IaC: one module per purpose. Instructions: one skill per job; a prompt with "if mode is X do this, otherwise that" is a flag argument. Decisions: tools separate reads from actions (MCP tool annotations such as read-only and destructive hints express this).
 - **Check:** Can the function's purpose be said in one sentence without "and"? Does any parameter switch behaviour? Does a query change state?
 - **Misuse:** Splitting until logic is scattered across many tiny functions that are only called once and hide the flow.
-- **Named exception (decided):** a **deep module** (John Ousterhout, *A Philosophy of Software Design*): a simple interface over a substantial implementation. It is an accepted Adapt when splitting further would scatter one idea across functions that are only ever called together. The reviewer records it by name ("C3 Adapt: deep module, because…"). The function still does one thing at one level of abstraction; only the size rule is relaxed.
+- **Named exception (decided):** a **deep module** (John Ousterhout, *A Philosophy of Software Design*): a simple interface over a substantial implementation. It is an accepted Adapt when splitting further would scatter one idea across functions that are only ever called together. **Test:** an extraction is not worth making when, in Martin's words, "The implementation is not more deeply detailed than the interface" ([Martin and Ousterhout, published discussion](https://github.com/johnousterhout/aposd-vs-clean-code)); that is, the split would expose as much as it hides, and its parts are only ever called together. Both authors accept that test; they differ on how much weight to give decomposition against depth (Martin: "I'd rather err on the side of decomposition"), which is why Martin's rules stay the default. The reviewer records it by name ("C3 Adapt: deep module, because…"). The function still does one thing at one level of abstraction; only the size rule is relaxed, and the exception does not widen the One Thing Rule.
 
 ### C4. Comments (chapter 4)
 - **Principle:** Comments do not make up for bad code. Explain in code first; comment only what code cannot say: intent, reasons, warnings, legal notices, public API documentation, and clearly owned TODOs. Delete commented-out code, journal comments and noise.
@@ -100,7 +101,7 @@ The GoF book's first chapter is a set of principles; the 23 patterns are applica
 - **Applies here:** Scripts: comment-based help for public functions; comments explain why, not what. IaC: descriptions on parameters. Instructions: a skill's description states when to use it; the body is the behaviour. Decisions: each rule records why it exists (its problem record), not what it does.
 - **Check:** Does each comment say something the code cannot? Would renaming remove the need for it?
 - **Misuse:** Treating "no comments" as a goal. Reasons and warnings are required.
-- **Named exception (decided):** design-intent comments on a module's interface, in Ousterhout's sense (what the abstraction promises and what it hides), are welcome even where the code is clean. They describe the interface, not the implementation.
+- **Named exception (decided):** design-intent comments on a module's interface, in Ousterhout's sense (what the abstraction promises and what it hides), are welcome even where the code is clean. They describe the interface, not the implementation. **Agreed ground:** on a public or cross-team interface both authors want the comment, so it is expected there (Martin agrees "for public APIs"; Ousterhout: "If you choose not to write an interface comment … you leave the interface … undefined."; [published discussion](https://github.com/johnousterhout/aposd-vs-clean-code)). **Contested:** on an interface internal to a team Martin sees "little need to comment" it, and Ousterhout does not. This standard keeps the exception there too (ADR 0002), as welcome, not required. Implementation comments stay under the default rule: only when the code is nonobvious.
 
 ### C5. Formatting (chapter 5)
 - **Principle:** Formatting is communication. The newspaper metaphor: the headline and summary at the top, detail lower down. Related code sits close together; the team agrees one set of rules and an automatic formatter applies them.
@@ -244,7 +245,7 @@ The GoF book's first chapter is a set of principles; the 23 patterns are applica
 | Question | Decision |
 |---|---|
 | Scope | Both: the GoF *Design Patterns* principles (Part 1) and Martin's whole Clean series with SOLID (Parts 2 to 5). |
-| Contested Clean Code rules (function size, argument counts, comments) | Martin's rules are the default. Ousterhout's deep modules and design-intent comments are accepted as named Adapts, recorded in review (C3, C4). |
+| Contested Clean Code rules (function size, argument counts, comments) | Martin's rules are the default. Ousterhout's deep modules and design-intent comments are accepted as named Adapts, recorded in review (C3, C4). The deep-module test and the agreed and contested ground for interface comments are worded in C3 and C4 (ADR 0025). |
 | TDD | Three laws for logic; validation-first for IaC; evaluation sets written first for skills and prompts (C9). |
 | Next pass | All 23 GoF patterns in depth: `gof-patterns.md`. |
 

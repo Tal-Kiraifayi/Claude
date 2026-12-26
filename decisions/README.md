@@ -27,3 +27,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0021](0021-review-bot-only-for-code.md) | The automated review bot reviews code, scripts, pipelines and configuration only | Accepted |
 | [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted |
 | [0023](0023-model-upgrades.md) | Sessions move to a newer model at the cheapest moment, under a decision table | Accepted |
+| [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
