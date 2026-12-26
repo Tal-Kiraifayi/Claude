@@ -28,4 +28,5 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted, point 6 amended by 0024 |
 | [0023](0023-model-upgrades.md) | Sessions move to a newer model at the cheapest moment, under a decision table | Accepted |
 | [0024](0024-pull-work-enforced-by-hooks.md) | Pulling work is enforced by a hook and a timed pull, with limits by lane and merges of documents and tests on the gates; amends 0019 and 0022 | Accepted |
+| [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
