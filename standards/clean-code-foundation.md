@@ -1,6 +1,6 @@
 # Clean code foundation
 
-The base layer under every other standard. The SOP, the agent lifecycle standard and every repository's own rules sit on top of this and must not contradict it. Read it before designing, writing or reviewing code, scripts, IaC, pipelines, skills, prompts, decision tables or agents. Version 0.2, 2026-12-04. Status: **scope, contested rules and TDD decided by the owner (see Decisions at the end); each principle is still open to the owner's review by ID.** Reply by ID (for example "G2: emphasize…") to confirm, emphasize or change one. The 23 patterns are covered in depth in `gof-patterns.md` (same folder).
+The base layer under every other standard. The SOP, the agent lifecycle standard and every repository's own rules sit on top of this and must not contradict it. Read it before designing, writing or reviewing code, scripts, IaC, pipelines, skills, prompts, decision tables or agents. Version 0.3, 2026-12-26. Status: **scope, contested rules and TDD decided by the owner (see Decisions at the end); each principle is still open to the owner's review by ID.** Reply by ID (for example "G2: emphasize…") to confirm, emphasize or change one. The 23 patterns are covered in depth in `gof-patterns.md` (same folder).
 
 Sources, by ID prefix:
 

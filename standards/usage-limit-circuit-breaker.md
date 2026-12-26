@@ -1,6 +1,6 @@
 # Usage limits and session loss: circuit-breaker SOP
 
-What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022; the report path is task session to orchestrator to owner, and only the orchestrator pushes; no number or threshold changes). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
+What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.3, 2026-12-25 (1.3: the one timer, the pull of work in ADR 0024, is not a limit watch; no number or threshold changes). Earlier: 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022; the report path is task session to orchestrator to owner, and only the orchestrator pushes; no number or threshold changes). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
 
 Disposition:
 - **Adopt** the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns): closed, open, half-open.
@@ -55,7 +55,7 @@ Then commit what is finished, so no work lives only in the session. A task sessi
 | The task session that tripped it | The orchestrator | One message: breaker, model, reset time, the checkpoint's path |
 | The orchestrator | The owner | One line per breaker, not per session, plus a button card only if there's a choice. A **usage reset or extra usage is the owner's spend decision** (class O); the orchestrator offers it as an option, never as a default, and no agent buys or triggers it |
 
-There is no scheduled check (ADR 0022). A limit is reported once, when the orchestrator learns of it, and not again until the breaker's state changes.
+There is no scheduled check of limits (ADR 0022). The one timer, the 30-minute pull of work (ADR 0024), does not watch limits. A limit is reported once, when the orchestrator learns of it, and not again until the breaker's state changes.
 
 **When the session's own model is the one that's out,** it can't send its report. Then:
 - the orchestrator writes the report for it, from that session's last checkpoint (section 3) and its visible state (the error, branch heads, PR state);

@@ -34,7 +34,7 @@ Option 2. ADR 0002's decision stands: Martin's rules are the default, and the de
 - C3 and C4 stand under "Named exception (decided)", so the new text comes into the standard only with the owner's yes: this record becomes Accepted in the same pull request, before it is merged.
 - A reviewer can apply the C3 exception with a test and record it by name.
 - The C4 exception states how far it is agreed. A team that wants no internal-interface comments is not in breach.
-- The foundation's version line is not changed by this record; the orchestrator decides the bump together with other open changes.
+- The foundation's version line goes from 0.2 to 0.3 with this change.
 
 ## Not verified
 

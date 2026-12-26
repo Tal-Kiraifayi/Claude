@@ -22,9 +22,11 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
 | [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Superseded by 0022 |
-| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022 |
+| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022 and 0024 |
 | [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md) | The orchestrator watches the decision desk and tells the owner directly when a card holds it up | Accepted, amended by 0022 |
 | [0021](0021-review-bot-only-for-code.md) | The automated review bot reviews code, scripts, pipelines and configuration only | Accepted |
-| [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted |
+| [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted, point 6 amended by 0024 |
 | [0023](0023-model-upgrades.md) | Sessions move to a newer model at the cheapest moment, under a decision table | Accepted |
+| [0024](0024-pull-work-enforced-by-hooks.md) | Pulling work is enforced by a hook and a timed pull, with limits by lane and merges of documents and tests on the gates; amends 0019 and 0022 | Accepted |
 | [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
+| [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
