@@ -1,6 +1,6 @@
 # 0022. A flat session model: one orchestrator, bounded task sessions that end
 
-- Status: Accepted (owner, 2026-12-23). It supersedes [0018](0018-decision-desk-and-harness-orchestrator.md) and amends [0019](0019-pull-model-and-plan-approved-merges.md) and [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md).
+- Status: Accepted (owner, 2026-12-23). It supersedes [0018](0018-decision-desk-and-harness-orchestrator.md) and amends [0019](0019-pull-model-and-plan-approved-merges.md) and [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md). Point 6 and option 4 are amended by [0024](0024-pull-work-enforced-by-hooks.md) (2026-12-25): one 30-minute timer that pulls work while the session is up.
 - Date: 2026-12-23 (the owner's answers are dated 2026-12-16 and 2026-12-17)
 - Decider: owner
 
@@ -21,7 +21,7 @@ On 2026-12-16 and 2026-12-17 the owner reviewed the chain and chose a flatter on
 1. **The flat model.** One orchestrator plans, briefs, checks and keeps the records. Bounded task sessions do the work and end. Chosen by the owner.
 2. **Keep the 0018 chain and trim its watches.** Not chosen. The cost the owner named is the communication between long-lived layers, and trimming a watch leaves the layers.
 3. **A flat model with no exception for complex work.** Not chosen: the owner allowed a temporary orchestration node for a complex piece of work.
-4. **A scheduled heartbeat that wakes the orchestrator** (the proposal in pull request #44 offered one as a stopgap). Not chosen: see "No scheduled check" below.
+4. **A scheduled heartbeat that wakes the orchestrator** (the proposal in pull request #44 offered one as a stopgap). Not chosen: see "No scheduled check" below. *Amended 2026-12-25 by [0024](0024-pull-work-enforced-by-hooks.md): the owner has since chosen a timed wake that pulls work, not one that watches other sessions.*
 
 ## Decision
 
@@ -49,6 +49,7 @@ The owner's rule of 2026-12-16 is quoted in the Context above.
    - **Reading:** a task is sized so that a low-effort session can finish it without a design decision, and "everything" means every task session, not the orchestrator. The orchestrator's own model is not decided here.
 5. **Independent check.** Before a merge that needs no owner go, a fresh reviewer session (one that did not write the brief or the change) and Codex both review. (Owner: "Fresh reviewer + Codex (Recommended)".)
 6. **No scheduled check.** The orchestrator is not woken by a timer to look at the state of the work. (Owner: "No scheduled check".) This amends ADR 0020; see below.
+   - **Amended 2026-12-25 by [ADR 0024](0024-pull-work-enforced-by-hooks.md).** The owner's words above stay as given on 2026-12-17. On 2026-12-25 the owner answered "Yes, while session is up (Recommended)" to a timed wake every 30 minutes that pulls work. The timed wake pulls work; it is not a watch on a card, a hung task or another session, so the rest of this point stands.
    - **Reading:** a task session that finishes, times out or fails reports to the orchestrator as part of its own run, and the orchestrator reads the board when it starts and after each task. The owner's answers give no rule for a task that hangs; the proposal bounds one with a wall-clock timeout and a budget cap, and this record leaves the values to the playbook.
 7. **Open: more than one orchestrator.** The owner has since allowed more than one orchestrator at a time, as peers with a shared board. That arrangement is still a proposal in its own repository and is not decided here.
 

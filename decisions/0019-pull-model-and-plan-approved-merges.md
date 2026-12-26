@@ -1,6 +1,6 @@
 # 0019. Pull model: ready items from an approved plan, worked one after another, merged as standard changes
 
-- Status: Accepted; amended by [0022](0022-flat-session-model.md) (who releases and who merges)
+- Status: Accepted; amended by [0022](0022-flat-session-model.md) (who releases and who merges) and by [0024](0024-pull-work-enforced-by-hooks.md) (work limit by lane; documents-only and tests-only pull requests merge on the gates)
 - Date: 2026-12-08
 - Decider: owner
 
@@ -63,4 +63,5 @@ Disposition:
   - **Known limit:** plan membership is checked differently per project. One project checks it against a pinned plan commit; the other checks it against the decision desk's recorded list, which isn't pinned in the repo.
   - A head that moved only by an update-branch keeps its go when the patch-id is unchanged, there is no conflict and checks are green (the owner's update-only rule).
 - **Amendment, 2026-12-09 (owner, on the decision desk's card, relayed by the desk).** Question: "Standing rule for the future: a defect fix that brings code back in line with an existing security requirement, and changes no control, policy or permission, counts as part of the plan item (no card). Security controls, policies and permissions still come to you." Answer: "Yes, make it standing (Recommended)". Card text: "Fewer cards; still listed in the digest". It narrows the security exception above for items of Hallonia's and MEEP's approved plans only (H7). Each use is listed in the daily digest. Source case: a review finding in a plan item, where a secret could be left unwiped in freed memory; the fix restored the project's existing memory rule.
+- **Amendment, 2026-12-25 (owner, on button cards; see [ADR 0024](0024-pull-work-enforced-by-hooks.md)).** Two changes. (1) The limit on work running at once is by lane: up to 4 task sessions on documents, tests, Python and refactors, and 1 on Minecraft server runs; a row that waits for a server run or for the owner holds no slot. One item per task session still holds. (2) A pull request that changes only documents or tests merges without a card once every gate passes, and is listed in the orchestrator's report so the owner can veto. The exceptions list is unchanged. The owner's words are quoted in ADR 0024.
 - Revisit after the first epic run under this model on each project.
