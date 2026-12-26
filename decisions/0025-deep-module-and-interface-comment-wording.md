@@ -13,7 +13,7 @@ What was read: the written discussion "A Philosophy of Software Design vs Clean 
 What was not read: the book's own text. Nothing here is attributed to the book's chapters.
 
 What the discussion shows (Verified against the public source):
-- Method length: Ousterhout says decomposition "can be taken too far". Martin says "I'd rather err on the side of decomposition" and gives a test for a poor extraction: "The implementation is not more deeply detailed than the interface." Both treat the gap as one of "relative weighting".
+- Method length: Ousterhout says decomposition "can be taken too far". Martin says "I'd rather err on the side of decomposition" and gives a test for a poor extraction: "The implementation is not more deeply detailed than the interface." Martin calls the gap one of "relative weighting".
 - Comments: Ousterhout says interfaces cannot be defined without comments. Martin agrees for public APIs, sees "little need to comment interfaces that are internal to the team", and wants implementation comments only "when the code is nonobvious".
 
 ## Options considered
