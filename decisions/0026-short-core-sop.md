@@ -1,6 +1,6 @@
 # 0026. The SOP is a short core; the rest is read on its trigger
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-26, on a card: "Yes, once cleared")
 - Date: 2026-12-26
 - Decider: owner
 
@@ -22,6 +22,8 @@ Disposition: **Adopt** progressive disclosure (Agent Skills specification).
 - `standards-register.md` holds sections 3 and 12 and the version history; `design-standard.md` holds sections 4 to 6 and 8 to 11. The numbers stay, so "SOP §5" still finds its text.
 - Section 1 gains "answer the owner first", above the numbered principles, and is shortened; so is section 2. Their rules and numbers stay.
 - Section 7 and the TPM SOP say the same about owner questions: one decision per question, at most four at a time, never in the text of a reply (owner, 2026-12-26).
+
+- `model-upgrade.md`: the auto-compact window moves with the session to a newer model; effort stays at the default. Context length, not the rules, was the larger cost.
 
 ## Consequences
 
