@@ -35,7 +35,7 @@ More parallel work also means more pull requests waiting for the owner's yes. Ev
 | Work limit | Kanban WIP limits | Adapt | One limit per lane (light, server) instead of one for all rows; rows that wait hold no slot |
 | Ready rows ahead of the sessions | Theory of Constraints Drum-Buffer-Rope (the ready buffer) | Adopt | The picker keeps the ready buffer pulled into free slots; the owner's decisions stay the drum |
 | Merge of documents and tests | ITIL change enablement, standard change | Adopt | A pre-authorized, low-risk, repeatable change that passes every gate |
-| No scheduled check | ADR 0022 point 6 | Amended on the owner's decision | See "What it amends" |
+| Timed pull of work | Kanban pull; ADR 0022 point 6 (no scheduled check), itself a Deviate from ADR 0018's scheduled watch | Adapt | One timer is allowed, for pulling work only; the watch on cards, hung tasks and other sessions stays off |
 
 ### The owner's answers (2026-12-25)
 
@@ -54,9 +54,10 @@ More parallel work also means more pull requests waiting for the owner's yes. Ev
 ### What this record decides
 
 1. **A hook runs the picker** at start, on resume, after each compaction and when a turn ends, in the orchestrator's session only. The orchestrator cannot end a turn with a free slot and a free row unless it states why. The hook and the picker have tests (tier 0). (Owner, answer 1.)
+   - **Reading:** the owner's card says "a PO session"; PO is the owner's local name for the orchestrator's session, and this repository uses the standard term.
 2. **A timed pull.** While the session is up, the orchestrator wakes every 30 minutes and the picker decides what to start. While the owner is away, only work that needs no decision is started, and it ends as draft pull requests for one morning card. The timer stops if the PC or the app restarts. (Owner, answer 2.)
    - **Reading:** the timed wake is a pull of work, not a watch on other sessions. It does not check on a card, a hung task or another session, so the "no scheduled check" of ADR 0022 stays true for those. It ends the owner's 2026-12-17 answer only for pulling work.
-   - **Reading:** "away" is when the owner is not "there" in the sense of ADR 0020 and ADR 0022 (wrote or answered in the last 60 minutes and has not said they are leaving).
+   - **Reading:** "away" is when the owner is not "there" in the sense of ADR 0020 and ADR 0022 (wrote or answered in the last 60 minutes and has not said they are leaving). The owner's word is "Overnight"; this record reads it as any time the owner is away, because the reason (no decision can be asked) is the same.
 3. **Limits by lane.** Up to 4 task sessions in the light lane (documents, tests, Python, refactors) and 1 in the server lane (Minecraft server runs). A row that waits for a server run or for the owner holds no slot. The 4 rises by one per day only while most tasks pass their check the first time. (Owner, answer 3.)
    - **Reading:** "most" means more than half of the tasks finished that day, by the first-pass rate in the report (playbook 5.6). The owner gave no number.
    - **Reading:** a row's lane is set when the orchestrator writes the brief; a row with no lane is light.
@@ -68,8 +69,8 @@ More parallel work also means more pull requests waiting for the owner's yes. Ev
 
 - **ADR 0022, point 6 ("No scheduled check") and option 4.** "No scheduled check" now excludes one timer: the 30-minute pull of work while the session is up. The owner's words of 2026-12-17 stay as written and are the history. Everything else in point 6 stands: no timer looks at a card, a hung task or another session.
 - **ADR 0019, "Pull loop" ("WIP limit: one item per builder", amended by 0022 to one item per task session).** The limit on sessions running at once is by lane (point 3). One item per task session still holds.
-- **ADR 0019, "Merge as a standard change" and "Exceptions that still need the owner's go".** Plan-approved items still merge on the gates. A pull request of documents only or tests only now merges on the gates whether or not it belongs to an approved plan item. The exceptions list stands, and a document that changes a standard, policy or heuristic still needs the owner's go (it is a change to a standard).
-  - **Reading:** a pull request in this repository that edits a standard, a heuristic or an ADR changes a standard or policy, so the exceptions list keeps it as an owner go even though its files are documents. The owner's words say "documents or tests" without this carve-out; the carve-out is the existing exception in 0019.
+- **ADR 0019, "Merge as a standard change" and "Exceptions that still need the owner's go".** Plan-approved items still merge on the gates. A pull request of documents only or tests only now merges on the gates whether or not it belongs to an approved plan item. The exceptions list stands.
+  - **Reading** (ADR 0024, for the owner to confirm): a document that changes a standard, policy, heuristic or decision record still needs the owner's go. It is a Reading of the existing exceptions list: a pull request in this repository that edits a standard, a heuristic or an ADR changes a standard or policy, so it keeps an owner go even though its files are documents. The owner's words say "documents or tests" without this carve-out; the carve-out is the existing exception in 0019.
 
 ## Consequences
 

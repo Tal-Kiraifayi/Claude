@@ -1,6 +1,6 @@
 # 0020. The orchestrator watches the decision desk and tells the owner directly when a card holds it up
 
-- Status: Accepted; amended by [0022](0022-flat-session-model.md) (no scheduled check, no desk)
+- Status: Accepted; amended by [0022](0022-flat-session-model.md) (no scheduled check, no desk); see also [0024](0024-pull-work-enforced-by-hooks.md), which allows one timer that pulls work
 - Date: 2026-12-10
 - Decider: owner
 

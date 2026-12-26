@@ -96,12 +96,12 @@ Good:
 - Fewer long-lived sessions, so fewer full-context reads at the receiving end of each hand-off. (A reason given by the owner and the proposal; not measured here.)
 - A task's state lives in its brief and result, so an ended session loses nothing.
 - The maker and the checker stay separate for merges: a task session or a node never merges, and a fresh reviewer and Codex check.
-- No timer-driven waking, so no tokens spent on ticks that find nothing.
+- No timer-driven waking, so no tokens spent on ticks that find nothing. *(Amended 2026-12-25 by [0024](0024-pull-work-enforced-by-hooks.md): one timer, the 30-minute pull of work, is allowed; its cost is measured there.)*
 
 Bad or risky:
 - One orchestrator is a single point of failure for the records, the decision queue and the merges. Its files must be current at all times, so a restart or compaction at any moment loses nothing.
 - The orchestrator now holds the desk's duties and so its context grows faster. It can carry owner decisions only as accurately as it keeps them in files.
-- With no scheduled check, a hung task or a card the owner has not seen is noticed only when the orchestrator next runs. The cost of a missed check is not measured.
+- With no scheduled check, a hung task or a card the owner has not seen is noticed only when the orchestrator next runs. The cost of a missed check is not measured. *(2026-12-25, [0024](0024-pull-work-enforced-by-hooks.md): still true; the one timer allowed there pulls work and does not look at tasks or cards.)*
 - A low-effort task session on work that has judgement in it will guess. The mitigation is the sizing rule and the retry ladder; the first-pass rate decides whether it works.
 - The orchestrator is both the planner of the work and the one who merges it. The fresh reviewer and Codex are the independent part.
 - ADR 0019's wording changes under a plan the owner already approved. The amendments are readings of the flat model.
@@ -110,6 +110,6 @@ Bad or risky:
 
 - Savings: none are claimed. The proposal in pull request #44 reports that a 5-minute stall watch took about 40% of one orchestrator session's spend over ten days, weighted by token price, from that session's own transcript. That is the cost of one watch under the old model, from one session; it is not a saving of the flat model, and it has not been re-run for this record.
 - The proposal also reports the start-up cost of a short session on one workstation (measured 2026-12-16): about 76,000 tokens written to the cache cold with the default profile, against about 18,000 for a slim profile. That is one machine and one set of plugins, and it supports keeping task sessions small; it does not give a flat-model total.
-- Not measured yet: tokens per finished task against the same work in one session, the first-pass rate of Sonnet at low effort, retries and escalations per task, owner interruptions per day, how long a hung task sits unnoticed with no scheduled check, and whether the change failure rate of ADR 0019 holds with the new gates.
+- Not measured yet: tokens per finished task against the same work in one session, the first-pass rate of Sonnet at low effort, retries and escalations per task, owner interruptions per day, how long a hung task sits unnoticed with no scheduled check, and whether the change failure rate of ADR 0019 holds with the new gates. *(2026-12-25, [0024](0024-pull-work-enforced-by-hooks.md): the cost of the one timer, picker runs per active hour, is now measured there.)*
 - How a subscription's usage limit weighs cached tokens is not documented, per the proposal.
 - Revisit after a week of these measures.
