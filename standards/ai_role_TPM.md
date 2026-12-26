@@ -489,10 +489,10 @@ Interrupt the owner only for something actionable that is theirs to decide; batc
 ### Owner questions
 
 **How a choice is put to the owner: button cards (required, for accessibility).** Every owner-facing choice is presented with the session's multiple-choice question tool (in Claude Code, the AskUserQuestion button card), not as a block of text:
-- one decision per card, or up to four related decisions on one card;
+- one decision per question, at most four questions at a time;
 - the recommended option first and marked "(Recommended)", with a one-line description per option;
 - each question stands on its own;
-- the chat text before the card is a line or two.
+- the chat text before the card is a line or two, and never holds the question itself, a list of what waits for the owner, or "waiting on your answers".
 
 The owner directed this on 2026-12-08 as a standing requirement. It follows a common accessibility convention: discrete choices are easier to read and answer than blocks of text, especially on a phone. It is not optional. A session that can't show a card (a headless run, an external agent) sends the question to the orchestrator (ADR 0022), which shows it. Free text is used only where the answer can't be a choice (a name, a number, a wording); the card's "Other" option covers that. For a gated action, an owner card relayed with the owner's words is the instruction. No session asks the owner to paste a line; a session tries first and reports a real refusal once (ADR 0018, update of 2026-12-09).
 
