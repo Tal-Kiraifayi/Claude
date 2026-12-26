@@ -9,7 +9,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | Event | Open |
 |---|---|
 | Before designing, writing or reviewing any code, script, IaC, pipeline, skill, prompt, decision table or agent | `clean-code-foundation.md` (`gof-patterns.md` for the patterns) |
-| Before designing or reviewing a solution or a process, and before any change to a tier 1 table or an invariant | `design-standard.md` (sections 4 to 6 and 8 to 11) |
+| Before designing or reviewing a solution, an agent, a decision table or a process, and before any change to a tier 1 table or an invariant | `design-standard.md` (sections 4 to 6 and 8 to 11) |
 | Before designing, building, reviewing or operating an agent or a multi-agent system | also `agent-lifecycle-standards.md` |
 | A concern needs its established standard, or a standard was revised | `standards-register.md`: search section 3; for a revision, section 12 |
 | Before creating, storing, handing over, using, rotating or revoking a secret; as soon as one may have leaked; when a repository is set up | `secrets-management-standards.md` (new repository: section 11) |
@@ -25,7 +25,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | A planned handover or restart | the same, section 4 |
 | A decision that may be class H | `decision-heuristics.md` |
 | Work is pulled, or a pull request is ready to merge | register row "Pull model" |
-| A pull request needs a review | register row "Automated review bot": code only, never documents only |
+| A pull request needs a review | register row "Automated review bot": for code, scripts, pipelines or configuration; skipped for documents only |
 | Start, in a Minecraft mod project | register row "Minecraft mod build and test": version check and report |
 | Briefing a worker, auditing, reporting | `ai_role_TPM.md`; for several sessions `../playbooks/session-harness-playbook.md` |
 
