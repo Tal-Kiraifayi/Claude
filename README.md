@@ -10,7 +10,9 @@ The premise: agent work deserves the same standardization that design patterns a
 |---|---|
 | [standards/clean-code-foundation.md](standards/clean-code-foundation.md) | The base layer: GoF design principles and Martin's Clean series, 31 principles with IDs |
 | [standards/gof-patterns.md](standards/gof-patterns.md) | All 23 GoF patterns, applied to code, scripts, IaC and agents |
-| [standards/agentic-engineering-standards.md](standards/agentic-engineering-standards.md) | The SOP loaded into every session: comply or explain, standards register, solution type, tiered decisions, curation, maturity, definition of done |
+| [standards/agentic-engineering-standards.md](standards/agentic-engineering-standards.md) | The SOP loaded into every session: principles, comply or explain, how agents work, and which page to open when |
+| [standards/design-standard.md](standards/design-standard.md) | Read before designing: solution type, tiered decisions, curation, maturity, measures, definition of done, anti-patterns |
+| [standards/standards-register.md](standards/standards-register.md) | The established standard for each concern, the sources and the SOP's version history |
 | [standards/agent-lifecycle-standards.md](standards/agent-lifecycle-standards.md) | Read before building or running an agent: worth-it check, ownership, orchestration rules, testing, change, monitoring, incidents, cost |
 | [standards/secrets-management-standards.md](standards/secrets-management-standards.md) | Read before creating, handing over, rotating or revoking a secret, or when one leaks: where secrets live, inventory, lifecycle and cryptoperiods, verification, agent-session rules, leak response, emergency access, project onboarding |
 | [standards/ai_role_TPM.md](standards/ai_role_TPM.md) | The AI TPM role SOP, the orchestrator's method: how one orchestrator briefs task sessions that end, its loop, work-order template, audits, learning loop, reporting and escalation, with a project overlay |
