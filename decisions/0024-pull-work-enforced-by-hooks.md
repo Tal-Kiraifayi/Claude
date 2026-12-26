@@ -16,7 +16,7 @@ More parallel work also means more pull requests waiting for the owner's yes. Ev
 
 ## Options considered
 
-1. **Hooks run the work-picker, a timed pull while the session is up, limits by lane, and documents-and-tests merges on the gates.** Chosen on four cards (below).
+1. **Hooks run the work-picker, a timed pull while the session is up, limits by lane, and documents-and-tests merges on the gates.** Chosen in four answers on one card (below).
 2. **A checklist only.** Not chosen: that is the rule that failed. A checklist is again a document that depends on memory.
 3. **No timed wake.** Not chosen: the orchestrator would pull work only when something already woke it, and nothing wakes it while the owner is away.
 4. **Cloud runs while the PC is off.** Left for later: not decided here.
