@@ -24,7 +24,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | Before a push, a task's start or end, a card, a stop or cancel, a long run | `session-restart-and-resume.md`, section 3: checkpoint first |
 | A planned handover or restart | the same, section 4 |
 | A decision that may be class H | `decision-heuristics.md` |
-| A worker or planner model made a decision that will come up again; each release or sprint review | `design-standard.md`, section 6: log it; at the review, turn the repeats into rules |
+| Every worker or planner model decision (tiers 2 and 3); each release or sprint review | `design-standard.md`, section 6: log each decision; at the review, recurring escalations with the same answer become candidate rules |
 | Work is pulled, or a pull request is ready to merge | register row "Pull model" |
 | A pull request needs a review | register row "Automated review bot": for code, scripts, pipelines or configuration; skipped for documents only |
 | Start, in a Minecraft mod project | register row "Minecraft mod build and test": version check and report |
