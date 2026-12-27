@@ -21,7 +21,7 @@ One method for every project; each project adds only an overlay of its own value
 | Check a deliverable or a report | SOP section 8 |
 | Audit what was built against what was asked | SOP section 9 |
 | Record a lesson or a retrospective | SOP section 10; [templates/lessons-register.md](templates/lessons-register.md), [templates/retrospective-day.md](templates/retrospective-day.md) (the board replaces a dispatch log: playbook section 3a) |
-| Merge (the orchestrator does it, never a task session), on the owner's go for that pull request at that head, or on plan approval (ADR 0019) | `bash scripts/merge-gated.sh <owner/repo> <pr> <approved-sha> [--check-only] [--plan <plan>@<version>]` from this skill's folder. For a plan-approved merge add `--plan`: the merge commit then carries `Approved-Plan` and `Approved-Head` trailers and the MERGED line ends with the plan; the script records the plan version you name and does not check that it exists or was approved. It waits while checks are pending (`GATE_TIMEOUT`, default 600 seconds; `GATE_INTERVAL`, default 20; `GATE_READ_TIMEOUT` per read, default 60) and refuses at once on a failed or cancelled check |
+| Merge (the orchestrator does it, never a task session), on the owner's go for that pull request (SOP section 1), or on plan approval (ADR 0019) | `bash scripts/merge-gated.sh <owner/repo> <pr> <approved-sha> [--check-only] [--plan <plan>@<version>]` from this skill's folder. For a plan-approved merge add `--plan`: the merge commit then carries `Approved-Plan` and `Approved-Head` trailers and the MERGED line ends with the plan; the script records the plan version you name and does not check that it exists or was approved. It waits while checks are pending (`GATE_TIMEOUT`, default 600 seconds; `GATE_INTERVAL`, default 20; `GATE_READ_TIMEOUT` per read, default 60) and refuses at once on a failed or cancelled check |
 | Design or review code | [reference/clean-code-foundation.md](reference/clean-code-foundation.md), [reference/gof-patterns.md](reference/gof-patterns.md) |
 
 ## Role cards in this plugin
@@ -32,7 +32,7 @@ One method for every project; each project adds only an overlay of its own value
 
 - A confirmed project standard outranks this method inside its project; the overlay records the difference.
 - The brief names the model and effort (SOP section 7.2), and the launch passes them. A card starts on its front matter, Sonnet at low effort, so pass any other model or effort at launch, and check in the result that it ran on it. A project's confirmed model rule wins through its routing row.
-- The checker is never the maker. A task session's result is a finding until the orchestrator has checked it. A task session commits locally, where its card allows git, and never pushes, opens or merges a pull request.
-- Merge only through the merge gate, by the orchestrator, on the owner's go for that pull request at that head, or on plan approval (ADR 0019).
+- The checker is never the maker. A task session's result is a finding until the orchestrator has checked it. A task session commits, or opens a draft from its own branch if its brief says so, and never marks ready or merges.
+- Merge only through the merge gate, by the orchestrator, on the owner's go for that pull request (SOP section 1), or on plan approval (ADR 0019).
 - Replying to or resolving review threads on a public repository needs the owner's go, unless a confirmed project rule says who does it (SOP section 4; the overlay names the rule).
 - Escalate by SOP section 12: the owner decides scope, policy, money, access, anything public or irreversible, pending decisions, gaps in the spec, missing stage gates, and how it feels to use; anything unresolved goes to the owner too.

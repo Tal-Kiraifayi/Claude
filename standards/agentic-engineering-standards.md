@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.9, 2026-12-26. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.9.1, 2026-12-27. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 

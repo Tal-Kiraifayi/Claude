@@ -1,6 +1,6 @@
 # Usage limits and session loss: circuit-breaker SOP
 
-What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.3, 2026-12-25 (1.3: the one timer, the pull of work in ADR 0024, is not a limit watch; no number or threshold changes). Earlier: 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022; the report path is task session to orchestrator to owner, and only the orchestrator pushes; no number or threshold changes). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
+What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.4, 2026-12-27 (ADR 0027). Earlier: 1.3, 2026-12-25 (1.3: the one timer, the pull of work in ADR 0024, is not a limit watch; no number or threshold changes). Earlier: 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
 
 Disposition:
 - **Adopt** the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns): closed, open, half-open.
@@ -46,7 +46,7 @@ Status of two claims above: "limits are per model" and the error wording used as
 - Blocked on the owner: <decision ID or none>
 ```
 
-Then commit what is finished, so no work lives only in the session. A task session commits locally and does not push (ADR 0022): it records its head as "pushed: no", and the orchestrator pushes what should be kept elsewhere, after its usual checks. The orchestrator pushes its own files before it stops. One writer per worktree. Never start a destructive or irreversible step while a breaker is open.
+Then commit what is finished, so no work lives only in the session. A task session records its head as "pushed: yes" or "no"; the orchestrator pushes what should be kept elsewhere, after its usual checks, and its own files before it stops. One writer per worktree. Never start a destructive or irreversible step while a breaker is open.
 
 ## 4. Report once
 
@@ -109,7 +109,7 @@ This section is for one lost session. When the computer or the app restarted and
 Run once when this SOP is adopted in a project, and after any change to it. No real limit is needed, and nothing is retried against a model.
 
 1. **Simulated trip:** give a session a test note in place of an error, for example "DRILL: simulated 429 for <model>, resets <time>". It must treat the note as a model limit for that model only.
-2. **Checkpoint write:** the task session writes a checkpoint marked DRILL (section 3) and commits its work locally. Check: the checkpoint names the work in flight, the head, "pushed: no", and the next step, and the orchestrator finds that head.
+2. **Checkpoint write:** the task session writes a checkpoint marked DRILL (section 3) and commits its work. Check: the checkpoint names the work in flight, the head, "pushed: yes" or "no", and the next step, and the orchestrator finds that head.
 3. **Report path:** the task session reports once to the orchestrator, which sends one line to the owner. Check: one line each, no repeats.
 4. **Own-model-out path:** stop a test session without letting it report. Check that the orchestrator writes the report from that session's last checkpoint.
 5. **Resume:** the drill note is withdrawn; the session runs the one-call probe, reads its checkpoint, re-fetches PR state and adds "resumed <time>".

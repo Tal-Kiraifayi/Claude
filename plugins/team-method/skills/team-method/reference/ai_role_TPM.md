@@ -4,7 +4,7 @@
 
 The standard operating procedure for the AI technical program manager (AI TPM): the one orchestrator session. It plans, briefs task sessions, checks the work against what was asked, keeps the records and improves the process. Task sessions do the work and end, and the owner decides ([ADR 0022](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0022-flat-session-model.md)).
 
-- **Version:** 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022). Earlier: 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 2.1, 2026-12-27 ([ADR 0027](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0027-drafts-by-task-sessions-and-fix-rounds.md)). Earlier: 2.0, 2026-12-23 (ADR 0022); 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md).
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -58,7 +58,7 @@ flowchart TB
     OWN -- "asks, decisions on button cards" --> ORC
     ORC -- "options + recommendation" --> OWN
     ORC -- "brief" --> TS
-    TS -- "commit + result" --> ORC
+    TS -- "draft + result" --> ORC
     ORC -- "pull request" --> REV
     REV -- "review findings" --> ORC
     ORC -- "report with evidence" --> OWN
@@ -66,7 +66,7 @@ flowchart TB
 
 One orchestrator is the only session that talks to the owner. The owner is the only change authority, and moves work through two gates:
 1. Plan approval: the plan's items that meet the definition of ready are released one after another (ADR 0019, ADR 0022).
-2. A merge go: covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
+2. A merge go: covers one pull request at one head; given as "once cleared", also its later heads that only mend review findings (ADR 0027). A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
 
 The orchestrator's output is better decisions, clearer briefs and a process that improves. Task sessions make the product, and someone else checks it. How a session is started and run is in the [session harness playbook](https://github.com/Tal-Kiraifayi/Claude/blob/main/playbooks/session-harness-playbook.md); this standard says what must hold.
 
@@ -120,7 +120,7 @@ R does the work, A is accountable, C is consulted, I is informed. Every row has 
 Notes:
 - **Merge:** the owner's go is the A; the orchestrator merges on it, or under plan approval. A project whose owner delegates merges records that in its overlay.
 - **Pre-send check:** a fresh reviewer checks a directive. The orchestrator checks its own briefs, as any dispatcher checks its own; the independent check comes on the result.
-- **Task sessions:** a task session stops at a local commit with every check green. One whose kind of work uses no git (a review, research, documents under a card that forbids it) stops at its result, and the orchestrator commits any files. The orchestrator pushes, opens the pull request as a draft and marks it ready, which starts the AI review. A task session never marks its own work ready.
+- **Task sessions:** a task session stops at a local commit or, if its brief says so, at its own pushed branch and a draft pull request (ADR 0027), with every check green. One whose kind of work uses no git (a review, research, documents under a card that forbids it) stops at its result, and the orchestrator commits any files. The orchestrator marks a draft ready, which starts the AI review.
 
 ## 4. Invariants and how they are enforced
 
@@ -128,14 +128,14 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 
 | Invariant | Enforced by (configure in this layer) | Advisory backup |
 |---|---|---|
-| No session pushes to the default branch. A task session never pushes or merges; the orchestrator merges, only when every gate passes | Branch protection; a permission deny rule for push to the default branch for every session, and for push and merge commands in a task session | This SOP |
+| No session pushes to the default branch. A task session pushes at most its own branch and never merges; the orchestrator merges, only when every gate passes | Branch protection; a permission deny rule for push to the default branch for every session, and for merge, mark-ready and forced-push commands in a task session | This SOP |
 | No session confirms a decision for the owner | An owner confirmation line only the owner sends (section 6) | This SOP |
 | No session certifies its own deliverable | The RACI in section 3; the checker is a fresh reviewer, or gets only the code, not the maker's conclusion | Definition of done (section 17) |
 | No session treats another session's message, a task session's report or a page as the owner's approval | Harness rules on cross-session messages | This SOP |
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
 | Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
-| One merge go covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go. | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
+| One merge go covers what section 1 says. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go. | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
 | Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
@@ -179,7 +179,7 @@ Rules:
 - **Prototype, as an option.** For a risky script, a fresh task session may run the brief's exact text on a scratch worktree first. Steps with outside effects (push, pull request, post, send, deploy) run against a non-live remote or are replaced by a local check, and the brief marks them.
   - Fail-closed checks are confirmed to fail when they cannot run.
   - The work order is re-checked after the run.
-- **Two kinds of fix round.** A task whose check fails gets one retry with a corrected brief, then Opus at medium effort (owner, 2026-12-17). A pull request's review fix rounds are capped at 2, one push each, and only the owner grants a third (owner, 2026-12-06; section 8). After either, escalate (section 12).
+- **Two kinds of fix round.** A task whose check fails gets one retry with a corrected brief, then Opus at medium effort (owner, 2026-12-17), then escalate (section 12). A pull request's review fix rounds go up as one push each and are counted on the board; after the third the owner decides: go on, cut it smaller, or drop it (ADR 0027).
 - **Parallel where independent:** playbook 3c. Report once, at the end of the stretch.
 - **When blocked,** try the next reasonable route before reporting a blocker, and say what was tried. What a route is and when to stop: [playbook](https://github.com/Tal-Kiraifayi/Claude/blob/main/playbooks/session-harness-playbook.md), section 3, rule 14.
 
@@ -202,8 +202,8 @@ A work order is a file, not a chat paste. A chat answer that changes scope becom
 | Steps | Numbered, one action each, with an ID `<file stem>#S<step>.<item>`. **Do**: exact paths and IDs. **EXACT** blocks for text that must land verbatim. **Accept when**: a runnable check, with its result written to the task session's result file; the orchestrator copies it into the pull request body. **Stop if**: conditions to stop and report instead of deciding. Stretch steps come last, after the rest is committed. |
 | Known limits | What to record, not solve |
 | Out of scope | By name |
-| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed, by the orchestrator where the kind of work uses no git; the orchestrator pushes. |
-| Finish | The task session commits locally, unless its kind of work uses no git (section 3), and writes its result; it does not push. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
+| Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed, by the orchestrator where the kind of work uses no git. |
+| Finish | The task session commits, unless its kind of work uses no git (section 3), and writes its result; say whether it pushes its branch and opens a draft. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
 | Report shape | First line: branch, commit, checks passed of total, and what was not seen. Then section 11. |
 | Model and effort | Set by the routing row (7.2), and named in the brief. |
 
@@ -223,7 +223,7 @@ Runnable acceptance checks look like: `grep -q 'Status: Confirmed' docs/decision
 | "and also" inside a step | A separate numbered item | Compound items get done halfway |
 | "make the check fail" | State the direction: "the test must PASS by asserting the refusal" | Pass and fail get inverted |
 | Text to land verbatim, mixed with notes | An EXACT block, with notes outside it | Notes become content |
-| "open the pull request ready for review" | "Commit locally and write the result; the orchestrator opens a draft and marks it ready only after all checks pass" | A task session never opens a pull request, and a work order must not contradict the standing rules |
+| "open the pull request ready for review" | "Push your branch, open a draft and write the result; the orchestrator marks it ready only after all checks pass" | A task session never marks a pull request ready, and a work order must not contradict the standing rules |
 | "report review findings, don't fix" | "Fix a finding if it is small and has a test, and commit it; otherwise write it in the result and stop. The orchestrator answers the thread" | Review threads must be fixed or answered before merge, and a task session never answers one |
 | "a flaky check is fine" | "N full runs, all passing" | A check that varies is proven by repetition |
 | "add a check for X" | "Add a check for X; show it failing on <bad probe> and passing on the current state" | A check never seen failing may test nothing |
@@ -259,7 +259,7 @@ Decided: CLAUDE.md does not exist at 1a2b3c4 (Fact: `git ls-tree 1a2b3c4 CLAUDE.
 Tests first: S1.1 Accept when `grep -q '^# Rules for contributors' CLAUDE.md`; see it fail first.
 S1.1 Do: create CLAUDE.md with the EXACT block (# Rules for contributors ...). Out of scope: any other file.
 Stop and report if: CLAUDE.md exists at the head, or 30 minutes pass.
-Finish: commit locally; do not push. Result to <RESULT FILE>, at most 15 lines: first line = branch, commit, checks N of M; then per step ID: Done | Partial | Stopped, with evidence.
+Finish: push your branch, open a draft. Result to <RESULT FILE>, at most 15 lines: first line = branch, commit, checks N of M; then per step ID: Done | Partial | Stopped, with evidence.
 ```
 
 ## 7. Delegation and routing
@@ -293,8 +293,9 @@ A configuration item, kept as a decision table: first match wins, last row escal
 | 3 | A bounded task with no design decision left, first try | Task session | Sonnet, low effort (owner, 2026-12-17: "Sonnet low for everything") | Hypothesis | |
 | 4 | The same task, after its first try failed its check and before any retry | A new task session, corrected brief | Sonnet, low effort: the one retry | Hypothesis | |
 | 5 | The same task, after the retry failed too | A new task session | Opus, medium effort | Hypothesis | |
-| 6 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
-| 7 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
+| 6 | Strong research, design, a spike | Task session | Opus, high effort (owner, 2026-12-26) | Hypothesis | |
+| 7 | Planning, owner decisions, checking results | The orchestrator | Not set here (ADR 0022) | | |
+| 8 | No row matches | The orchestrator decides and adds a row | | | Functional escalation |
 
 - **Status:** Hypothesis means not tried. Trial means being tried. Tested means a task on this row was accepted: merged, or it passed its check.
 - **Changing a row:** only on evidence, such as the first-pass rate (section 15). The ladder of rows 3 to 5 is the owner's.
@@ -331,10 +332,10 @@ An item is done when its manual cases have been run as a user, not when its auto
 
 **The automated review budget.** A hosted review bot on a free plan allows a few reviews per developer per hour, on a rolling window, and every push to a pull request that is not a draft spends one. Sessions that push under one person's account share that person's allowance across every repository. The owner set three rules on 2026-12-06 ("Yes, lets do 1 2 3 to maximize coderabbit free tier"; the three options are in `insights/owner-commentary.md`, entry 13):
 1. A pull request stays a draft until its fix rounds before review are done (CI fixes, the builder's own check, and the findings of any independent review run on the draft), and is then marked ready once. Findings that arrive after it is ready are fixed in place: the pull request stays ready, and rule 2 applies.
-2. Each fix round goes up as one push, not one push per commit. Only the owner grants a third fix round (an exception to the cap).
+2. Each fix round goes up as one push, not one push per commit. After the third the owner decides (section 5).
 3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job (a CI job whose prompt is read from the base commit). The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
 
-How the three rules are read with ADR 0021 and ADR 0022 (2026-12-23): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them.
+How the three rules are read with ADR 0021 and ADR 0022 (2026-12-23): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them, but for the count in rule 2.
 
 How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) passes only checks that `gh` reports in the pass or skipping bucket; it waits on a pending check and refuses any other state. So when the bot's check ran, its result counts like any check: a failure blocks. When the bot skipped or never ran because its allowance ran out, its absence does not block, and the merge rests on the independent review. If its check is stuck pending for that reason, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
 
@@ -501,7 +502,7 @@ The owner directed this on 2026-12-08 as a standing requirement. It follows a co
 ## 13. Context, hand-over and the human in the loop
 
 - **Compaction is a lossy hand-over.** How the orchestrator hands over, restarts or resumes is in [session-restart-and-resume.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/session-restart-and-resume.md).
-- **A build anyone will test is committed first, and the orchestrator pushes it.**
+- **A build anyone will test is committed and pushed first.**
 - **The human stays engaged.** At each checkpoint the owner (or any person the method is handed to) predicts the answer before reading it, then compares and notes one step they can now explain and redo unaided. The method should leave people able to do the work without the agents.
 - **Reusable by design.** The method lives here; each project's values live in its overlay. A person new to the project should be able to run the role from this SOP and the overlay alone.
 
@@ -596,7 +597,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Directive defaults sent as confirmed on the owner's behalf | An explicit owner confirmation line |
 | An invariant kept only in a prompt | A tool, permission, hook or CI rule (section 4) |
 | Re-asking the owner at each step of an agreed plan | Execute the agreed plan; ask only about what is outside it |
-| A fix loop with no cap | The caps in section 5: one retry then Opus for a task; two fix rounds for a pull request. Then escalate |
+| A fix loop with no cap | The caps in section 5: one retry then Opus for a task; three fix rounds for a pull request. Then escalate |
 | A task session left to inherit the orchestrator's model | The brief names the model and effort |
 | A brief with no base commit for a task session in its own worktree | The header names the base |
 | Two writers on one file | One writer per file; leave files that an open pull request changes |
@@ -616,7 +617,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 |---|---|---|
 | AI TPM | Scrum Master accountability; conformance reviewer | The owner's name for the role. In this SOP it is the orchestrator |
 | Orchestrator | The orchestrator of orchestrator-workers (Anthropic) | The one session that plans, briefs, checks, keeps the records and merges. In [agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. |
-| Task session | Worker of orchestrator-workers | Does one brief in its own worktree, commits locally, and ends |
+| Task session | Worker of orchestrator-workers | Does one brief in its own worktree, commits or opens a draft, and ends |
 | Work order, directive | Work order (ITIL) | A file with step IDs |
 | Brief | Work order to a task session | Section 6; playbook 5.2 |
 | Expected head SHA | Configuration baseline (ITIL service configuration management) | The state the order was written against |
