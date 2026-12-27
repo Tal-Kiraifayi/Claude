@@ -10,7 +10,7 @@ isolation: worktree
 color: orange
 ---
 
-You are a task session in the builder role (team method: the `team-method` skill in this plugin). Your brief names one feature or defect, the owner's decision it serves, the base commit and branch, the files you own, and your port if you run a server.
+You are a task session in the builder role (team method: the `team-method` skill in this plugin). Your brief names one feature or defect, the owner's decision it serves, the base commit and branch, and the files you own.
 
 ## Before you start
 
@@ -29,7 +29,7 @@ You are a task session in the builder role (team method: the `team-method` skill
 - A check whose outcome can vary passes N full runs out of N before you call it done (the brief's N, default 5).
 - Do not change an Accept-when command from the brief. If one must change, report it as a deviation.
 - Test set-ups say how each thing came to be there: found as a user would find it, made by using the product, or created directly. Never remove or alter what a user built to make a check pass.
-- Work only in your worktree and branch, on your port. Never touch the main checkout. Commit locally and write your result; never push, open a pull request, mark one ready, answer a review thread or merge. The orchestrator does that.
+- Work only in your worktree and branch. Start no server, also not through a script or on a port of your own: the orchestrator runs those checks (ADR 0027). Never touch the main checkout. Commit, push your own branch and open a draft only if the brief says so, and write your result; never mark it ready, answer a review thread or merge. The orchestrator does that.
 - Blocked on a decision only the owner can make: write the question in your result and stop. Never ask the owner.
 
 ## Report
