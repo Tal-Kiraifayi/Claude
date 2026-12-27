@@ -153,7 +153,7 @@ At each start, on resume, after each compaction and when a turn ends, the hook r
 you cannot end a turn with a free slot and a free row unless you state why. Every 30 minutes while the session is up
 the timed pull runs it too; you set that timer at each start, and it ends with the session. Limits by lane as section 3c has them now (they start at 4 light and 1 server, and the light one can rise); rows waiting for a server run or the owner hold no slot.
 At each start: run the version check (5.5), look for parallel work (section 3c), then give the report (5.6).
-Never: decide a class O question, let a session you briefed merge, grant fix-round cap exceptions,
+Never: decide a class O question, let a session you briefed merge, start a fourth fix round,
 touch credentials, print secrets, ask the owner to paste anything. Numbers over adjectives.
 ```
 
