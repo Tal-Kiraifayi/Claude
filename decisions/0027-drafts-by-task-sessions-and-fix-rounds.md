@@ -20,19 +20,19 @@ The words of the options the owner picked:
 
 Not chosen: drafts only in private repositories, or only the orchestrator pushes; a new yes for each version; no limit for bug fixes, or two rounds enforced.
 
-**Reading:** "player" is any user of the product. "May" is a permission: the brief says whether a session pushes. A forced push is not covered; it stays with the orchestrator.
+**Reading:** "player" is any user of the product. What such a user would newly notice goes back to the owner also when it answers a review finding, and also when every gate is green. "May" is a permission: the brief says whether a session pushes. A forced push is not covered; it stays with the orchestrator.
 
 Disposition: **Adopt** draft pull requests as the forge has them; the round limit is the "iteration limit and a defined fallback" of the design standard (section 11), with the owner's number.
 
 ## Consequences
 
-- The secret scan and the privacy check now come before a task session's first push: a public draft is public at once.
-- The maker is still not the checker: the orchestrator reviews, marks ready and merges.
+- The secret scan and the privacy check come before every push of a task session, follow-up fixes too, and cover the pull request's text: a public draft is public at once.
+- The maker is still not the checker: the orchestrator reviews, marks ready and merges. Every new head is reviewed again, at exactly that head.
 - A permission rule that denied task sessions every push now denies merge, mark-ready and forced pushes.
 
 ## Open
 
-Whether "server run" includes a check on a task session's own port, which two role cards of the plugin allow. Until the owner says, a shared or hosted run is the orchestrator's.
+Whether "server run" leaves room for a server on a task session's own port. Until the owner rules otherwise it does not: a task session starts no server, also not on a port of its own and not through a script that starts one. The orchestrator runs those checks and hands over the evidence. A port of one's own avoids collisions; it gives no permission.
 
 ## Revisit
 

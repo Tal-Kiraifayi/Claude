@@ -1,6 +1,6 @@
 # Usage limits and session loss: circuit-breaker SOP
 
-What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.4, 2026-12-27 (ADR 0027). Earlier: 1.3, 2026-12-25 (1.3: the one timer, the pull of work in ADR 0024, is not a limit watch; no number or threshold changes). Earlier: 1.2, 2026-12-23 (1.2: the flat session model of ADR 0022). Earlier: 1.1, 2026-12-10 (points to the restart SOP). It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
+What every session does when a model's usage limit is hit, when the owner resets usage, and when a session is lost or restarted, so work stops cleanly and resumes without guesswork. Version 1.4, 2026-12-27 (ADR 0027). Earlier: 1.3, 2026-12-25 (ADR 0024: its timer is not a limit watch). Earlier: 1.2, 2026-12-23 (ADR 0022); 1.1, 2026-12-10. It extends SOP §5 ("If a model is unavailable: graceful degradation to the last safe state, reported once") and ADR 0022 (roles: the orchestrator and task sessions).
 
 Disposition:
 - **Adopt** the Circuit Breaker pattern (Azure Architecture Center, cloud design patterns): closed, open, half-open.

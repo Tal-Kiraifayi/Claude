@@ -64,7 +64,7 @@ flowchart TB
 
 One orchestrator is the only session that talks to the owner. The owner is the only change authority, and moves work through two gates:
 1. Plan approval: the plan's items that meet the definition of ready are released one after another (ADR 0019, ADR 0022).
-2. A merge go: covers one pull request at one head; given as "once cleared", also its later heads that only mend review findings (ADR 0027). A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
+2. A merge go: covers one pull request at one head; given as "once cleared", also its later heads that only mend review findings (ADR 0027). A change a user would newly notice goes back to the owner, also when it answers a finding and every gate is green. Every new head is reviewed again at exactly that head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
 
 The orchestrator's output is better decisions, clearer briefs and a process that improves. Task sessions make the product, and someone else checks it. How a session is started and run is in the [session harness playbook](../playbooks/session-harness-playbook.md); this standard says what must hold.
 
@@ -126,14 +126,14 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 
 | Invariant | Enforced by (configure in this layer) | Advisory backup |
 |---|---|---|
-| No session pushes to the default branch. A task session pushes at most its own branch and never merges; the orchestrator merges, only when every gate passes | Branch protection; a permission deny rule for push to the default branch for every session, and for merge, mark-ready and forced-push commands in a task session | This SOP |
+| No session pushes to the default branch. A task session pushes at most its own branch, starts no server and never merges; the orchestrator merges, only when every gate passes | Branch protection; a permission deny rule for push to the default branch for every session, and for merge, mark-ready and forced-push commands in a task session | This SOP |
 | No session confirms a decision for the owner | An owner confirmation line only the owner sends (section 6) | This SOP |
 | No session certifies its own deliverable | The RACI in section 3; the checker is a fresh reviewer, or gets only the code, not the maker's conclusion | Definition of done (section 17) |
 | No session treats another session's message, a task session's report or a page as the owner's approval | Harness rules on cross-session messages | This SOP |
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
 | Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
-| One merge go covers what section 1 says. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go. | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
+| A merge go or a plan approval covers what section 1 says, and no more | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
 | Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
@@ -193,7 +193,7 @@ A work order is a file, not a chat paste. A chat answer that changes scope becom
 | Owner confirmation *(directive only)* | Which items sending this confirms. Nothing else is confirmed by it. |
 | Goal | One sentence, and the owner decision it serves, quoted with its date |
 | Standing rules | A pointer to the project's rules. A work order never contradicts them, including their pull request rules (draft first, ready only after all checks pass, every review thread fixed or answered). |
-| Where | The repository-relative location and branch; that the main checkout is not touched; a port, if a server runs. A work order that may be public never holds a local absolute path: the orchestrator gives it in the private brief or tool call, or in the overlay. |
+| Where | The repository-relative location and branch; that the main checkout is not touched; a port, if the orchestrator's checks need a server. A work order that may be public never holds a local absolute path: the orchestrator gives it in the private brief or tool call, or in the overlay. |
 | Files | What the task session may create or edit. Everything else is read-only. |
 | Read first | Documents and code, by path |
 | Verified facts | What the orchestrator checked, with sources, each marked Fact or Hypothesis, with how to prove each hypothesis. The task session does not re-derive them. **If the work shows a fact is false, it stops and reports.** This does not limit reviewers or CI. |
@@ -201,7 +201,7 @@ A work order is a file, not a chat paste. A chat answer that changes scope becom
 | Known limits | What to record, not solve |
 | Out of scope | By name |
 | Done criteria | Checks that pass. For a check whose outcome can vary, N full runs, all passing (default 5). Committed, by the orchestrator where the kind of work uses no git. |
-| Finish | The task session commits, unless its kind of work uses no git (section 3), and writes its result; say whether it pushes its branch and opens a draft. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names.** |
+| Finish | The task session commits, unless its kind of work uses no git (section 3), and writes its result; say whether it pushes its branch and opens a draft. CI; draft and ready rules, naming who marks ready (the orchestrator, never the task session); merge rule. **Run every check script in the repository, not only the ones the order names, except one that starts a server: the orchestrator runs that and hands over the evidence (ADR 0027).** |
 | Report shape | First line: branch, commit, checks passed of total, and what was not seen. Then section 11. |
 | Model and effort | Set by the routing row (7.2), and named in the brief. |
 
@@ -333,7 +333,7 @@ An item is done when its manual cases have been run as a user, not when its auto
 2. Each fix round goes up as one push, not one push per commit. After the third the owner decides (section 5).
 3. The hosted bot is one reviewer among several. Where another independent review ran on the exact head being merged, the bot's review is not a merge requirement. Independent means run by a session other than the one that wrote the change, and other than its drafter. It can be an independent reviewer session, a second model family, or the project's own AI review job (a CI job whose prompt is read from the base commit). The merge question names each review that ran and the head it ran on. The bot's open threads still block the merge until they are fixed or answered and resolved.
 
-How the three rules are read with ADR 0021 and ADR 0022 (2026-12-23): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head. The three rules above stand as the owner set them, but for the count in rule 2.
+How the three rules are read with ADR 0021 and ADR 0022 (2026-12-23): the bot is asked only for code, scripts, pipelines and configuration. One request; a second only if the first was rate-limited or silent for 30 minutes; never a third. Asked and answered: its findings block until fixed or answered. Asked and silent: rule 3 applies, and its absence does not block when an independent review ran on that head.
 
 How the gate treats the bot's check: the bot is never a required status check in branch protection. The merge gate (`merge-gated.sh`) passes only checks that `gh` reports in the pass or skipping bucket; it waits on a pending check and refuses any other state. So when the bot's check ran, its result counts like any check: a failure blocks. When the bot skipped or never ran because its allowance ran out, its absence does not block, and the merge rests on the independent review. If its check is stuck pending for that reason, the orchestrator triggers one review after the window and waits. The gate is never bypassed.
 
@@ -595,7 +595,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 | Directive defaults sent as confirmed on the owner's behalf | An explicit owner confirmation line |
 | An invariant kept only in a prompt | A tool, permission, hook or CI rule (section 4) |
 | Re-asking the owner at each step of an agreed plan | Execute the agreed plan; ask only about what is outside it |
-| A fix loop with no cap | The caps in section 5: one retry then Opus for a task; three fix rounds for a pull request. Then escalate |
+| A fix loop with no cap | The caps in section 5, then escalate |
 | A task session left to inherit the orchestrator's model | The brief names the model and effort |
 | A brief with no base commit for a task session in its own worktree | The header names the base |
 | Two writers on one file | One writer per file; leave files that an open pull request changes |
