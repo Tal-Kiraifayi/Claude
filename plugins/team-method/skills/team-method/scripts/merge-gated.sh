@@ -18,7 +18,8 @@
 # Without --plan no scope is checked: the caller says that the owner approved this pull request itself.
 # --plan also records the authorization: the merge commit's body is the pull request's title, an empty line, then the
 # trailers "Approved-Plan: <plan>@<version>", "Approved-Head: <full head sha>" and
-# "Approved-Records: <owner/repo>/<path>@<commit>"; the MERGED line ends with " on plan <plan>@<version>".
+# "Approved-Records: <file name>@<commit>"; the MERGED line ends with " on plan <plan>@<version>". The records'
+# repository is printed here only: it may be private, and the merge commit may be public.
 # If the title cannot be read, or git would not read the trailers back with that title above them, no merge.
 # Why: a merge printed its open-thread count and merged anyway. Displayed is not gated. And seven changes of behaviour
 # were merged on a plan for comments, tests and wording, because only the plan's name was checked (ADR 0028).
@@ -73,7 +74,7 @@ require_plan_scope() {
     && text=$(gh api "repos/$place/contents/$path?ref=$commit" -H "Accept: application/vnd.github.raw") \
     || fail "cannot read the plan records $records on the default branch"
   echo "RECORDS $records at $commit"
-  records_read="$place/$path@$commit"
+  records_read="${path##*/}@$commit"
   base=$(read_base) && [[ "$base" =~ ^[^[:space:]]+\ [0-9a-f]{40}$ ]] || fail "cannot read the base"
   "$python" -I "$(dirname "$0")/plan_scope.py" "$plan" "$repo" "$clone" "${base#* }" "$head" <<< "$text" \
     || fail "the plan $plan does not cover this pull request"

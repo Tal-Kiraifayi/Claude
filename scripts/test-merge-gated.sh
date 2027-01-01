@@ -102,7 +102,7 @@ case "$1 $2" in
   "api graphql") [ "$(cat "$STUB/threads")" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }
                  jq -r "$(filter "$@")" < "$STUB/threads";;
   "api repos/owner/records/commits/HEAD") echo "${STUB_RECORDS_COMMIT:-1111111111111111111111111111111111111111}";;
-  "api repos/owner/records/contents/plans.toml?ref=1111111111111111111111111111111111111111") cat "$STUB_RECORDS";;
+  "api repos/owner/records/contents/"*"plans.toml?ref=1111111111111111111111111111111111111111") cat "$STUB_RECORDS";;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1;;
   "pr merge") echo merged > "$STUB/merged"; shift 2; printf '%s\n' "$@" > "$STUB/merge_args";;
   *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
@@ -189,8 +189,10 @@ expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$
 
 Approved-Plan: $plan@$ver
 Approved-Head: $head_sha
-Approved-Records: owner/records/plans.toml@1111111111111111111111111111111111111111")
+Approved-Records: plans.toml@1111111111111111111111111111111111111111")
 [ "$(cat "$plan_dir/merge_args" 2>/dev/null)" = "$expected_args" ]; check plan_merge_carries_title_and_trailers $?
+# The records may be private and the merge commit public: only the caller's terminal names their repository.
+[[ -f "$plan_dir/merged" && "$(sed -n '8,$p' "$plan_dir/merge_args")" != *owner/records* && "$plan_out" == *"RECORDS owner/records:plans.toml at "* ]]; check plan_merge_message_hides_the_records_repository $?
 [[ "$(last_line)" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
 plan_case plan_order "Add a thing" --plan "$plan@$ver" --check-only
 [[ "$(last_line)" == "ALL GATES HOLD for owner/repo#7 at $head_sha (check only, not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_check_only_no_merge $?
@@ -210,7 +212,7 @@ PLAN_READ_TIMEOUT=3 plan_case plan_title_stalls STALL --plan "$plan@$ver"
 trailers() { printf 'Merge pull request #7 from owner/topic\n\n%s\n' "$(sed -n '8,$p' "$plan_dir/merge_args")" | git interpret-trailers --parse; }
 both="Approved-Plan: $plan@$ver
 Approved-Head: $head_sha
-Approved-Records: owner/records/plans.toml@1111111111111111111111111111111111111111"
+Approved-Records: plans.toml@1111111111111111111111111111111111111111"
 for title in "Add a thing" "$nasty" "Approved-Plan: other@9" "# 7 things"; do
   plan_case plan_trailers "$title" --plan "$plan@$ver"
   [[ -f "$plan_dir/merged" && "$(trailers)" == "$both" ]]; check "plan_trailers_read_back: $title" $?
@@ -369,6 +371,8 @@ SCOPE_PLACE="" scope_case record_not_named "MERGE_GATE_RECORDS" "$word"
 SCOPE_PLACE="$records" scope_case record_from_a_file "a repository's file" "$word"
 SCOPE_PLACE="stranger/records:plans.toml" scope_case record_of_another_owner "of the same owner" "$word"
 SCOPE_PLACE="owner/records:../other/plans.toml" scope_case record_path_climbs "a repository's file" "$word"
+SCOPE_PLACE="owner/records:private/folder/plans.toml" scope_case record_in_a_folder PASS "$word"
+[[ "$(cat "$plan_dir/merge_args")" == *"Approved-Records: plans.toml@1111"* && "$(cat "$plan_dir/merge_args")" != *private* ]]; check record_folder_stays_out_of_the_message $?
 SCOPE_PLACE="owner/records:none.toml" scope_case record_file_missing "cannot read the plan records" "$word"
 STUB_RECORDS_COMMIT="main" scope_case record_commit_unreadable "cannot read the plan records" "$word"
 scope_case record_missing "no record of the plan 'other@1'" "$word" --plan other@1
