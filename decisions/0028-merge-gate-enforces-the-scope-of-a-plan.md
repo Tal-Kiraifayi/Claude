@@ -1,6 +1,6 @@
 # 0028. The merge gate enforces the scope of the owner's yes, not only the name of the plan
 
-- Status: Proposed; amends [0019](0019-pull-model-and-plan-approved-merges.md) (merge as a standard change)
+- Status: Proposed; amends [0019](0019-pull-model-and-plan-approved-merges.md) (merges on a recorded approval)
 - Date: 2027-01-01
 - Decider: owner
 
@@ -8,7 +8,7 @@
 
 ## Context
 
-The owner allowed a standing plan for small fixes in Hallonia, on 2026-12-29: "Only comments, stricter tests, clearer test and script messages, and wrong wording in documents. Nothing a player would notice." The orchestrator then merged seven changes of behaviour on that plan's name (#536, #538, #541, #549, #555, #559, #563). On 2027-01-01 the owner called the missing check a failing of the SOP.
+The owner gave a standing approval for small fixes in Hallonia, on 2026-12-29: "Only comments, stricter tests, clearer test and script messages, and wrong wording in documents. Nothing a player would notice." The orchestrator then merged seven changes of behaviour on that plan's name (#536, #538, #541, #549, #555, #559, #563). On 2027-01-01 the owner called the missing check a failing of the SOP.
 
 Root cause:
 1. ADR 0019 says that anything outside the approved plan needs the owner's go, but that line lived in prose only.
@@ -32,7 +32,7 @@ Root cause:
 - **Where the record comes from:** the gate reads it from GitHub, from one agreed repository and path, at the commit its default branch is at. Both stand at the top of `merge-gated.sh`; no option and no variable points elsewhere, and another place is a change to the script, by pull request. The repository is given by the id GitHub has for it, because it is private and the script public: without access the id leads nowhere. The gate prints place and commit to the caller, and writes the trailer `Approved-Records: <file name>@<commit>` into the merge commit. The trailer leaves out owner and repository, because the records may be private and the merge commit public: who has access can find the commit, who hasn't learns no name. A file on the machine is never taken, and a clone's own idea of `origin/main` is not either, because both can be changed by the session that merges. Tests replace the `gh` command, as they do for every other gate; there is no switch for a local file, so a test double opens nothing that is not open already.
 - **The record changes by pull request,** and the reviewer holds kinds and paths against the list.
 - **The decision** is `plan_scope.py`: it reads the change from git, and gives a kind to each file that the merge will change in the base. It builds the merge result itself (`git merge-tree`), because the base may have moved a file to the owner's folder since the branch left; a conflict is refused. Comments are told from code in Java, Python, shell and Rust by comparing the whole file without its comments.
-- **The enforcement** is `merge-gated.sh --plan`: it refuses before it waits for any check, and right before the merge it refuses if the pull request's base has changed or the plan has ended meanwhile.
+- **The enforcement** is `merge-gated.sh --plan`: it refuses before it waits for any check, and right before the merge it refuses if the pull request's base has changed or the plan has ended or been withdrawn meanwhile.
 - **Behaviour needs its own paths,** as documents and tests do: a plan that allows behaviour names where, so that a yes for what a companion does is not a yes for a release script. Everywhere is written out as `**`.
 - **Default deny:** whatever is not proved to be a document, a test or a comment counts as behaviour; whatever cannot be read is refused, and the owner decides. A binary, emptied, removed or moved file counts as behaviour, and so does a shell script that may read itself (`$0`) or a Python file with inline metadata (PEP 723).
 - **Allowed but not proved is marked `JUDGE`:** behaviour on a plan that allows it, every changed test, and every new document. The session that merges holds these against the list.
@@ -43,8 +43,9 @@ Root cause:
 | Rule kept as reviewed data, apart from the script | Policy as code | Adopt | Curated, versioned logic (SOP, principle 2) |
 | `plan_scope.py` decides, `merge-gated.sh` enforces | Policy decision point and policy enforcement point (XACML; NIST SP 800-162) | Adopt | Each part can be tested and changed alone |
 | No match means no; `owner_only` beats every kind | Default deny; deny overrides (XACML combining algorithm) | Adopt | Fails closed |
-| A plan that allows kinds of change | Standard change, change model (ITIL 4 change enablement) | Adopt | Already so in ADR 0019; the scope is now checked |
-| Path patterns | `*` and `**` as in gitignore | Adopt | `*` stays in its folder, as readers expect |
+| Merge on a standing approval with its exact list | Standard change (ITIL 4 change enablement) | Adopt | The owner authorized the list in advance; the gate checks what a script can |
+| Merge of an item of an approved execution plan | Normal change, authorized with the plan (ITIL 4) | Adopt | Same gate and record; that the change is that item, and no more, stays for the session to check |
+| Path patterns | `*` and `**` of gitignore | Adapt: only these two | `*` stays in its folder, as readers expect. A slash at the start or the end, which gitignore allows, is refused with the right spelling |
 | Record format | TOML | Adopt | The language's own reader, comments allowed, a plan named twice is an error |
 | Rule engine | Open Policy Agent | Deviate: plain Python | One rule; revisit when a third gate needs records |
 | Path rules | CODEOWNERS, labels | Deviate: paths in the record | See options 3 and 4; revisit if sessions get accounts of their own |

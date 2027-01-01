@@ -14,7 +14,7 @@
 # no variable points elsewhere. They are read from GitHub, at the commit its default branch is at, never from a file on
 # this machine. Tests replace gh itself, as for every other gate, so there is no switch for a local file.
 # The change is read from a local clone that holds both commits (--clone, or MERGE_GATE_CLONE). No record, another
-# repository, a change outside the scope, a base that changed or a plan that ended meanwhile, or anything unreadable: no merge.
+# repository, a change outside the scope, a base that changed, a plan that ended or was withdrawn meanwhile, or anything unreadable: no merge.
 # Without --plan no scope is checked: the caller says that the owner approved this pull request itself.
 # --plan also records the authorization: the merge commit's body is the pull request's title, an empty line, then the
 # trailers "Approved-Plan: <plan>@<version>", "Approved-Head: <full head sha>" and
@@ -95,10 +95,11 @@ require_plan_scope() {
 }
 
 # The checks can take long. Right before the merge the pull request must still go to the base that was compared, and
-# the plan must still allow it: it may have ended.
+# the plan must still allow it: it may have ended or been withdrawn, so the records are read again.
 require_plan_still_holds() {
   local now
   now=$(read_base) && [ "$now" = "$base" ] || fail "the base changed from '$base' to '${now:-unreadable}' meanwhile; run the gate again"
+  read_records
   decide_scope > /dev/null || fail "the plan $plan no longer covers this pull request"
 }
 python=""; base=""; records_text=""; records_read=""
@@ -158,6 +159,7 @@ fi
 if [ -n "$plan" ]; then
   # The title is untrusted text: read it once, pass it only as one quoted argument, never evaluate it.
   title=$(timeout "$read_s" gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
+  require_plan_still_holds
   printf -v approval 'Approved-Plan: %s\nApproved-Head: %s\nApproved-Records: %s' "$plan" "$head" "$records_read"
   body="$title"$'\n\n'"$approval"
   # A title such as "---" or git's scissors line ends the message for git, and the trailers after it are not read.
@@ -165,7 +167,6 @@ if [ -n "$plan" ]; then
     || fail "cannot check the approval trailers with git"
   [ "$trailers" = "$approval" ] \
     || fail "git does not read the approval trailers under this pull request title; change the title"
-  require_plan_still_holds
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" --body "$body" || fail "merge command failed"
 else
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" || fail "merge command failed"

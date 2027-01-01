@@ -79,6 +79,7 @@ sed -i 's/top >= 8/top >= 4/' "$clone/src/main/Gate.java"; head_sha=$(commit_all
 # `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL); `pr view --json baseRefName,baseRefOid` gives $STUB_BASE
 # on main, and from the second read on $STUB_BASE_LATER if set. The gate under test names the records' repository by an
 # id; only for that id the stub answers owner/records, and gives $STUB_RECORDS only at the commit of its default branch.
+# From the second read on it gives $STUB_RECORDS_LATER, if set, at a later commit.
 # With $STUB_CHECKS_AFTER (seconds since 1970) the checks are not read before that time.
 STUB_RECORDS_ID=$(sed -n 's/^records_repository="\(.*\)"$/\1/p' "$gate"); export STUB_RECORDS_ID
 mkdir -p "$work/bin"
@@ -106,11 +107,13 @@ case "$1 $2" in
   "api graphql") case "$*" in *nameWithOwner*)
                    case " $* " in *" id=${STUB_RECORDS_ID:-none} "*) ;; *) echo "HTTP 404: another repository was asked for" >&2; exit 1;; esac
                    ones=1111111111111111111111111111111111111111
+                   [ ! -f "$STUB/records_read" ] || [ -z "${STUB_RECORDS_LATER-}" ] || ones=2222222222222222222222222222222222222222
                    default="{\"data\":{\"node\":{\"nameWithOwner\":\"owner/records\",\"defaultBranchRef\":{\"target\":{\"oid\":\"$ones\"}}}}}"
                    printf '%s' "${STUB_RECORDS_NODE:-$default}" | jq -r "$(filter "$@")"; exit 0;; esac
                  [ "$(cat "$STUB/threads")" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }
                  jq -r "$(filter "$@")" < "$STUB/threads";;
-  "api repos/owner/records/contents/sop/approved-plans.toml?ref=1111111111111111111111111111111111111111") cat "$STUB_RECORDS";;
+  "api repos/owner/records/contents/sop/approved-plans.toml?ref=1111111111111111111111111111111111111111") touch "$STUB/records_read"; cat "$STUB_RECORDS";;
+  "api repos/owner/records/contents/sop/approved-plans.toml?ref=2222222222222222222222222222222222222222") cat "$STUB_RECORDS_LATER";;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1;;
   "pr merge") echo merged > "$STUB/merged"; shift 2; printf '%s\n' "$@" > "$STUB/merge_args";;
   *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
@@ -380,6 +383,12 @@ late_case base_retargeted "the base changed" "release $base_sha"
 late_case base_moved "the base changed" "main $head_sha"
 late_case base_moved_check_only "the base changed" "main $head_sha" --check-only
 late_case base_unreadable_later "the base changed" "ERROR"
+# A plan that is withdrawn while the checks run; and a later record that still allows it is the one the merge names.
+small_record | sed 's/^\[plans.*/[plans."other@1"]/' > "$work/withdrawn.toml"
+STUB_RECORDS_LATER="$work/withdrawn.toml" late_case plan_withdrawn_meanwhile "no record of the plan" ""
+STUB_RECORDS_LATER="$work/withdrawn.toml" late_case plan_withdrawn_meanwhile_check_only "no record of the plan" "" --check-only
+STUB_RECORDS_LATER="$records" scope_case records_moved_on PASS "$word"
+[[ "$(cat "$plan_dir/merge_args")" == *"Approved-Records: approved-plans.toml@2222222222222222222222222222222222222222" ]]; check merge_names_the_last_records $?
 # A plan that ends while the checks run. The clock is the real one, so each case waits about 20 seconds.
 ends_soon() {
   STUB_CHECKS_AFTER=$(( $(date +%s) + 20 )); export STUB_CHECKS_AFTER
@@ -417,6 +426,13 @@ record_case record_empty_list "list must be" 'list = " "' '^list'
 record_case record_without_date "approved" "" '^approved'
 record_case record_kind_without_paths "documents" "" '^documents'
 record_case record_paths_not_a_list "tests" 'tests = "src/test/*"' '^tests'
+for field in documents tests owner_only; do
+  for path in /docs/decisions docs/decisions/; do
+    record_case "record_slash_${field}_${#path}_${path:0:1}" "$field: write \"docs/decisions\", without a slash at the start or the end" "$field = [\"$path\"]" "^$field"
+  done
+done
+record_case record_slash_behaviour "behaviour: write \"src\"" 'behaviour = ["src/"]'
+record_case record_only_a_slash "owner_only: " 'owner_only = ["/"]' '^owner_only'
 record_case record_no_kind_allows_nothing "OUTSIDE  docs/guide.md" 'kinds = []' '^kinds'
 record_case record_ended "ended" 'ends = 2026-12-30T11:00:00-06:00'
 record_case record_end_without_zone "ends" 'ends = 2999-12-30T11:00:00'

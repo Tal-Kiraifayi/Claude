@@ -14,7 +14,8 @@ The record of a plan (one TOML table per plan; an unknown field is an error):
   answer = "The answer the owner chose."
   list = "The list of what it allows, as the button showed it."
   kinds = ["documents", "tests", "comments"]   # that list for the machine; "behaviour" is any other change
-  documents = ["docs/**/*.md"]                 # paths: * stays inside one folder, ** crosses folders
+  documents = ["docs/**/*.md"]                 # paths: * stays inside one folder, ** crosses folders,
+                                               # no slash at the start or the end
   tests = ["src/test/**"]                      # a kind in the list needs its paths, "behaviour" too
   owner_only = ["docs/decisions"]              # optional: never on this plan, nor anything below it, in any letter case
   ends = 2026-12-30T11:00:00-06:00             # optional, with its time zone
@@ -84,6 +85,9 @@ def problem_in(plan):
     for field in PATH_FIELDS:
         if not is_texts(plan.get(field, [])):
             return f"{field} must be a list of paths"
+        for pattern in plan.get(field, []):
+            if pattern != pattern.strip("/"):
+                return f'{field}: write "{pattern.strip("/")}", without a slash at the start or the end'
     for kind in PATHS_OF_KINDS:
         if kind in plan["kinds"] and not plan.get(kind):
             return f"the kind {kind} needs its list of paths"
