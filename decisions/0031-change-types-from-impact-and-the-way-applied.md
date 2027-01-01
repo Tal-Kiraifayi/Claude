@@ -1,6 +1,6 @@
 # 0031. A change gets its type from its impact and from the way it is applied
 
-- Status: Accepted (owner, 2027-01-01, on two buttons; their words are under Decision; plan `change-types@2027-01-01`); amends [0019](0019-pull-model-and-plan-approved-merges.md) in one word (a plan-approved merge is a normal change, approved in advance)
+- Status: Accepted (owner, 2027-01-01, on three buttons; their words are under Decision; plan `change-types@2027-01-01`); amends [0019](0019-pull-model-and-plan-approved-merges.md) in one word (a plan-approved merge is a normal change, approved in advance)
 - Date: 2027-01-01
 - Decider: owner
 
@@ -35,7 +35,7 @@ ITIL's change types were already in seven of our pages, each with its own half o
 
 | Kind of change | Type | The yes comes from | How it is applied | How it is undone | What enforces it |
 |---|---|---|---|---|---|
-| 1. Documents only | Standard | Standing approval (ADR 0024) | Merge after the quality gates | Revert | Merge gate; its list: ADR 0028 |
+| 1. Documents only | Standard | Standing approval (ADR 0024) | Merge after the quality gates | Revert | Merge gate; its list only once ADR 0028 is in force, until then the session |
 | 2. Tests only | Standard | The same | The same | Revert | The same; whether a test is stricter, the session judges |
 | 3. Small behaviour fix | Standard on a list that names it, else normal | Standing approval per project | The same, with the full server test | Revert | The same; "small", the session judges |
 | 4. Refactoring without a behaviour change | Normal | The plan, or a button | The same | Revert | CI, reviews |
@@ -71,10 +71,14 @@ ITIL's change types were already in seven of our pages, each with its own half o
 ## Decision
 
 - `standards/change-enablement.md` is the one page on change types. The other pages point to it.
-- The owner's rules on the four factors stand there word for word. The change type is a column of the result.
+- The owner's rules on the four factors stand there unchanged; our readings stand apart from them. The change type is a column of the result.
 - New in it: how to rate (section 2), the emergency row, 10 clean changes before agents propose a standard change, suspension at the first failure.
 
-The words of the options the owner picked:
+**The owner's matrix** (2027-01-01, as the decision log holds it). Typed, on rating ideas: "a Eisenhower style matrix", "assess it based on 4 factors, which is importance, urgency, risk, and consequences". All four high: "that's an automatic no, but you can suggest the idea for us to implement, and you would just classify it as a 4 high". Important, not urgent, low risk, low consequence: "if you suggested it, I would more than likely just go with it" (still asked each time). Then on a button, for the other combinations, "Yes, use them (Recommended)". The option, as the log records it (not in quotes there): high risk and high consequence: agents never try it, only suggest it; otherwise, if important: its own button; everything else: a small weekly batch; anything that changes what agents are allowed to do always counts as high consequence; nothing is ever tried without asking.
+
+**The yes at the start of a piece** (row 4; owner, 2026-12-29, 13:07 CT, on a button, for two projects). Question: may the yes "come when a piece of work starts, so it merges by itself once every check has passed?" Answer: "Yes, at the start (Recommended)": "You approve the piece from a short description. It then merges after its review, the automatic reviews and all tests, and I list it so you can have it undone. I still ask first about anything players would notice that wasn't in the description, and about publishing, new rules and security decisions. You'd no longer see each finished change before it goes in." It covers the one piece named, in those projects.
+
+The words of the options the owner picked for this record:
 
 | Question | Owner's answer |
 |---|---|
@@ -82,6 +86,10 @@ The words of the options the owner picked:
 | Emergency: undo a merge that broke a project's main version first and tell right after; only back to the last state that passed its tests, never a repair with new code; automatic tests still run before it | "Yes, undo only (Recommended)": "You hear at once what broke and what was undone. Within a day you get the cause. The real repair goes the normal way." |
 
 **The weekly batch covers finished changes too** (owner, 2027-01-01, on a button: "Yes, one batch a week (Recommended)": "One button a week with the list. A change that blocks other work counts as important and gets its own button."). The matrix was first made for ideas (heuristic H7).
+
+**Open, for the owner:**
+- Whether a listed containment that is itself high risk with high consequences may go first. Until then it waits; only a leaked secret doesn't, because the secrets standard already rules.
+- Our reading that an important change on a standing list needs no button of its own.
 
 **Why 10 (an estimate).** With no failure in n changes, the true failure rate is, with 95% confidence, below 45% for n = 5, 26% for n = 10 and 14% for n = 20. Ten is enough here because a failure costs one revert and every change still passes the quality gates; twenty would keep the owner as the constraint for longer. One project made ten steps of a refactoring in three days, so ten is soon reached. To be checked against the measures.
 
@@ -93,7 +101,7 @@ The words of the options the owner picked:
 | Who authorizes | Change authority (ITIL, PRINCE2) | Adopt | Always the owner; in advance for rows 2 to 4 |
 | Impact | ITIL risk assessment; likelihood and consequence (ISO 31000, from memory); Eisenhower matrix | Adapt | The owner's four factors, decided |
 | Routing | Decision table, first match (DMN) | Adopt | As our other tables. The last row also reaches the owner |
-| Standing approval with its list | Standard change, change model; automatic approval of defined categories (PMBOK) | Adopt | The list is enforced by ADR 0028 |
+| Standing approval with its list | Standard change, change model; automatic approval of defined categories (PMBOK) | Adopt | The list is enforced once ADR 0028 is in force |
 | From normal to standard | Proven history, proposal, withdrawal (public process guide) | Adapt | No source gives a number; ours is an estimate |
 | Emergency | Emergency change; post-implementation review | Adapt | Only listed containments, and CI stays in front; ITIL leaves the extent open |
 | Approval | DORA: peer review, no outside board | Adopt | Fresh reviewer and Codex are the peers |
@@ -102,7 +110,7 @@ The words of the options the owner picked:
 ## Consequences
 
 - Each button names the type, the factors, the way it is applied and the undo. That is four more facts to read, within 60 words.
-- Most of the table's facts are still judged by the session; only the list is checked by the merge gate. A wrong "low" is the weak spot, so what is unknown counts as high.
+- Most of the table's facts are still judged by the session; the merge gate will check only the list, and that only once ADR 0028 is in force. A wrong "low" is the weak spot, so what is unknown counts as high.
 - "Standard change" becomes narrower: reports count plan-approved merges as normal changes.
 - The plugin's version and the SOP's version history are also touched on other open branches; whoever merges second sets them again.
 

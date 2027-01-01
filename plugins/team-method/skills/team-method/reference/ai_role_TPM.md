@@ -66,7 +66,7 @@ flowchart TB
 
 One orchestrator is the only session that talks to the owner. The owner is the only change authority, and moves work through two gates:
 1. Plan approval: the plan's items that meet the definition of ready are released one after another (ADR 0019, ADR 0022).
-2. A merge go: covers one pull request at one head. Changes the owner approved in advance, through a plan or a standing approval, need no go of their own: [change-enablement.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/change-enablement.md), section 4. A plan-approved merge is pinned to the plan version and the PR head (ADR 0019).
+2. A merge go: covers one pull request at one head. Changes the owner approved in advance, through a plan, a named piece or a standing approval, need no go of their own: [change-enablement.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/change-enablement.md), section 4. A plan-approved merge is pinned to the plan version and the PR head (ADR 0019).
 
 The orchestrator's output is better decisions, clearer briefs and a process that improves. Task sessions make the product, and someone else checks it. How a session is started and run is in the [session harness playbook](https://github.com/Tal-Kiraifayi/Claude/blob/main/playbooks/session-harness-playbook.md); this standard says what must hold.
 
