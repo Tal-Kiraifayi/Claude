@@ -79,7 +79,7 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Codex | Reviews with the fresh reviewer before a merge that needs no owner go (TPM SOP section 8); also an external builder | Checker from another model family |
 | Compensating control | A control that stands in for one we can't have: about as strong, and more than what is required anyway. A conduct contract is one only together with its other layer | Compensating control (PCI DSS, Appendix B), adapted |
 | Conformance audit | Comparing the work built with the work ordered (TPM SOP section 9) | Architecture compliance review (TOGAF), adapted |
-| Control | What prevents or detects the breach of a limit: a script, setting, check, alert or reader | Control (NIST SP 800-53; ISO/IEC 27001) |
+| Control | What prevents or detects the breach of a limit: a script, setting, check, alert or reader | Control (NIST SP 800-53) |
 | Decision class | S, H or O: who may decide (SOP section 7) | Decision rights; class H is a pre-approved decision, as a standard change is a pre-approved change (ITIL), adapted |
 | Decision record | One decision, dated, with the owner's words verbatim and the channel; an ADR adds the options and reasons. Also: ruling | Architecture decision record |
 | Duty | What must be done before an approval applies | Duty (ODRL) |
@@ -90,7 +90,7 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Heuristic | A tested rule for class H decisions | Decision table rule (DMN) |
 | Instance | A named holder of a role; it survives session restarts. Also: alias | Software agent (PROV) |
 | Intent ledger | One row per instruction ID | Compliance review checklist (TOGAF) |
-| Invariant | A rule that is never broken, enforced outside the model. Also: hard stop | The policy that controls enforce (ISO/IEC 27001) |
+| Invariant | A rule that is never broken, enforced outside the model. Also: hard stop | Control (ISO/IEC 27001) |
 | Lane | The capacity pool a board row counts against | Swimlane with a WIP limit (Kanban) |
 | Lessons register | What went wrong, with its countermeasure and state (TPM SOP section 10.1) | Known error records (ITIL problem management); KCS articles |
 | No-change window | Hours in which nothing reaches the default branch (TPM SOP section 4) | Change freeze (ITIL change schedule) |

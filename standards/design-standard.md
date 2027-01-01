@@ -33,28 +33,30 @@ Rules:
 
 ### Layered controls: limits on agents
 
-Disposition: **Adopt** defence in depth (NIST SP 800-53, PL-8(1)); **Adapt** design by contract (Meyer) for the conduct of agents ([ADR 0034](../decisions/0034-layered-controls.md)).
+Disposition: **Adapt** defence in depth (NIST SP 800-53, PL-8(1)) and design by contract (Meyer); reasons in [ADR 0034](../decisions/0034-layered-controls.md).
 
-**The rule:** every limit on what agents may do has two layers that can't fail together. One is a contract with a closed list. Where consequences are high ([change-enablement.md](change-enablement.md), section 2), another layer tells the owner or lies outside the agents' reach; the second layer may be that one.
+**The rule** (owner, 2027-01-01): every limit on agents has two layers that can't fail together; one is a contract with a closed list; where consequences are high, another tells the owner or lies outside the agents' reach.
 
-- **Independent** means that no single failure takes out both. The same agent, the same login or the same file behind both layers makes them one.
-- **A missing or failed layer never permits the action.** A check that didn't run, or a record that can't be read, is a no.
-- **A limit that still has one layer stays in force.** The gap is an open action, and the worst limits come first. Each step that adds a layer gets its own button.
+**Our reading,** everything below; the owner's button didn't show it:
 
-**The conduct contract** is one page or record. A decision table or an approval record that we already have becomes one when it holds all eight parts; no new format.
+- **Independent:** no single failure takes out both. The same agent, login or file behind both makes them one.
+- **High consequences** are those of [change-enablement.md](change-enablement.md), section 2. "Another" may be the second layer.
+- **A check that fails or can't run means no.**
+- **An existing limit with one layer** is not a failed check. It stays in use while its scope, the owner's approval (the rollout or an exception) and a review date are recorded.
+- **Prevented:** mistakes, misreadings and drift, by the contract and its check. **Reported to the owner,** independently of the agent: a change to either, and an action that went past them. An agent that can edit them isn't prevented, unless the other layer lies outside its reach. So a conduct contract alone is no compensating control.
+
+**The conduct contract** is one page or record; an existing decision table or approval record will do. Its eight parts:
 
 | Part | What it holds |
 |---|---|
-| Terms | Links to the [glossary](glossary.md), no definitions of its own |
+| Terms | Links to the [glossary](glossary.md), no own definitions |
 | Allowed | The closed list of actions. No match means no |
 | Before | What must be true first, the recorded approval included |
 | After | What must be true then, and the trace it leaves |
 | Always | What no action on the list may break |
-| Who may change it | And who is told when it changes |
+| Who may change it | And who is told |
 | Test | One case per row of the list, and one refusal |
-| Its other layer | Which one it is, and what the two share |
-
-**What a conduct contract can't do:** it stops mistakes, misreadings and drift. It doesn't stop an agent that can edit it or its check; there it only detects, and only when its other layer shows the change to the owner. So a conduct contract alone is no compensating control.
+| Its other layer | What the two share; a test that it works while the contract fails; who sees its result |
 
 ## 6. Shift-left: how the logic is curated
 
@@ -106,7 +108,7 @@ Rules:
 - [ ] Every decision point has a tier; every tier 1 table ends in functional escalation.
 - [ ] For an agent: owner and risk classification recorded; `agent-lifecycle-standards.md` applied.
 - [ ] Invariants enforced in code or policy, not in prompts.
-- [ ] Each limit on agents names its two independent layers, one of them a contract with all eight parts (section 5, ADR 0034).
+- [ ] Each new limit on agents has two independent layers, one a conduct contract; an existing one-layer limit is recorded (section 5, ADR 0034).
 - [ ] Graceful degradation defined and tested.
 - [ ] Tests: unit tests for tiers 0 and 1; scored evaluation sets for tiers 2 and 3.
 - [ ] Measures named, with where the data comes from.

@@ -75,5 +75,5 @@ Every design, proposal or plan includes a **standards alignment table**: element
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
 - **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, result first; detail when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
-- **Every limit on agents has two independent layers,** one a contract with a closed list; a missing or failed layer never permits the action (`design-standard.md`, section 5).
+- **Every limit on agents has two independent layers,** one a contract with a closed list; a check that fails or can't run means no (`design-standard.md`, section 5).
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).

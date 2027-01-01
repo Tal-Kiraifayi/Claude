@@ -13,7 +13,7 @@ Look here first. Use the current version of each.
 | IT governance | COBIT; TOGAF architecture governance (compliance reviews, dispensations) |
 | AI governance and risk | NIST AI Risk Management Framework (Govern, Map, Measure, Manage); ISO/IEC 42001 (AI management system); CAF AI agents (readiness, architecture and governance, operational standards) |
 | AI security | OWASP Top 10 for LLM Applications (for example LLM01 prompt injection) |
-| Limits on agents | `design-standard.md`, section 5, "Layered controls" (ADR 0034): defence in depth (NIST SP 800-53, PL-8(1)); design by contract (Meyer); compensating controls (PCI DSS, Appendix B). Deviation, with its reason in the ADR: separation of duties (AC-5) |
+| Limits on agents | `design-standard.md`, section 5, "Layered controls" (ADR 0034): defence in depth (NIST SP 800-53, PL-8(1)), design by contract (Meyer) and compensating controls (PCI DSS, Appendix B), all adapted. Deviation, with its reason in the ADR: separation of duties (AC-5) |
 | Architecture decisions | Architecture decision records (Nygard; the MADR template) |
 | Cloud architecture | Azure Well-Architected Framework; CAF landing zones; Azure Architecture Center cloud design patterns |
 | Agent solution type and orchestration | CAF AI agent decision tree; Azure AI agent orchestration patterns (Sequential, Concurrent, Group chat with maker-checker, Handoff, Magentic); Anthropic "Building effective agents" (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer) |
