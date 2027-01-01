@@ -391,6 +391,27 @@ const ENTRIES = [
   { area: "design", name: "ISTQB Glossary", publisher: "ISTQB", version: "",
     access: "free", check: "search", what: "The standard glossary of software testing terms.",
     use: "Testing vocabulary.", url: "https://glossary.istqb.org/en_US/search", terms: ["testing", "glossary"] },
+  { area: "design", name: "SKOS Simple Knowledge Organization System Reference", publisher: "W3C", version: "Recommendation, August 2009",
+    access: "free", what: "A data model for vocabularies: concepts, their preferred and alternative labels, and the links between them.",
+    use: "The shape of our glossary: one exact term for each concept; a shared word is an alternative label (ADR 0030).",
+    url: "https://www.w3.org/TR/skos-reference/", more: [{ label: "SKOS Primer", url: "https://www.w3.org/TR/skos-primer/" }],
+    terms: ["glossary", "preferred label", "vocabulary"] },
+  { area: "design", name: "Domain-Driven Design Reference", publisher: "Eric Evans, Domain Language", version: "2015",
+    access: "free", what: "Short definitions of the patterns of domain-driven design, including ubiquitous language and bounded context.",
+    use: "Why a word's meaning depends on its context (ADR 0030).",
+    url: "https://www.domainlanguage.com/ddd/reference/", terms: ["ubiquitous language", "bounded context"] },
+  { area: "design", name: "One Sense Per Collocation", publisher: "David Yarowsky; ACL Anthology", version: "1993",
+    access: "free", what: "The paper that shows how reliably the words beside an ambiguous word tell its meaning.",
+    use: "The context cue in our glossary (ADR 0030).",
+    url: "https://aclanthology.org/H93-1052/", terms: ["collocation", "word sense"] },
+  { area: "design", name: "ISO 704", publisher: "ISO", version: "Fourth edition, 2022",
+    access: "paid", check: "search", what: "Principles and methods of terminology work.",
+    use: "One entry for each concept in the glossary.",
+    url: "https://www.iso.org/standard/79077.html", terms: ["terminology", "definition"] },
+  { area: "design", name: "ISO 1087", publisher: "ISO", version: "Second edition, 2019",
+    access: "paid", check: "search", what: "The vocabulary of terminology work itself.",
+    use: "The names for what the glossary does, such as homonymy and polysemy.",
+    url: "https://www.iso.org/standard/62330.html", terms: ["terminology", "homonymy", "polysemy"] },
 
   // Protocols
   { area: "protocols", name: "RFC 6202: Long polling and streaming", publisher: "IETF", version: "April 2011, Informational",
@@ -556,7 +577,7 @@ const TERMS = [
   { ours: "Break-glass kit", term: "Emergency access", source: "Microsoft Entra emergency access guidance", disp: "Adapt: extended to the personal password manager" }
 ];
 
-const CHECKED = "2026-12-04 (Security and secrets area: 2026-12-06)";
+const CHECKED = "2026-12-04 (Security and secrets area: 2026-12-06; terminology sources: 2027-01-01)";
 
 const ACCESS = { free: "Free", reg: "Free with sign-up", paid: "Paid", unk: "Check terms" };
 let activeArea = "all";

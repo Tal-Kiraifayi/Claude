@@ -30,3 +30,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0024](0024-pull-work-enforced-by-hooks.md) | Pulling work is enforced by a hook and a timed pull, with limits by lane and merges of documents and tests on the gates; amends 0019 and 0022 | Accepted |
 | [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
+| [0030](0030-one-glossary-and-words-with-several-meanings.md) | One glossary for all standards; a word may have several meanings when its immediate context shows which | Proposed |
