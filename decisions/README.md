@@ -30,3 +30,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0024](0024-pull-work-enforced-by-hooks.md) | Pulling work is enforced by a hook and a timed pull, with limits by lane and merges of documents and tests on the gates; amends 0019 and 0022 | Accepted |
 | [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
+| [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) | The merge gate enforces the scope of the owner's yes, from a record of each plan; amends 0019 | Proposed |

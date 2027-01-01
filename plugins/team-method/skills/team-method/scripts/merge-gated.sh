@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Merge a pull request only when every gate holds, pinned to the head the owner approved.
-# Gates, in order: the head is the approved one; every check has finished and none failed;
-# no review thread is unresolved. Fails closed: if a gate cannot be read, it does not merge.
+# Gates, in order: the head is the approved one; with --plan, the change is one that the plan's record allows;
+# every check has finished and none failed; no review thread is unresolved.
+# Fails closed: if a gate cannot be read, it does not merge.
 #
-# Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version>]
-# --plan records the authorization: the merge commit's body is the pull request's title, an empty line, then the
+# Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only]
+#          [--plan <plan>@<version> [--records <file>] [--clone <folder>]]
+# --plan merges on an approval given in advance. plan_scope.py, beside this script, looks the plan up in the records
+# (--records, or MERGE_GATE_RECORDS), prints the owner's words, and compares every changed file with the kinds of
+# change the record allows. It reads the change from a local clone that holds both commits (--clone, or
+# MERGE_GATE_CLONE). No record, another repository, a change outside the scope, or anything unreadable: no merge.
+# Without --plan no scope is checked: the caller says that the owner approved this pull request itself.
+# --plan also records the authorization: the merge commit's body is the pull request's title, an empty line, then the
 # trailers "Approved-Plan: <plan>@<version>" and "Approved-Head: <full head sha>"; the MERGED line ends with
-# " on plan <plan>@<version>". The script does NOT check that the plan exists or was approved: it records what the
-# caller names, so the caller must name the plan version the owner approved. If the title cannot be read, or git would
-# not read both trailers back with that title above them, no merge.
-# Why: a merge printed its open-thread count and merged anyway. Displayed is not gated.
+# " on plan <plan>@<version>". If the title cannot be read, or git would not read both trailers back with that title
+# above them, no merge.
+# Why: a merge printed its open-thread count and merged anyway. Displayed is not gated. And seven changes of behaviour
+# were merged on a plan for comments, tests and wording, because only the plan's name was checked (ADR 0028).
 set -u
 
 fail() { echo "NOT MERGED: $*" >&2; exit 1; }
 
-usage="usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version>]"
+usage="usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version> [--records <file>] [--clone <folder>]]"
 [ $# -ge 3 ] || fail "$usage"
 repo="$1"; pr="$2"; approved="$3"; shift 3
-mode=""; plan=""; plan_given=0
+mode=""; plan=""; plan_given=0; records="${MERGE_GATE_RECORDS:-}"; clone="${MERGE_GATE_CLONE:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --check-only) [ -z "$mode" ] || fail "--check-only given twice"; mode="--check-only"; shift;;
@@ -28,7 +35,9 @@ while [ $# -gt 0 ]; do
       plan="$2"; shift 2
       [[ "$plan" =~ ^[A-Za-z0-9._/#-]{1,80}@[A-Za-z0-9._-]{1,40}$ ]] \
         || fail "invalid --plan value: it must be <plan>@<version>, plan 1-80 of letters digits . _ / # -, version 1-40 of letters digits . _ -";;
-    *) fail "unknown option '$1'; the options are --check-only and --plan <plan>@<version>";;
+    --records) [ $# -ge 2 ] && [ -n "$2" ] || fail "--records needs a file"; records="$2"; shift 2;;
+    --clone) [ $# -ge 2 ] && [ -n "$2" ] || fail "--clone needs a folder"; clone="$2"; shift 2;;
+    *) fail "unknown option '$1'; $usage";;
   esac
 done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "repository must be owner/name"
@@ -39,6 +48,23 @@ owner="${repo%%/*}"; name="${repo##*/}"
 head=$(gh pr view "$pr" --repo "$repo" --json headRefOid -q .headRefOid) || fail "cannot read the head"
 [[ "$head" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected head '$head'"
 case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approved";; esac
+
+# The scope of the plan comes before the wait for the checks: a change outside it is refused at once.
+require_plan_scope() {
+  local python="" candidate base
+  [ -n "$records" ] || fail "--plan needs the file of plan records: --records or MERGE_GATE_RECORDS"
+  [ -n "$clone" ] || fail "--plan needs a local clone with both commits: --clone or MERGE_GATE_CLONE"
+  # Run each candidate: on Windows, python3 can be a stand-in that only points to the store.
+  for candidate in python3 python; do
+    if "$candidate" -I -c 'import tomllib' > /dev/null 2>&1; then python="$candidate"; break; fi
+  done
+  [ -n "$python" ] || fail "--plan needs Python 3.11 or later"
+  base=$(gh pr view "$pr" --repo "$repo" --json baseRefOid -q .baseRefOid) && [[ "$base" =~ ^[0-9a-f]{40}$ ]] \
+    || fail "cannot read the base"
+  "$python" -I "$(dirname "$0")/plan_scope.py" "$records" "$plan" "$repo" "$clone" "$base" "$head" \
+    || fail "the plan $plan does not cover this pull request"
+}
+[ -z "$plan" ] || require_plan_scope
 
 # Wait for every check to finish: up to GATE_TIMEOUT seconds (default 600), reading every GATE_INTERVAL (default 20).
 # Allow pass, and skipping (a check that chose not to run, such as a review bot on a trivial change).

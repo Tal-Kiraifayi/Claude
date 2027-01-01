@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Tests for the team-method merge gate, against a stub `gh` that replays check states read by read.
-# Needs bash and jq (the stub applies the gate's own jq filters, as gh does).
+# Needs bash, git, Python 3.11 or later, and jq (the stub applies the gate's own jq filters, as gh does).
 #
 # Usage: test-merge-gated.sh [path-to-merge-gated.sh]
 # Prints one line per case and ends with "ALL PASS" or "FAILED: n"; exits non-zero on any failure.
@@ -13,11 +13,65 @@ gate="${1:-$here/../plugins/team-method/skills/team-method/scripts/merge-gated.s
 command -v jq > /dev/null || { echo "jq is needed" >&2; exit 2; }
 
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-head_sha="0123456789abcdef0123456789abcdef01234567"
+
+# A small repository for the scope of a plan. Its base holds one file of each sort; head_sha changes one line of code.
+clone="$work/clone"; records="$work/approved-plans.toml"
+in_clone() { git -C "$clone" -c user.name=test -c user.email=test@example.invalid -c core.autocrlf=false "$@"; }
+commit_all() { in_clone add -A && in_clone commit -q --allow-empty -m "$1" && in_clone rev-parse HEAD; }
+write_base() {
+  mkdir -p docs/decisions src/main src/test scripts .github
+  printf 'The dog barks twice.\n' > docs/guide.md
+  printf 'We chose a wolf.\n' > docs/decisions/0001-wolf.md
+  printf 'on: push # every push\nrun: tags/one\n' > .github/release.yml
+  printf 'def test_one():\n    assert 1 == 1\n' > scripts/test_release.py
+  printf 'class GateTest {}\n' > src/test/GateTest.java
+  cat > src/main/Gate.java <<'EOF'
+/** A gate. */
+class Gate {
+    // Stands on a floor.
+    static final String SITE = "http://one"; // not a comment: "//"
+    static final char QUOTE = '"';
+    boolean holds(int top) { return top >= 8; } /* half a block */
+}
+EOF
+  cat > scripts/release.py <<'EOF'
+#!/usr/bin/env python3
+"""Release one tag."""
+# Ask for the commit.
+def commit(tag):
+    return "commits/tags/" + tag  # by name
+EOF
+  cat > scripts/install.sh <<'EOF'
+#!/usr/bin/env bash
+# Install the build.
+build() { # one build
+  cat <<TEXT
+# usage: install
+TEXT
+  awk '
+  # sum
+  { n += $1 }' "${1#x}"
+}
+echo "installed"
+EOF
+  cat > src/main/store.rs <<'EOF'
+/// Shown as help.
+fn open<'a>(name: &'a str) -> char {
+    // Plain remark.
+    let _raw = r#"a "quoted" // part"#;
+    '"'
+}
+EOF
+  printf '/* a /* b */ " */ fn site() -> &str { "http://one" }\n' > src/main/nested.rs
+}
+git init -q "$clone" && ( cd "$clone" && write_base ) || { echo "cannot make the fixture" >&2; exit 2; }
+base_sha=$(commit_all base)
+sed -i 's/top >= 8/top >= 4/' "$clone/src/main/Gate.java"; head_sha=$(commit_all head)
+[[ "$head_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "cannot make the fixture" >&2; exit 2; }
 
 # The stub: `pr view` gives the head, `pr checks` gives the next line of $STUB/checks (a JSON array, or
 # NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge and its arguments, one per line;
-# `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL).
+# `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL); `pr view --json baseRefOid` gives $STUB_BASE.
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -25,7 +79,8 @@ filter() { while [ $# -gt 0 ]; do [ "$1" = "-q" ] && { printf '%s' "$2"; return;
 case "$1 $2" in
   "pr view") case "$*" in *title*) [ "${STUB_TITLE-}" = "ERROR" ] && { echo "HTTP 502: Bad Gateway" >&2; exit 1; }
                                     [ "${STUB_TITLE-}" = "STALL" ] && { sleep 30; exit 0; }
-                                    printf '%s\n' "${STUB_TITLE-Add a thing}"; exit 0;; esac
+                                    printf '%s\n' "${STUB_TITLE-Add a thing}"; exit 0;;
+                         *baseRefOid*) echo "$STUB_BASE"; exit 0;; esac
              [ "$STUB_HEAD" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "$STUB_HEAD";;
   "pr checks")
     n=$(( $(cat "$STUB/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$STUB/reads"
@@ -104,22 +159,28 @@ plan_case() {
   local name="$1" title="$2"; shift 2
   local dir="$work/$name"; mkdir -p "$dir"
   printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
-  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_TITLE="$title" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
+  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_BASE="$base_sha" STUB_TITLE="$title" \
+             MERGE_GATE_RECORDS="$records" MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
              GATE_READ_TIMEOUT="${PLAN_READ_TIMEOUT:-10}" bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
 }
 check() { # check <name> <condition result 0/1>
   if [ "$2" -eq 0 ]; then echo "pass  $1"; else echo "FAIL  $1: out='$plan_out' args='$(cat "$plan_dir/merge_args" 2>/dev/null)'"; failures=$((failures + 1)); fi
 }
+last_line() { printf '%s' "${plan_out##*$'\n'}"; }
 plan="release/plan-9#2"; ver="v1.2_rc-3"
+longest="$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))"
+for name in "$plan@$ver" "$longest"; do
+  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nwords = "Any fix."\nkinds = ["behaviour"]\n' "$name"
+done > "$records"
 plan_case plan_merge "Add a thing" --plan "$plan@$ver"
 expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha" --body "Add a thing
 
 Approved-Plan: $plan@$ver
 Approved-Head: $head_sha")
 [ "$(cat "$plan_dir/merge_args" 2>/dev/null)" = "$expected_args" ]; check plan_merge_carries_title_and_trailers $?
-[[ "$plan_out" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
+[[ "$(last_line)" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
 plan_case plan_order "Add a thing" --plan "$plan@$ver" --check-only
-[[ "$plan_out" == "ALL GATES HOLD for owner/repo#7 at $head_sha (check only, not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_check_only_no_merge $?
+[[ "$(last_line)" == "ALL GATES HOLD for owner/repo#7 at $head_sha (check only, not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_check_only_no_merge $?
 plan_case plan_order2 "Add a thing" --check-only --plan "$plan@$ver"
 [[ "$plan_out" == *"not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_either_order $?
 nasty='Fix "x" and '"'"'y'"'"' $(touch '"$work"'/pwned) `touch '"$work"'/pwned2` $HOME; rm -rf'
@@ -143,7 +204,7 @@ done
 hide_i=0
 for title in "# ------------------------ >8 ------------------------" "---" "--- a thing"; do
   hide_i=$((hide_i + 1)); plan_case "plan_hides_$hide_i" "$title" --plan "$plan@$ver"
-  [[ "$plan_out" == "NOT MERGED: git does not read the approval trailers"* && ! -f "$plan_dir/merged" ]]; check "plan_title_that_hides_trailers_refused_$hide_i" $?
+  [[ "$(last_line)" == "NOT MERGED: git does not read the approval trailers"* && ! -f "$plan_dir/merged" ]]; check "plan_title_that_hides_trailers_refused_$hide_i" $?
 done
 long80=$(printf 'a%.0s' $(seq 1 81)); long40=$(printf 'v%.0s' $(seq 1 41))
 bad_i=0
@@ -158,7 +219,133 @@ plan_case plan_twice "Add a thing" --plan a@1 --plan b@2
 [[ "$plan_out" == "NOT MERGED: --plan given twice"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check plan_twice_refused $?
 plan_case check_twice "Add a thing" --check-only --check-only
 [[ "$plan_out" == "NOT MERGED: --check-only given twice"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check check_only_twice_refused $?
-plan_case plan_max_ok "Add a thing" --plan "$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))" --check-only
-[[ "$plan_out" == "ALL GATES HOLD"* ]]; check plan_max_lengths_accepted $?
+plan_case plan_max_ok "Add a thing" --plan "$longest" --check-only
+[[ "$(last_line)" == "ALL GATES HOLD"* ]]; check plan_max_lengths_accepted $?
+
+# The scope of a plan: the change must be one the owner's words allow.
+small="small-fixes@2026-12-29"
+small_record() { # small_record [line to add] [line to drop, as a sed pattern]
+  sed "${2:+/$2/d}" <<EOF
+[plans."$small"]
+repository = "owner/repo"
+approved = 2026-12-29
+words = "Only comments, stricter tests and wrong wording in documents."
+kinds = ["documents", "tests", "comments"]
+documents = ["docs/*.md"]
+tests = ["src/test/*", "scripts/test_*"]
+owner_only = ["docs/decisions/*"]
+EOF
+  printf '%s\n' "${1-}"
+}
+small_record > "$records"
+# change <shell code run in the clone, on the base>: sets changed_sha.
+change() { in_clone checkout -q --detach "$base_sha" && ( cd "$clone" && eval "$1" ) && changed_sha=$(commit_all change); }
+# scope_case <name> <expected text, or PASS> <change> [gate argument...]
+scope_case() {
+  local name="$1" expect="$2"; change "$3" || { echo "FAIL  $name: the fixture could not be made"; failures=$((failures + 1)); return; }
+  shift 3; [ $# -gt 0 ] || set -- --plan "$small"
+  local dir="$work/$name"; mkdir -p "$dir"; plan_dir="$dir"
+  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
+  plan_out=$(PATH="${SCOPE_PATH:-}$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="${SCOPE_BASE:-$base_sha}" \
+             MERGE_GATE_RECORDS="${SCOPE_RECORDS-$records}" MERGE_GATE_CLONE="${SCOPE_CLONE-$clone}" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
+             bash "$gate" owner/repo 7 "$changed_sha" "$@" 2>&1)
+  if [ "$expect" = PASS ]; then
+    [[ "$(last_line)" == "MERGED owner/repo#7"* && "$plan_out" == *"Only comments, stricter tests"* ]]
+  else # refused before any check is read, and never merged
+    [[ "$plan_out" == *"$expect"* && "$(last_line)" == "NOT MERGED: "* && ! -f "$dir/merged" && ! -f "$dir/reads" ]]
+  fi
+  check "$name" $?
+}
+word='sed -i s/twice/once/ docs/guide.md'
+stricter='echo "    assert 2 == 2" >> scripts/test_release.py'
+
+# What the words allow.
+scope_case scope_documents_only PASS "$word"
+scope_case scope_tests_only PASS "$stricter; echo 'class DoorTest {}' > src/test/DoorTest.java"
+scope_case scope_comments_java PASS 's="src/main/Gate.java"; sed -i "s/Stands on a floor/Needs a floor/; s/A gate\./A gate\\\\u00d7, \"open\" or not./; s/half a block/a slab/; s/^class/\/\/ One more.\nclass/" $s'
+scope_case scope_comments_python PASS 'sed -i "s/# Ask.*/# Ask for its commit./; s/# by name/# by its name/" scripts/release.py'
+scope_case scope_comments_shell PASS 'sed -i "s/^# Install.*/# Install one build.\n# Then stop./" scripts/install.sh'
+scope_case scope_comments_rust PASS 'sed -i "s/Plain remark/Another \"remark/" src/main/store.rs'
+
+# The seven merges of 2026-12-31 and 2027-01-01 that went beyond the words, each with its kind of change.
+scope_case scope_like_536_workflow "OUTSIDE  .github/release.yml" "$word; $stricter; sed -i s/tags/refs/ .github/release.yml"
+scope_case scope_like_536_script "OUTSIDE  scripts/release.py" "$word; $stricter; sed -i s,commits/tags,commits/refs/tags, scripts/release.py"
+scope_case scope_like_538_condition "OUTSIDE  src/main/Gate.java" "$word; $stricter; sed -i 's/return top/return isSoft() || top/' src/main/Gate.java"
+scope_case scope_like_541_new_method "OUTSIDE  src/main/Gate.java" "$word; sed -i 's/^}/    boolean isOpen() { return false; }\n}/' src/main/Gate.java"
+scope_case scope_like_549_new_class "OUTSIDE  src/main/NewClass.java" "$word; echo 'class NewClass {}' > src/main/NewClass.java"
+scope_case scope_like_555_number "OUTSIDE  src/main/Gate.java" "$word; $stricter; sed -i 's/>= 8/>= 7/' src/main/Gate.java"
+scope_case scope_like_559_text "OUTSIDE  src/main/Gate.java" "$word; $stricter; sed -i 's,http://one,https://two,' src/main/Gate.java"
+scope_case scope_like_563_shell "OUTSIDE  scripts/install.sh" "$word; $stricter; sed -i 's/^build()/COPY=\"\"\nbuild()/' scripts/install.sh"
+
+# Looks like a comment, a test or a document, and is not one.
+scope_case scope_java_slashes_in_text "OUTSIDE  src/main/Gate.java" 'sed -i s,//one,//two, src/main/Gate.java'
+scope_case scope_java_code_commented_out "OUTSIDE  src/main/Gate.java" 'sed -i "s,^    boolean,    // boolean," src/main/Gate.java'
+scope_case scope_java_escape_ends_comment "OUTSIDE  src/main/Gate.java" 'sed -i "s,// Stands.*,// Stands \\\\u000a int x;," src/main/Gate.java'
+scope_case scope_java_unfinished_comment "OUTSIDE  src/main/Gate.java" 'echo "/* open" >> src/main/Gate.java'
+scope_case scope_python_docstring "OUTSIDE  scripts/release.py" 'sed -i "s/Release one tag/Release a tag/" scripts/release.py'
+scope_case scope_python_shebang "OUTSIDE  scripts/release.py" 'sed -i "1s/python3/python2/" scripts/release.py'
+scope_case scope_python_unreadable "OUTSIDE  scripts/release.py" 'echo "def (" >> scripts/release.py'
+scope_case scope_shell_here_document "OUTSIDE  scripts/install.sh" 'sed -i "s/# usage: install/# usage: remove/" scripts/install.sh'
+scope_case scope_shell_awk_text "OUTSIDE  scripts/install.sh" 'sed -i "s/# sum/# total/" scripts/install.sh'
+# Bash prints $"text" and "text" the same way, so its own reading is not enough.
+scope_case scope_shell_translated_text "OUTSIDE  scripts/install.sh" "sed -i 's/echo \"/echo \$\"/' scripts/install.sh"
+scope_case scope_shell_shebang "OUTSIDE  scripts/install.sh" 'sed -i "1s/bash/sh/" scripts/install.sh'
+scope_case scope_rust_help_text "OUTSIDE  src/main/store.rs" 'sed -i "s/Shown as help/Shown/" src/main/store.rs'
+scope_case scope_rust_raw_text "OUTSIDE  src/main/store.rs" 'sed -i "s,// part,// piece," src/main/store.rs'
+scope_case scope_rust_nested_comment "OUTSIDE  src/main/store.rs" 'echo "/* a /* b */ fn hidden() {} */" >> src/main/store.rs'
+scope_case scope_rust_text_after_nested_comment "OUTSIDE  src/main/nested.rs" 'sed -i s,//one,//two, src/main/nested.rs'
+scope_case scope_other_language "OUTSIDE  .github/release.yml" 'sed -i "s/every push/each push/" .github/release.yml'
+scope_case scope_test_removed "OUTSIDE  src/test/GateTest.java: behaviour, the file is removed" 'rm src/test/GateTest.java'
+scope_case scope_test_moved_away "OUTSIDE  src/test/GateTest.java" 'mkdir old; mv src/test/GateTest.java old/'
+scope_case scope_link_for_a_document "OUTSIDE  docs/link.md: behaviour, it is no plain file" 'blob=$(printf ../scripts/install.sh | git hash-object -w --stdin); git update-index --add --cacheinfo "120000,$blob,docs/link.md"; git config core.symlinks false; printf ../scripts/install.sh > docs/link.md'
+scope_case scope_mode_changed "OUTSIDE  scripts/install.sh: behaviour, it is no plain file, or its mode changes" 'git config core.fileMode false; git update-index --chmod=+x scripts/install.sh'
+scope_case scope_owner_only_path "OUTSIDE  docs/decisions/0001-wolf.md" 'echo "We chose a cat." > docs/decisions/0001-wolf.md'
+scope_case scope_empty_change "changes no file" ':'
+# Code that came into the base after the branch left it is not part of the pull request.
+change "sed -i 's/>= 8/>= 7/' src/main/Gate.java"
+SCOPE_BASE="$changed_sha" scope_case scope_base_moved_on PASS "$word"
+
+# The record. Each broken one is refused, whatever the change is.
+SCOPE_RECORDS="" scope_case record_not_named "MERGE_GATE_RECORDS" "$word"
+SCOPE_RECORDS="$work/none.toml" scope_case record_file_missing "cannot read the plan records" "$word"
+scope_case record_missing "no record of the plan 'other@1'" "$word" --plan other@1
+bad_records="$work/bad.toml"
+record_case() { # record_case <name> <expected text, or PASS> [line to add] [line to drop]
+  small_record "${3-}" "${4-}" > "$bad_records"; SCOPE_RECORDS="$bad_records" scope_case "$1" "$2" "$word"
+}
+record_case record_other_repository "for owner/other, not owner/repo" 'repository = "owner/other"' '^repository'
+record_case record_not_toml "cannot read the plan records" 'kinds = ['
+record_case record_twice "cannot read the plan records" "[plans.\"$small\"]"
+record_case record_unknown_field "unknown field" 'owner_onyl = ["docs/*"]'
+record_case record_unknown_kind "kinds" 'kinds = ["documents", "messages"]' '^kinds'
+record_case record_without_words "words" "" '^words'
+record_case record_empty_words "words" 'words = " "' '^words'
+record_case record_without_date "approved" "" '^approved'
+record_case record_kind_without_paths "documents" "" '^documents'
+record_case record_paths_not_a_list "tests" 'tests = "src/test/*"' '^tests'
+record_case record_no_kind_allows_nothing "OUTSIDE  docs/guide.md" 'kinds = []' '^kinds'
+record_case record_ended "ended" 'ends = 2026-12-30T11:00:00-06:00'
+record_case record_end_without_zone "ends" 'ends = 2999-12-30T11:00:00'
+record_case record_not_ended PASS 'ends = 2999-12-30T11:00:00-06:00'
+
+# A change that cannot be read.
+SCOPE_CLONE="" scope_case diff_clone_not_named "MERGE_GATE_CLONE" "$word"
+SCOPE_CLONE="$work/nowhere" scope_case diff_no_clone "cannot read the change" "$word"
+SCOPE_BASE="0123456789abcdef0123456789abcdef01234567" scope_case diff_base_not_in_clone "cannot read the change" "$word"
+unrelated=$(in_clone commit-tree -m unrelated "$base_sha^{tree}")
+SCOPE_BASE="$unrelated" scope_case diff_unrelated_history "cannot read the change" "$word"
+SCOPE_BASE="ERROR" scope_case diff_base_unreadable "cannot read the base" "$word"
+mkdir -p "$work/nopython"; printf '#!/bin/sh\nexit 9\n' | tee "$work/nopython/python3" > "$work/nopython/python"; chmod +x "$work"/nopython/*
+SCOPE_PATH="$work/nopython:" scope_case no_python_refused "Python 3.11" "$word"
+
+# The options name the same two paths, and the scope counts for a check-only run too.
+SCOPE_RECORDS="" SCOPE_CLONE="" scope_case options_refuse "OUTSIDE  scripts/release.py" 'sed -i s,tags,refs, scripts/release.py' \
+  --plan "$small" --records "$records" --clone "$clone" --check-only
+SCOPE_RECORDS="" SCOPE_CLONE="" scope_case options_pass PASS "$word" --plan "$small" --records "$records" --clone "$clone"
+# A plan that allows behaviour passes, and the gate names the files that only a person can hold against the words.
+small_record 'kinds = ["documents", "behaviour"]' '^kinds' > "$bad_records"
+SCOPE_RECORDS="$bad_records" scope_case behaviour_named PASS 'sed -i "s/>= 8/>= 7/" src/main/Gate.java'
+[[ "$plan_out" == *"JUDGE    src/main/Gate.java"* ]]; check behaviour_is_left_to_a_person $?
+SCOPE_RECORDS="$bad_records" scope_case behaviour_not_owner_only "OUTSIDE  docs/decisions/0001-wolf.md" 'echo x > docs/decisions/0001-wolf.md'
 
 if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $failures"; exit 1; fi
