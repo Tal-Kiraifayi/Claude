@@ -1,6 +1,6 @@
 # 0036. The orchestrator looks through the owner's other threads
 
-- Status: Proposed. The owner asked for the rule; its text waits for the owner's answer, and this change is not merged before it
+- Status: Accepted (owner, 2027-01-01 17:46, on a button: "Yes, use these words (Recommended)")
 - Date: 2027-01-01
 - Decider: owner
 
@@ -8,7 +8,7 @@
 
 A request the owner made in a separate thread reached no orchestrator, and nobody could say that it had stalled. The owner, 2027-01-01, typed: "And then let's go ahead and add an SOP for searching when I'm talking on unrelated threads to bring them in when they become related. This should be a proactive scanning on the orchestrator side."
 
-## Decision (proposed)
+## Decision
 
 The rule, as rule 16 of the playbook's section 3:
 
@@ -17,7 +17,9 @@ The rule, as rule 16 of the playbook's section 3:
 - **Platforms:** the Codex orchestrator lists the Codex app and ChatGPT, active and archived; the Claude orchestrator lists local, cloud and remote-control sessions.
 - **Where:** the detail is in the playbook, with the orchestrator's other rules; one row in the SOP's always-loaded table opens it. The restart SOP was the other candidate; it covers going down and coming back, and this also runs at checkpoints and before idling.
 
-**Our reading:** the owner asked for the scan. When it runs, the one-hour limit, and that a private thread stays closed are our proposal.
+The card showed this text with "your other threads" for "the owner's other threads", and with the shorter sentence "Approval still needs its button."
+
+**Our reading:** the words "or the owner's word in the orchestrator's session" are ours. They were not on the card; the merge rules already count the owner's typed word (playbook, section 3, rule 3).
 
 ## Alternatives
 
