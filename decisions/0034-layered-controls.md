@@ -48,7 +48,7 @@ The rule, as the button showed it: "Every limit on agents has two layers that ca
 ## Consequences
 
 - A new limit costs a second layer, and a contract's page names it.
-- A limit that has one layer today stays in use while its scope, the owner's approval (the rollout or an exception) and a review date are recorded. That is a known gap, not a failed check: a check that fails or can't run still means no.
+- A limit that has one layer today stays in force. Its scope, the owner's approval (the rollout or an exception) and a review date are recorded. That is a known gap, not a failed check: a check that fails or can't run still means no.
 - ADR 0015's identity for interactive agent sessions waits; the secrets standard, section 6, says so. Our reading, for the owner to confirm: the answer covers interactive sessions only, so ADR 0015 stands for CI jobs and for every unattended session, one on the owner's PC too.
 - Risk: two layers that look independent share something nobody noticed. Naming what they share proves nothing, so the other layer is tested while the contract fails, and the contract says who sees the result.
 

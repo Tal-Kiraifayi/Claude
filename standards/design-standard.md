@@ -42,7 +42,7 @@ Disposition: **Adapt** defence in depth (NIST SP 800-53, PL-8(1)) and design by 
 - **Independent:** no single failure takes out both. The same agent, login or file behind both makes them one.
 - **High consequences** are those of [change-enablement.md](change-enablement.md), section 2. "Another" may be the second layer.
 - **A check that fails or can't run means no.**
-- **An existing limit with one layer** is not a failed check. It stays in use while its scope, the owner's approval (the rollout or an exception) and a review date are recorded.
+- **An existing limit with one layer** is not a failed check. It stays in force. Record its scope, the owner's approval (the rollout or an exception) and a review date.
 - **Prevented:** mistakes, misreadings and drift, by the contract and its check. **Reported to the owner,** independently of the agent: a change to either, and an action that went past them. An agent that can edit them isn't prevented, unless the other layer lies outside its reach. So a conduct contract alone is no compensating control.
 
 **The conduct contract** is one page or record; an existing decision table or approval record will do. Its eight parts:
