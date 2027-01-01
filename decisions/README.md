@@ -22,7 +22,7 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
 | [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Superseded by 0022 |
-| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022 and 0024 |
+| [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022, 0024 and 0031 |
 | [0020](0020-the-desk-is-watched-and-alerts-go-to-the-owner.md) | The orchestrator watches the decision desk and tells the owner directly when a card holds it up | Accepted, amended by 0022 |
 | [0021](0021-review-bot-only-for-code.md) | The automated review bot reviews code, scripts, pipelines and configuration only | Accepted |
 | [0022](0022-flat-session-model.md) | A flat session model: one orchestrator, bounded task sessions that end; supersedes 0018, amends 0019 and 0020 | Accepted, point 6 amended by 0024 |
@@ -32,3 +32,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
 | [0029](0029-pattern-before-wording.md) | Pattern before wording: no text goes to the owner until the situation, cause, industry pattern and the reader's action are named | Accepted |
 | [0030](0030-one-glossary-and-words-with-several-meanings.md) | One glossary for all standards; a word may have several meanings when its immediate context shows which | Accepted |
+| [0031](0031-change-types-from-impact-and-the-way-applied.md) | A change gets its type (standard, normal, emergency) from its impact and from the way it is applied; one table, one page; amends 0019 | Accepted |

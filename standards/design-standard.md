@@ -40,7 +40,7 @@ Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal
 | Record | Incident and event records | Each tier 2 and 3 decision is logged: input reference, choice, outcome, model, cost |
 | Analyze | Problem management (trend analysis) | On a fixed cadence (per release or sprint), recurring escalations with the same answer become problems |
 | Document | Known error and workaround (KCS article) | The answer is written as a candidate tier 1 rule |
-| Change | Change enablement | A new row inside pre-approved bounds is a **standard change**. A rule that changes policy or an invariant is a **normal change** and needs the change authority. Every rule ships with its test in the same change. |
+| Change | Change enablement | `change-enablement.md` gives the change type; a rule that changes policy or an invariant always needs the change authority. Every rule ships with its test in the same change. |
 | Retire | Problem management | A rule that causes incidents or is overridden is withdrawn back to escalation, with the reason |
 | Improve | Continual improvement register | The trend is reviewed (section 9); if the shift-left rate is flat, curation is not happening |
 

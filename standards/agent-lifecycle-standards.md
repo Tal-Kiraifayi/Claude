@@ -61,7 +61,7 @@ From the Azure Architecture Center orchestration guide.
 ## 6. Release and change (ITIL change enablement, release management, deployment management)
 
 - Releases are controlled and repeatable, through the normal release process.
-- Classify agent changes the ITIL way: pre-approved, low-risk changes are **standard changes**; anything that widens permissions or changes policy is a **normal change** with a change authority; urgent containment is an **emergency change**.
+- Agent changes get their change type from `change-enablement.md` (same folder). Anything that widens permissions or changes policy is never a standard or emergency change.
 - **Re-evaluate before release** when a change can alter behaviour: model replacement, instruction or skill change, expanded permissions. Effort proportional to impact.
 - Keep enough version history to see what changed and restore the last approved configuration.
 - **Retirement:** triggered by lost ownership, unacceptable risk, or value below cost. Disable execution, revoke permissions, apply retention to stored data, and have the owner confirm it is done.
