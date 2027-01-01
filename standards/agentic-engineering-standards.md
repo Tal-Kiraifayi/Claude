@@ -62,6 +62,8 @@ For each element of a solution (a process, term, pattern, metric, artifact or ro
 3. **Use the standard's terms.** A local term is allowed only as an alias in a glossary that maps it to the standard term.
 4. **Review deviations** when the standard is revised and at each major release's post-mortem. A deviation that no longer has a reason goes back to Adopt.
 
+5. **Cite a rule with its reason.** A rule, contract or earlier decision given as a reason is cited with why it was made; if that reason no longer holds (often it only kept an early scope small), say so and propose the change to the owner, and never drop or bend the rule yourself (ADR 0033). Safety rules and the owner's hard stops are not weakened this way.
+
 Every design, proposal or plan includes a **standards alignment table**: element, standard and term, disposition, reason. Present it before any bespoke work. "We built our own" without that table is the defect this SOP exists to prevent.
 
 ## 7. How agents work in our sessions
