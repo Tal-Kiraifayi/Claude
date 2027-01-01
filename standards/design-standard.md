@@ -87,6 +87,7 @@ Rules:
 - [ ] Change authority placed only on irreversible, outward-facing or policy-changing steps.
 - [ ] Total cost of ownership and technical debt check: what will need rework next cycle, and why that is acceptable.
 - [ ] Pattern before wording: no text goes to the owner until the situation, its cause, the industry pattern with its source and what the reader can do are named; if the reader can only close the message, the design changes instead (ADR 0029).
+- [ ] Reuse before a new record (C12, rule 2, no duplication): every new stored record, level set or identifier list names the closest existing one and says why it can't be read from there; the answer is written in the design's standards alignment table, or on the record's own page (ADR 0032).
 - [ ] Maturity: current level, target level, next exit criteria.
 
 ## 11. Anti-patterns
