@@ -31,6 +31,7 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | gate | approval | The owner's go for a plan or a merge | "go" or "approval" |
 | gate | stage gate | The owner's go between two stages | "stage" before it, or the stages it stands between |
 | plan | execution plan | The approved list of work items | "approved", "item", or a name with a version |
+| plan | remediation plan | How to get back or contain the damage if a change fails | "remediation", "rollback" or "back-out" before it, or the change it belongs to |
 | plan | test plan | The cases to run | "test" before it |
 | plan | subscription | What a vendor account pays for | "paid", "free" or "usage" |
 | scope | scope of an approval | The kinds of change it permits | The approval, yes, go or ruling it belongs to |
@@ -67,14 +68,14 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Board | One row per piece of work (playbook 3a) | Kanban board; service request records |
 | Brief | The written order for one task session (TPM SOP section 6; playbook 5.2) | Work order (ITIL) |
 | Change authority | Who authorizes a change. Here always the owner, for one change or in advance | Change authority (ITIL) |
-| Change model | The written, repeatable way to do one kind of change: steps, tests, undo | Change model (ITIL) |
+| Change model | The written, repeatable way to do one kind of change: steps, tests, remediation plan | Change model (ITIL) |
 | Change type | Standard, normal or emergency; the result of the table in [change-enablement.md](change-enablement.md) | Change types (ITIL) |
 | Codex | Reviews with the fresh reviewer before a merge that needs no owner go (TPM SOP section 8); also an external builder | Checker from another model family |
 | Conformance audit | Comparing the work built with the work ordered (TPM SOP section 9) | Architecture compliance review (TOGAF), adapted |
 | Decision class | S, H or O: who may decide (SOP section 7) | Decision rights; class H is a pre-approved decision, as a standard change is a pre-approved change (ITIL), adapted |
 | Decision record | One decision, dated, with the owner's words verbatim and the channel; an ADR adds the options and reasons. Also: ruling | Architecture decision record |
 | Duty | What must be done before an approval applies | Duty (ODRL) |
-| Emergency change | A containment applied at once because something is broken now; told at once, reviewed after | Emergency change (ITIL) |
+| Emergency change | Carrying out, at once, a plan that was authorized before, because something is broken now; told at once, reviewed after | Emergency change (ITIL) |
 | Expected head SHA | The state an order was written against | Configuration baseline (ITIL service configuration management) |
 | Fail closed | A check that can't run fails (TPM SOP section 4) | Fail-safe defaults (Saltzer and Schroeder) |
 | Fresh reviewer | A session that wrote neither the brief nor the change. Adversarial; not an auditor | Checker in maker-checker |
@@ -95,10 +96,11 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Prime | The lease that lets one orchestrator instance put decisions to the owner | Leader lease |
 | Prototype run | A trial run before the real one; optional (TPM SOP section 5) | Dry run; known-answer test |
 | ReAct | Reason, act, observe, repeat (TPM SOP section 5) | Reason-and-act loop (Yao et al.) |
+| Remediation plan | How to get back, or contain the damage, if a change fails; written and rated before the change is authorized. Also: rollback plan, back-out plan, undo | Remediation plan; back-out is one form of it (ITIL; secondary sources, ADR 0031) |
 | Relay | Passing on the owner's recorded words; it grants nothing itself | — |
 | Routing table | Who does which kind of work, on which model (TPM SOP section 7.2) | Decision table (DMN) |
 | Stage gate | The owner's go between two stages (TPM SOP sections 1 and 16) | Phase-gate go or no-go decision |
-| Standard change | A low-risk change, done the same way each time and authorized in advance: on the exact list of a standing approval, with a tested change model and a quick undo | Standard change (ITIL) |
+| Standard change | A low-risk change, done the same way each time and authorized in advance: on the exact list of a standing approval, with a tested change model and a quick remediation plan | Standard change (ITIL) |
 | Standing approval | The owner's yes, in advance, to a class of changes, with its exact list. The changes it covers are standard changes; it is not one itself. Also: standing rule, standing yes, lasting yes | Pre-authorization of a change model (ITIL) |
 | Stop if | Where the executor stops instead of deciding | Exit criteria (ISTQB) |
 | Task session | Does one brief in its own worktree, commits locally, and ends. Also: helper, worker | Worker of orchestrator-workers |

@@ -23,6 +23,7 @@ ITIL's change types were already in seven of our pages, each with its own half o
 | Change authority | A person, a team or an automated mechanism, chosen by risk | Secondary, opened: [ITSM.tools](https://itsm.tools/change-enablement/). No official wording found |
 | Change model, change schedule, post-implementation review | Used as in ITIL 4 | From memory; the opened pages name them without defining them |
 | How a change becomes standard | A "proven history of success"; proposed from a change that did not fail; the template is watched, and retired or withdrawn for a time after failures. No number of successes is given | One public [process guide](https://watech.wa.gov/sites/default/files/2024-12/ITSM%20-%20Change%20-%20Process%20Guide.pdf) (Washington State, on ServiceNow), opened |
+| Remediation plan | Remediation is the umbrella, back-out one form of it. Before authorizing, the change authority "needs to ensure that there is a plan to revert to the initial state", and the plan is tested. "No change should be approved without having explicitly addressed the question of what to do if it is not successful"; what can't be backed out needs another way to remedy it | Secondary, opened: [Advisera](https://advisera.com/20000academy/blog/2017/06/13/what-is-the-remediation-procedure-and-back-out-in-the-itiliso-20000-change-management-process/) (also names it a requirement of ISO 20000), [Master of Project](https://blog.masterofproject.com/itil-remediation-plan). Whether ITIL 4 still uses the term officially: not confirmed |
 | ITIL Version 5 | The names of the 34 practices are unchanged, the practice guides may differ a lot | Secondary, opened: [ITSM.tools](https://itsm.tools/itil-version-5-vs-itil-4-key-changes/). Nothing public found on whether the three types changed |
 | PMBOK, integrated change control | Changes to a project's baselines go through one control system, often with a board. It may allow automatic approval of defined categories, which are still recorded, and needs a way for emergencies | The 2000 edition's section 4.3, opened as a [copy](https://www.cin.ufpe.br/~if717/Pmbok2000/pmbok_v2/wbs_4.3.html); the current edition was not |
 | PRINCE2, issues | A request for change alters an approved baseline; the change authority decides on it, within a budget if it has one | Secondary, opened: [PRINCE2 wiki](https://prince2.wiki/theme/change); the manual was not |
@@ -45,9 +46,9 @@ ITIL's change types were already in seven of our pages, each with its own half o
 | 8. SOP rule | Normal, high consequences | A button | Merge; sessions load it at their next start | Revert | Review only |
 | 9. What agents may do | Normal, high consequences | The owner's own words | Settings, hooks, rules | The setting back | Permission system; partly prose |
 | 10. Dependency update | Normal | A button | Merge, full test | Revert | CI |
-| 11. New game version | Normal, no undo | A button, after a report (ADR 0017) | One-way move of the test world | The instance before it stays beside it | Version check at start |
-| 12. Revert of a broken default branch | Emergency | The owner, in advance (this record); before it, a button | Merge of a revert | Revert of the revert | CI, merge gate |
-| 13. Security fix | Normal; in a plan when heuristic H8 fits. Revoking a leaked secret: emergency | The plan, a button, or the secrets standard | Merge; revocation at the issuer | Revert; a revocation has none | Security review |
+| 11. New game version | Normal, one-way | A button, after a report (ADR 0017) | One-way move of the test world | The instance before it stays beside it | Version check at start |
+| 12. Revert of a broken default branch | Emergency | The yes to the change it undoes, by its remediation plan | Merge of a revert | Revert of the revert | CI, merge gate |
+| 13. Security fix | Normal; in a plan when heuristic H8 fits. Revoking a leaked secret: emergency | The plan, a button, or the secrets standard | Merge; revocation at the issuer | Revert; for a revocation, a new key | Security review |
 | 14. Board update | Standard | The owner's exception for board rows | Direct push | Revert | Board rules; a script reads the rows |
 | 15. Setting on a PC | Normal, live at once | The named plan, or the owner names the setting | On the machine | The old value, recorded first | Permission system; partly prose |
 | 16. A session moves to a newer model | Standard | ADR 0023 | Clean handover | Start on the older model | Decision table in `model-upgrade.md` |
@@ -58,7 +59,8 @@ ITIL's change types were already in seven of our pages, each with its own half o
 2. **Plan-approved merges were called standard changes** (ADR 0019). A standard change is one kind, done the same way each time. A feature is new each time: it is a normal change that the owner approved early, with its plan. Nothing changes in the path.
 3. **"Fixes for something broken go at once"** was practised without an authority: no page said who may revert without a yes.
 4. **No rule said what ends a standing approval after a failure.** Only ADR 0019 had one, for a whole project.
-5. **Refactoring has no list,** though ten steps of one went in the same way without an undo (see below).
+5. **No page asked for a remediation plan before the yes.** "One revert" stood on many buttons out of habit, not by a rule.
+6. **Refactoring has no list,** though ten steps of one went in the same way without an undo (see below).
 
 ## Options considered
 
@@ -72,6 +74,7 @@ ITIL's change types were already in seven of our pages, each with its own half o
 
 - `standards/change-enablement.md` is the one page on change types. The other pages point to it.
 - The owner's rules on the four factors stand there unchanged; our readings stand apart from them. The change type is a column of the result.
+- **No change is applied without a remediation plan,** written and rated before the change is authorized (section 1). The emergency undo carries out that plan and is not rated again; an undo in no plan is a new change.
 - New in it: how to rate (section 2), the emergency row, 10 clean changes before agents propose a standard change, suspension at the first failure.
 
 **The owner's matrix** (2027-01-01, as the decision log holds it). Typed, on rating ideas: "a Eisenhower style matrix", "assess it based on 4 factors, which is importance, urgency, risk, and consequences". All four high: "that's an automatic no, but you can suggest the idea for us to implement, and you would just classify it as a 4 high". Important, not urgent, low risk, low consequence: "if you suggested it, I would more than likely just go with it" (still asked each time). Then on a button, for the other combinations, "Yes, use them (Recommended)". The option, as the log records it (not in quotes there): high risk and high consequence: agents never try it, only suggest it; otherwise, if important: its own button; everything else: a small weekly batch; anything that changes what agents are allowed to do always counts as high consequence; nothing is ever tried without asking.
@@ -87,9 +90,9 @@ The words of the options the owner picked for this record:
 
 **The weekly batch covers finished changes too** (owner, 2027-01-01, on a button: "Yes, one batch a week (Recommended)": "One button a week with the list. A change that blocks other work counts as important and gets its own button."). The matrix was first made for ideas (heuristic H7).
 
-**Open, for the owner:**
-- Whether a listed containment that is itself high risk with high consequences may go first. Until then it waits; only a leaked secret doesn't, because the secrets standard already rules.
-- Our reading that an important change on a standing list needs no button of its own.
+**The remediation plan** (owner, 2027-01-01, typed, asked whether an emergency undo or stop that is itself high risk with high consequences may go first): "I would think if you're using the change process and hygiene correctly, that an emergency undo or stop wouldn't be a high-risk procedure that we don't already know about, because we shouldn't be making this kind of a change without a rollback plan." So the question falls away: the case was a symptom, and the missing rule the cause.
+
+**Open, for the owner:** our reading that an important change on a standing list needs no button of its own.
 
 **Why 10 (an estimate).** With no failure in n changes, the true failure rate is, with 95% confidence, below 45% for n = 5, 26% for n = 10 and 14% for n = 20. Ten is enough here because a failure costs one revert and every change still passes the quality gates; twenty would keep the owner as the constraint for longer. One project made ten steps of a refactoring in three days, so ten is soon reached. To be checked against the measures.
 
@@ -98,12 +101,13 @@ The words of the options the owner picked for this record:
 | Element | Standard and term | Disposition | Reason |
 |---|---|---|---|
 | Three types | ITIL change enablement: standard, normal, emergency change | Adopt | Known terms, already used here |
-| Who authorizes | Change authority (ITIL, PRINCE2) | Adopt | Always the owner; in advance for rows 2 to 4 |
+| Who authorizes | Change authority (ITIL, PRINCE2) | Adopt | Always the owner; in advance for rows 1, 3 and 4 |
 | Impact | ITIL risk assessment; likelihood and consequence (ISO 31000, from memory); Eisenhower matrix | Adapt | The owner's four factors, decided |
 | Routing | Decision table, first match (DMN) | Adopt | As our other tables. The last row also reaches the owner |
 | Standing approval with its list | Standard change, change model; automatic approval of defined categories (PMBOK) | Adopt | The list is enforced once ADR 0028 is in force |
 | From normal to standard | Proven history, proposal, withdrawal (public process guide) | Adapt | No source gives a number; ours is an estimate |
-| Emergency | Emergency change; post-implementation review | Adapt | Only listed containments, and CI stays in front; ITIL leaves the extent open |
+| Way back | Remediation plan, back-out plan (ITIL, ISO/IEC 20000-1) | Adopt | "Rollback plan", the owner's word, is an alias |
+| Emergency | Emergency change; post-implementation review | Adapt | Only plans authorized before, and CI stays in front of a revert; ITIL leaves the extent open |
 | Approval | DORA: peer review, no outside board | Adopt | Fresh reviewer and Codex are the peers |
 | Plan against change | Integrated change control (PMBOK) | Adopt, in meaning | What leaves an approved plan goes back to the owner |
 
@@ -111,6 +115,7 @@ The words of the options the owner picked for this record:
 
 - Each button names the type, the factors, the way it is applied and the undo. That is four more facts to read, within 60 words.
 - Most of the table's facts are still judged by the session; the merge gate will check only the list, and that only once ADR 0028 is in force. A wrong "low" is the weak spot, so what is unknown counts as high.
+- Nothing checks yet that a remediation plan is there: the reviewer and the session look for it. A merge from before this rule has none in writing; for it the owner's yes to "undo only" stands in: one revert.
 - "Standard change" becomes narrower: reports count plan-approved merges as normal changes.
 - The plugin's version and the SOP's version history are also touched on other open branches; whoever merges second sets them again.
 
@@ -123,6 +128,7 @@ Baseline: the merge records of one project, 2026-12-25 to 2027-01-01, 144 merges
 | Share of changes by type | `Approved-Plan` trailers | Standing approvals 78 (54%), 7 of them beyond the list; plans 26 (18%); a yes of their own 40 (28%) | Own yes falls; beyond the list 0 |
 | Yes answers for single changes, per day | The same | 5 (40 in 8 days) | Falls |
 | Merged changes undone, by type | Commits titled "Revert" that undo a merged change | 0 (two such commits undid work inside a branch, before its merge) | No rise; a standard change undone suspends its kind |
+| Changes authorized without a remediation plan | Pull requests and buttons, counted at each release review | Not measured | 0 |
 | Emergencies without a post-implementation review | Retrospectives | None recorded | 0 |
 
 Review at the next release review.
