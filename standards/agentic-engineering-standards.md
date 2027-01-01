@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.10, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.11, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 
@@ -26,8 +26,9 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | A planned handover or restart | the same, section 4 |
 | A decision that may be class H | `decision-heuristics.md` |
 | Every worker or planner model decision (tiers 2 and 3); each release or sprint review | `design-standard.md`, section 6: log each decision; at the review, recurring escalations with the same answer become candidate rules |
-| Work is pulled, or a pull request is ready to merge | register row "Pull model" |
-| A pull request needs a review | register row "Automated review bot": for code, scripts, pipelines or configuration; skipped for documents only |
+| Work is pulled | register row "Pull model" |
+| Before a change is merged, applied or put on a button | `change-enablement.md` |
+| A pull request needs a review | register row "Automated review bot": for code, scripts, pipelines or configuration |
 | Start, in a Minecraft mod project | register row "Minecraft mod build and test": version check and report |
 | Briefing a worker, auditing, reporting | `ai_role_TPM.md`; for several sessions `../playbooks/session-harness-playbook.md` |
 
@@ -71,6 +72,6 @@ Every design, proposal or plan includes a **standards alignment table**: element
 - **Workers return findings, not verdicts.** The orchestrator checks a worker's result before reporting it as fact.
 - **Repeatable means automated.** A model step that runs twice with the same shape becomes a script, rule or skill.
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
-- **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, with the result first; detail comes when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
+- **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, result first; detail when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).

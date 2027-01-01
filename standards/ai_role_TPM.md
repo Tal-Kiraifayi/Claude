@@ -2,7 +2,7 @@
 
 The standard operating procedure for the AI technical program manager (AI TPM): the one orchestrator session. It plans, briefs task sessions, checks the work against what was asked, keeps the records and improves the process. Task sessions do the work and end, and the owner decides ([ADR 0022](../decisions/0022-flat-session-model.md)).
 
-- **Version:** 2.1, 2027-01-01 (section 19 moved to the shared glossary, ADR 0030). Earlier: 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022); 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 2.2, 2027-01-01 (change types moved to one page, ADR 0031). Earlier: 2.1, 2027-01-01 (section 19 moved to the shared glossary, ADR 0030); 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022); 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](../decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -64,7 +64,7 @@ flowchart TB
 
 One orchestrator is the only session that talks to the owner. The owner is the only change authority, and moves work through two gates:
 1. Plan approval: the plan's items that meet the definition of ready are released one after another (ADR 0019, ADR 0022).
-2. A merge go: covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go.
+2. A merge go: covers one pull request at one head. Changes the owner approved in advance, through a plan, a named piece or a standing approval, need no go of their own: [change-enablement.md](change-enablement.md), section 4. A plan-approved merge is pinned to the plan version and the PR head (ADR 0019).
 
 The orchestrator's output is better decisions, clearer briefs and a process that improves. Task sessions make the product, and someone else checks it. How a session is started and run is in the [session harness playbook](../playbooks/session-harness-playbook.md); this standard says what must hold.
 
@@ -83,7 +83,7 @@ Comply or explain ([ADR 0001](../decisions/0001-comply-or-explain.md)). "AI TPM"
 | Learning loop | KCS v6: Evolve Loop; ITIL 4 problem management (known error) | Adopt | A repeated correction becomes a rule, template or skill |
 | Retrospectives | Scrum Guide 2020: Sprint Retrospective; ITIL 4 continual improvement register | Adapt | A review entry may also be appended on any day a review happens, not only at a Sprint end |
 | Flow | Kanban Guide (May 2025) or Scrum Guide 2020 Sprints | Adopt, per project | The overlay picks one |
-| Owner decisions | ITIL 4 change enablement: change authority; standard and normal changes | Adopt | Section 10.3 |
+| Owner decisions | ITIL 4 change enablement: change authority, change types | Adopt | [change-enablement.md](change-enablement.md) |
 | Routing and escalation tables | OMG DMN 1.6 decision tables | Adapt | Written as Markdown tables; first match wins; the last row is functional escalation |
 | Records of decisions | Architecture decision records (Nygard; MADR) | Adopt | Or the project's confirmed decision-record format |
 | Stage gates | Stage gate, a go or no-go decision between stages (phase-gate process) | Adapt | The merge go is named by the owner in chat; the other gate words are an overlay option (sections 1 and 16) |
@@ -133,7 +133,7 @@ A rule that must never be broken is enforced in a layer the model cannot talk it
 | No personal data, secrets or local paths in a public repository | A privacy scan in CI or a pre-push hook; the pre-send check (6.2) | Standing rules |
 | No merge until every CI check is green and every review thread is fixed or answered, then resolved | Required status checks; required conversation resolution; the merge gate (`scripts/merge-gated.sh` in the `team-method` plugin) | Standing rules |
 | Replying to or resolving a review thread on a public repository is a public post, made only on the owner's go, unless a confirmed project rule already says who answers and resolves threads (the overlay names it) | Asking first; the owner's go names the pull request | This SOP; overlay |
-| One merge go covers one pull request at one head. A plan-approved merge is a standard change (ADR 0019): pinned to the approved plan version and the PR head; no per-item go. | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
+| One merge go covers one pull request at one head. A plan-approved merge is pinned to the approved plan version and the PR head; no per-item go (ADR 0019). | The merge command is pinned to the head the owner approved (for example `gh pr merge --match-head-commit <sha>`); for a plan-approved merge, the gate also records the plan version (`--plan <plan>@<version>`; it records what the caller names, it does not check approval) | This SOP; ADR 0019 |
 | Nothing reaches the default branch inside the no-change window, except an incident fix on the owner's go | A control evaluated at merge time that blocks a merge inside the window even when the head has not changed since an earlier passing run (for example a scheduled branch-protection rule, which changes live state). A CI time check that ran before the window does not satisfy this. The window is set in the overlay. | Overlay |
 | A check that cannot run fails; it never reports clean | Each check script exits non-zero when it cannot read its inputs (fail-safe defaults) | Red flags, section 8 |
 | A pull request cannot rewrite its own reviewer | The AI reviewer's prompt is read from the base commit; the pull request event gives forks no secrets | This SOP |
@@ -432,8 +432,7 @@ Rules:
 ### 10.3 Curation and change
 
 - **Shift-left:** a correction the owner makes twice becomes a rule, template or skill (KCS Evolve Loop).
-- **Standard change:** a new routing row or wording rule inside bounds the owner has approved is a standard change, and the orchestrator may make it with its test or evidence.
-- **Normal change:** a rule that changes policy or an invariant is a normal change and needs the owner ([ADR 0004](../decisions/0004-no-automatic-rule-promotion.md)).
+- **Change type:** a new routing row or wording rule goes through [change-enablement.md](change-enablement.md) like any change, with its test or evidence. A rule that changes policy or an invariant always needs the owner ([ADR 0004](../decisions/0004-no-automatic-rule-promotion.md)).
 - **Process changes** ship in their own pull request, with the retrospective entry that motivated them.
 - **Upstream:** a lesson that is not project-specific is abstracted (names, paths, counts and internal details removed) and offered to this repository at a retrospective.
 

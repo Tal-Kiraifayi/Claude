@@ -48,7 +48,7 @@ When a newer model is found, the orchestrator records it on the board and applie
 
 The gauge needs the session's real auto-compact window for its model (`--window`). If the context is larger than the window it was given, it reports "not checked" instead of guessing.
 
-The 25% and 75% bounds and the 60-minute cache life are settings of the table. They are estimates: review them after the first three switches, against the token counts in the checkpoints. Changing them is a standard change, made with their tests.
+The 25% and 75% bounds and the 60-minute cache life are settings of the table. They are estimates: review them after the first three switches, against the token counts in the checkpoints. A change to them goes through `change-enablement.md` (same folder), with their tests.
 
 ## 4. How to switch
 

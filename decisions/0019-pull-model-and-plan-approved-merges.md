@@ -1,6 +1,6 @@
 # 0019. Pull model: ready items from an approved plan, worked one after another, merged as standard changes
 
-- Status: Accepted; amended by [0022](0022-flat-session-model.md) (who releases and who merges) and by [0024](0024-pull-work-enforced-by-hooks.md) (work limit by lane; documents-only and tests-only pull requests merge on the gates)
+- Status: Accepted; amended by [0022](0022-flat-session-model.md) (who releases and who merges) and by [0024](0024-pull-work-enforced-by-hooks.md) (work limit by lane; documents-only and tests-only pull requests merge on the gates), and by [0031](0031-change-types-from-impact-and-the-way-applied.md) (a plan-approved merge is a normal change approved in advance, not a standard change)
 - Date: 2026-12-08
 - Decider: owner
 
