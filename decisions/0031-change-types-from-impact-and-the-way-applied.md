@@ -41,7 +41,7 @@ ITIL's change types were already in seven of our pages, each with its own half o
 | 3. Small behaviour fix | Standard on a list that names it, else normal | Standing approval per project | The same, with the full server test | Revert | The same; "small", the session judges |
 | 4. Refactoring without a behaviour change | Normal | The plan, or a button | The same | Revert | CI, reviews |
 | 5. Feature in an approved plan | Normal | The approved plan | The same | Revert; after a release, a new release | Merge gate records the plan |
-| 6. Release | Normal | A button | Release script, from a tag | An older or a new release; players may have it already | Release script |
+| 6. Release | Normal | A button | Release script, from a tag | Only by publishing an older or a new release, so the owner decides, at once if it is broken; players may have it already | Release script |
 | 7. Decision record | Normal | A button; writing down the owner's own words needs no second one | Merge | Revert, or a record that supersedes it | Review only |
 | 8. SOP rule | Normal, high consequences | A button | Merge; sessions load it at their next start | Revert | Review only |
 | 9. What agents may do | Normal, high consequences | The owner's own words | Settings, hooks, rules | The setting back | Permission system; partly prose |
@@ -74,12 +74,12 @@ ITIL's change types were already in seven of our pages, each with its own half o
 
 - `standards/change-enablement.md` is the one page on change types. The other pages point to it.
 - The owner's rules on the four factors stand there unchanged; our readings stand apart from them. The change type is a column of the result.
-- **No change is applied without a remediation plan,** written and rated before the change is authorized (section 1). The emergency undo carries out that plan and is not rated again; an undo in no plan is a new change.
+- **No change is applied without a remediation plan,** written and rated before the change is authorized (section 1). The emergency undo carries out that plan and is not rated again; an undo in no plan is a new change. The limits the owner set for a merge (last state that passed its tests, no new code, automatic tests first) hold for every emergency undo, and publishing stays with the owner.
 - New in it: how to rate (section 2), the emergency row, 10 clean changes before agents propose a standard change, suspension at the first failure.
 
 **The owner's matrix** (2027-01-01, as the decision log holds it). Typed, on rating ideas: "a Eisenhower style matrix", "assess it based on 4 factors, which is importance, urgency, risk, and consequences". All four high: "that's an automatic no, but you can suggest the idea for us to implement, and you would just classify it as a 4 high". Important, not urgent, low risk, low consequence: "if you suggested it, I would more than likely just go with it" (still asked each time). Then on a button, for the other combinations, "Yes, use them (Recommended)". The option, as the log records it (not in quotes there): high risk and high consequence: agents never try it, only suggest it; otherwise, if important: its own button; everything else: a small weekly batch; anything that changes what agents are allowed to do always counts as high consequence; nothing is ever tried without asking.
 
-**The yes at the start of a piece** (row 4; owner, 2026-12-29, 13:07 CT, on a button, for two projects). Question: may the yes "come when a piece of work starts, so it merges by itself once every check has passed?" Answer: "Yes, at the start (Recommended)": "You approve the piece from a short description. It then merges after its review, the automatic reviews and all tests, and I list it so you can have it undone. I still ask first about anything players would notice that wasn't in the description, and about publishing, new rules and security decisions. You'd no longer see each finished change before it goes in." It covers the one piece named, in those projects.
+**The yes at the start of a piece** (row 4; owner, 2026-12-29, on a button, for two projects). Question: may the yes "come when a piece of work starts, so it merges by itself once every check has passed?" Answer: "Yes, at the start (Recommended)": "You approve the piece from a short description. It then merges after its review, the automatic reviews and all tests, and I list it so you can have it undone. I still ask first about anything players would notice that wasn't in the description, and about publishing, new rules and security decisions. You'd no longer see each finished change before it goes in." It covers the one piece named.
 
 The words of the options the owner picked for this record:
 

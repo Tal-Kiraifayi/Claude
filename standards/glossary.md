@@ -96,7 +96,7 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Prime | The lease that lets one orchestrator instance put decisions to the owner | Leader lease |
 | Prototype run | A trial run before the real one; optional (TPM SOP section 5) | Dry run; known-answer test |
 | ReAct | Reason, act, observe, repeat (TPM SOP section 5) | Reason-and-act loop (Yao et al.) |
-| Remediation plan | How to get back, or contain the damage, if a change fails; written and rated before the change is authorized. Also: rollback plan, back-out plan, undo | Remediation plan; back-out is one form of it (ITIL; secondary sources, ADR 0031) |
+| Remediation plan | How to get back, or contain the damage, if a change fails; written and rated before the change is authorized. Also: rollback plan, back-out plan | Remediation plan; back-out is one form of it (ITIL; secondary sources, ADR 0031) |
 | Relay | Passing on the owner's recorded words; it grants nothing itself | — |
 | Routing table | Who does which kind of work, on which model (TPM SOP section 7.2) | Decision table (DMN) |
 | Stage gate | The owner's go between two stages (TPM SOP sections 1 and 16) | Phase-gate go or no-go decision |
