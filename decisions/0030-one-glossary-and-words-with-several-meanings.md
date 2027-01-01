@@ -1,6 +1,6 @@
 # 0030. One glossary, and a rule for words that have several meanings
 
-- Status: Proposed. The owner's three answers below are decided (2027-01-01); the rule worked out from the first one needs the owner's yes
+- Status: Accepted (owner, 2027-01-01, on a card: "Yes, all of it (Recommended)": "Merges after review. It's opened when needed, so sessions don't get slower. Undo: one revert." The card gave the rule word for word, the five meanings of PO with their cues, and that bare "the PO" becomes "orchestrator" in new text while old text stays)
 - Date: 2027-01-01
 - Decider: owner
 
@@ -10,7 +10,7 @@
 
 SOP section 2 allows a local term only as an alias in a glossary. The only glossary was section 19 of the TPM SOP, for that one page, and several words carry more than one meaning: PO, card, gate, plan, scope, check, evidence, orchestrator, CaaS. A first draft forbade such words without a qualifier. The owner decided otherwise:
 
-1. **PO**, typed: "All three definitions are valid, and they usually have immediate context with it that will indicate which meaning. Specifically, prime orchestrators, usually you're not referring to something as PO for prime orchestrator. You're going to be saying PO Winter Queen, or you're going to say PO node. And when you're using it in that fashion, the ontology actually will hint at the meaning in the text. So what we should do is look at this particular case, make an SOP around it, and then apply it to our ontology project glossary and such too." The three: prime orchestrator, any orchestrator session, Scrum's Product Owner.
+1. **PO**, typed: "All three definitions are valid, and they usually have immediate context with it that will indicate which meaning. Specifically, prime orchestrators, usually you're not referring to something as PO for prime orchestrator. You're going to be saying PO Winter Queen, or you're going to say PO node. And when you're using it in that fashion, the ontology actually will hint at the meaning in the text. So what we should do is look at this particular case, make an SOP around it, and then apply it to our ontology project glossary and such too." The three: prime orchestrator, any orchestrator session, Scrum's Product Owner. The two forms the answer names, "PO <name>" and "PO node", mean two things more, an orchestrator instance and a computer, so the glossary has five rows.
 2. **CaaS**, on a card: "Official term: process configuration repository, with CaaS as its short name. The homelab one is always called homelab CaaS. No repository gets renamed."
 3. **Home**, on a card, "Standards repository": "One public page that every agent and project can use, including Codex. Each CaaS only lists its own nicknames and points there."
 
@@ -46,17 +46,17 @@ The sentence is the right unit: most uses pass, and those that fail are the ones
 
 1. **One entry per meaning, each with a context cue; exact terms where authority or a script depends on them.** Chosen.
 2. **No shared word without its qualifier.** Not chosen: the owner's answer 1.
-3. **One meaning per word, and rename the rest.** Not chosen: all three meanings of PO are valid, and renaming would touch signatures and records.
+3. **One meaning per word, and rename the rest.** Not chosen: the three meanings of PO the owner named are valid, and renaming would touch signatures and records.
 4. **Let the page or repository set the meaning.** Not chosen alone: text is quoted and copied between repositories, and the owner named the immediate context.
 5. **A formal ontology language (OWL, with RDF tooling).** Not chosen: nothing here needs automatic reasoning, and it would add a language that one owner has to maintain.
-6. **A graph store.** Not chosen: some 60 rows fit in a table that every agent can read and search. Revisit when a regular question needs joins that a script can't do.
+6. **A graph store.** Not chosen: about 70 rows fit in a table that every agent can read and search. Revisit when a regular question needs joins that a script can't do.
 
 ## Decision
 
 - `standards/glossary.md` is the only page that defines our terms. Its section 1 holds the rule, section 2 the words with several meanings and their cues, section 3 the terms.
 - Section 19 of the TPM SOP moves there and becomes a pointer.
 - The SOP's index gets one row for it. To keep that page from growing, two repeats go: principle 0 no longer repeats the event that the index names, and section 7 no longer repeats section 2's rule on the alignment table.
-- Bare "PO": in old text, read "orchestrator"; in new and changed text, write "orchestrator".
+- Bare "PO": in old text, read "orchestrator session"; in new and changed text, write "orchestrator".
 
 ## Alignment
 
