@@ -27,10 +27,14 @@ Root cause:
 
 ## Decision
 
-- **The record** is one TOML table per plan: repository, date, the owner's exact words, the kinds of change allowed (documents, tests, comments, behaviour), the paths that are documents and tests, paths that are the owner's alone, and an end if there is one. The file is kept under version control wherever the owner's words may be kept; its place is given to the gate. It changes by pull request, and the reviewer holds the kinds against the words, so that the session that merges cannot widen its own permission. The format is in the header of `plan_scope.py`.
+- **The owner sees the list that is enforced** (owner, 2027-01-01, on a button). A card for a lasting yes shows the exact list of what it allows, and that list is what the gate enforces.
+- **The record** is one TOML table per plan: repository, date, the question, the answer and the list as the button showed them, and that list for the machine: the kinds of change (documents, tests, comments, behaviour), the paths that are documents and tests, the paths that are the owner's alone, and an end if there is one. A record without its list is refused, so a yes from before this rule merges nothing until the owner has seen its list. The format is in the header of `plan_scope.py`.
+- **Where the record comes from:** the gate reads it from GitHub, at the commit that the default branch of a repository of the same owner is at, and prints place and commit. A file on the machine is never taken, and a clone's own idea of `origin/main` is not either, because both can be changed by the session that merges. Tests replace the `gh` command, as they do for every other gate; there is no switch for a local file, so a test double opens nothing that is not open already.
+- **The record changes by pull request,** and the reviewer holds kinds and paths against the list.
 - **The decision** is `plan_scope.py`: it reads the change from git, from the commit where the branch left its base to the approved head, and gives each file a kind. Comments are told from code in Java, Python, shell and Rust by comparing the whole file without its comments.
-- **The enforcement** is `merge-gated.sh --plan`: it refuses before it waits for any check.
-- **Default deny:** whatever is not proved to be a document, a test or a comment counts as behaviour; whatever cannot be read is refused, and the owner decides.
+- **The enforcement** is `merge-gated.sh --plan`: it refuses before it waits for any check, and it refuses right before the merge if the pull request's base has changed meanwhile.
+- **Default deny:** whatever is not proved to be a document, a test or a comment counts as behaviour; whatever cannot be read is refused, and the owner decides. A binary, emptied, removed or moved file counts as behaviour, and so does a shell script that may read itself (`$0`) or a Python file with inline metadata (PEP 723).
+- **Allowed but not proved is marked `JUDGE`:** behaviour on a plan that allows it, every changed test, and every new document. The session that merges holds these against the list.
 - **No kind for messages.** A message in code is a text like an address or a command, and the tag fix of #536 was exactly such a text. Messages in tests pass as tests; others go to the owner.
 
 | Element | Standard and term | Disposition | Reason |
@@ -39,13 +43,17 @@ Root cause:
 | `plan_scope.py` decides, `merge-gated.sh` enforces | Policy decision point and policy enforcement point (XACML; NIST SP 800-162) | Adopt | Each part can be tested and changed alone |
 | No match means no; `owner_only` beats every kind | Default deny; deny overrides (XACML combining algorithm) | Adopt | Fails closed |
 | A plan that allows kinds of change | Standard change, change model (ITIL 4 change enablement) | Adopt | Already so in ADR 0019; the scope is now checked |
+| Path patterns | `*` and `**` as in gitignore | Adopt | `*` stays in its folder, as readers expect |
 | Record format | TOML | Adopt | The language's own reader, comments allowed, a plan named twice is an error |
 | Rule engine | Open Policy Agent | Deviate: plain Python | One rule; revisit when a third gate needs records |
 | Path rules | CODEOWNERS, labels | Deviate: paths in the record | See options 3 and 4; revisit if sessions get accounts of their own |
 
 ## Consequences
 
-- Each plan still in use needs a record before its next merge. A plan without one merges nothing.
-- Some changes within the owner's words are refused: a clearer message in a script, a comment in a build file. They cost a button, not a wrong merge.
-- The gate does not prove that: a changed test is stricter and not weaker; a document is true; a fix is small, on a plan that allows behaviour (those files are marked `JUDGE`); the record says what the owner said; or a merge without `--plan` has the owner's yes.
-- Measure: merges on a plan whose files fall outside its words, counted at each release review from the `Approved-Plan` trailers. Before: 7. Target: 0. Refusals that the owner then allows are counted too; the same one three times is a candidate for a new kind.
+- Each plan still in use needs a record, with a list the owner has seen, before its next merge. A plan without one merges nothing.
+- Some changes within the owner's words of 2026-12-29 are refused: a clearer message in a script, a comment in a build file. They cost a button, not a wrong merge.
+- The gate does not prove that a document is true, that a test is stricter (a test switched off is only marked `JUDGE`), that a fix is small, that the record matches the button, or that a merge without `--plan` has the owner's yes.
+- A session that may push to the records' default branch can still widen a plan there. It can no longer do so unseen: the commit stays, and the gate prints it. Only branch protection with a required review would prevent it; that is a setting for the owner to decide.
+- Comments that other programs read are known only in the two forms above. A preprocessor's comments in Java (`//? if`), or a script whose comments another script reads, pass as comments.
+- Between the last look at the base and the merge lie a few seconds that GitHub gives no way to close: a merge can be pinned to a head, not to a base.
+- Measure: merges on a plan whose files fall outside its list, counted at each release review from the `Approved-Plan` trailers. Before: 7. Target: 0. Refusals that the owner then allows are counted too; the same one three times is a candidate for a new kind.

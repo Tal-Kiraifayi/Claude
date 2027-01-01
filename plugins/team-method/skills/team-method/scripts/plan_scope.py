@@ -2,25 +2,28 @@
 # SPDX-License-Identifier: MIT
 """Decide whether a change lies inside what the owner allowed in a plan. merge-gated.sh enforces the answer.
 
-Usage: plan_scope.py <records.toml> <plan>@<version> <owner/repo> <clone> <base sha> <head sha>
-Prints the owner's words and one line per changed file. Exit 0: every file is in scope. Anything else: refuse.
+Usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < records.toml
+Prints what the owner was asked and one line per changed file. Exit 0: every file is allowed. Anything else: refuse.
+This script trusts the records it is given; merge-gated.sh takes them from a published default branch only.
 
 The record of a plan (one TOML table per plan; an unknown field is an error):
   [plans."small-fixes@2026-12-29"]
   repository = "owner/repo"
   approved = 2026-12-29
-  words = "The owner's exact words."
-  kinds = ["documents", "tests", "comments"]   # and "behaviour": any other change
-  documents = ["docs/*.md"]                    # paths; * also matches /
-  tests = ["src/test/*"]
-  owner_only = ["docs/decisions/*"]            # optional: never on this plan, whatever the kind
+  question = "The question on the owner's button, word for word."
+  answer = "The answer the owner chose."
+  list = "The list of what it allows, as the button showed it."
+  kinds = ["documents", "tests", "comments"]   # that list for the machine; "behaviour" is any other change
+  documents = ["docs/**/*.md"]                 # paths: * stays inside one folder, ** crosses folders
+  tests = ["src/test/**"]
+  owner_only = ["docs/decisions/*"]            # optional: never on this plan; upper and lower case are the same
   ends = 2026-12-30T11:00:00-06:00             # optional, with its time zone
 
 Default deny: what is not proved to be a document, a test or a comment counts as behaviour.
+JUDGE marks what is allowed but not proved: behaviour, every test (is it stricter?) and every new document.
 """
 import ast
 import datetime
-import fnmatch
 import re
 import shutil
 import subprocess
@@ -30,7 +33,8 @@ import tomllib
 
 KINDS = ("documents", "tests", "comments", "behaviour")
 PATH_FIELDS = ("documents", "tests", "owner_only")
-FIELDS = {"repository", "approved", "words", "kinds", "ends", *PATH_FIELDS}
+TEXT_FIELDS = ("repository", "question", "answer", "list")
+FIELDS = {"approved", "kinds", "ends", *TEXT_FIELDS, *PATH_FIELDS}
 REGULAR_FILES = ("100644", "100755")
 
 
@@ -46,10 +50,9 @@ class CannotTell(Exception):
 
 def read_plan(records, name, repository, now):
     try:
-        with open(records, "rb") as file:
-            plans = tomllib.load(file).get("plans", {})
-    except (OSError, ValueError) as error:
-        raise Refused(f"cannot read the plan records: {error}") from error
+        plans = tomllib.load(records).get("plans", {})
+    except ValueError as error:
+        raise Refused(f"the plan records are not TOML: {error}") from error
     plan = plans.get(name) if isinstance(plans, dict) else None
     if not isinstance(plan, dict):
         raise Refused(f"there is no record of the plan '{name}'")
@@ -68,7 +71,7 @@ def problem_in(plan):
     unknown = sorted(set(plan) - FIELDS)
     if unknown:
         return f"unknown field {', '.join(unknown)}"
-    for field in ("repository", "words"):
+    for field in TEXT_FIELDS:
         if not isinstance(plan.get(field), str) or not plan[field].strip():
             return f"{field} must be a text"
     if type(plan.get("approved")) is not datetime.date:
@@ -101,17 +104,19 @@ def git(clone, *arguments):
 
 
 def changed_files(clone, base, head):
-    """One (path, status, old mode, new mode, old blob, new blob) per file, from where the branch left its base."""
+    """A list of (path, status, old mode, new mode, old blob, new blob), one per file, from where the branch left its base."""
     forks = git(clone, "merge-base", "--all", base, head).decode().split()
     if len(forks) != 1:
         raise Refused("cannot read the change: the branch left its base at more than one commit")
-    fields = git(clone, "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none",
+    fields = git(clone, "diff", "--raw", "-z", "--no-renames", "--no-relative", "--no-abbrev", "--ignore-submodules=none",
                  forks[0], head).split(b"\0")[:-1]
     if not fields:
         raise Refused("the pull request changes no file")
+    files = []
     for entry, path in zip(fields[::2], fields[1::2], strict=True):
         old_mode, new_mode, old_blob, new_blob, status = entry.decode().lstrip(":").split(" ")
-        yield path.decode("utf-8", "surrogateescape"), status, old_mode, new_mode, old_blob, new_blob
+        files.append((path.decode("utf-8", "surrogateescape"), status, old_mode, new_mode, old_blob, new_blob))
+    return files
 
 
 def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
@@ -120,6 +125,11 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
         return "behaviour", "the file is removed or changes its type"
     if new_mode not in REGULAR_FILES or (status == "M" and old_mode != new_mode):
         return "behaviour", "it is no plain file, or its mode changes"
+    after = git(clone, "cat-file", "blob", new_blob)
+    if b"\0" in after:
+        return "behaviour", "a binary file"
+    if not after.strip():
+        return "behaviour", "the file is emptied"
     for kind in ("documents", "tests"):
         if matches(path, plan.get(kind, [])):
             return kind, ""
@@ -129,14 +139,20 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
     if language not in CODE_OF:
         return "behaviour", "its comments cannot be told from its code"
     try:
-        before, after = (CODE_OF[language](git(clone, "cat-file", "blob", blob)) for blob in (old_blob, new_blob))
+        same = CODE_OF[language](git(clone, "cat-file", "blob", old_blob)) == CODE_OF[language](after)
     except (CannotTell, SyntaxError, ValueError, RecursionError, MemoryError) as error:
         return "behaviour", f"its comments cannot be told from its code: {error}"
-    return ("comments", "") if before == after else ("behaviour", "its code changes")
+    return ("comments", "") if same else ("behaviour", "its code changes")
 
 
-def matches(path, patterns):
-    return any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)
+def matches(path, patterns, flags=0):
+    return any(re.fullmatch(expression(pattern), path, flags | re.DOTALL) for pattern in patterns)
+
+
+def expression(pattern):
+    """A path pattern as a regular expression: **/ is any folders or none, ** is anything, * stays in its folder."""
+    wild = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}
+    return "".join(wild.get(part) or re.escape(part) for part in re.split(r"(\*\*/|\*\*|\*)", pattern))
 
 
 # --- A file's code without its comments. Each reader raises when it is not sure. ---
@@ -184,23 +200,29 @@ def rust_code(blob):
 
 
 def python_code(blob):
+    if re.search(rb"^# /// ", blob, re.MULTILINE):
+        raise CannotTell("comments that tools read (PEP 723)")
     return interpreter_line(blob), ast.dump(ast.parse(blob))
 
 
 def shell_code(blob):
     """Bash's own reading of the script, and its lines that are not whole-line comments: both must stay the same."""
+    if b"\r" in blob:
+        raise CannotTell("a carriage return, which some shells read as code and others hide")
+    if re.search(rb"\$\{?0|BASH_SOURCE", blob):
+        raise CannotTell("the script may read its own comments")
     bash = shutil.which("bash")
     if not bash:
         raise CannotTell("no bash to read it")
     read = subprocess.run([bash, "--norc", "--pretty-print"], input=blob, capture_output=True)
     if read.returncode or read.stderr:
         raise CannotTell("bash cannot read it")
-    lines = [line for line in blob.splitlines() if line.strip() and not line.lstrip().startswith(b"#")]
+    lines = [line for line in blob.split(b"\n") if line.strip() and not line.lstrip().startswith(b"#")]
     return interpreter_line(blob), lines, read.stdout
 
 
 def interpreter_line(blob):
-    return blob.splitlines()[0] if blob.startswith(b"#!") else b""
+    return blob.split(b"\n")[0] if blob.startswith(b"#!") else b""
 
 
 CODE_OF = {"java": java_code, "rs": rust_code, "py": python_code, "sh": shell_code}
@@ -210,17 +232,20 @@ CODE_OF = {"java": java_code, "rs": rust_code, "py": python_code, "sh": shell_co
 
 def decide(records, name, repository, clone, base, head):
     plan = read_plan(records, name, repository, datetime.datetime.now(datetime.timezone.utc))
-    print(f"PLAN {name}, approved {plan['approved']}, allows: {', '.join(plan['kinds']) or 'nothing'}. The owner's words:")
-    print(textwrap.indent(plan["words"].strip(), "  "))
+    print(f"PLAN {name}, approved {plan['approved']}, allows: {', '.join(plan['kinds']) or 'nothing'}")
+    for field in ("question", "answer", "list"):
+        print(textwrap.indent(f"{field}: {plan[field].strip()}", "  "))
     outside = 0
     for path, *change in changed_files(clone, base, head):
         kind, reason = kind_of(plan, clone, path, *change)
-        if matches(path, plan.get("owner_only", [])):
+        if matches(path, plan.get("owner_only", []), re.IGNORECASE):
             verdict, reason = "OUTSIDE", "only the owner decides on this path"
         elif kind not in plan["kinds"]:
             verdict = "OUTSIDE"
+        elif kind in ("behaviour", "tests") or change[0] == "A":
+            verdict = "JUDGE  "
         else:
-            verdict = "JUDGE  " if kind == "behaviour" else "in scope"
+            verdict = "in scope"
         outside += verdict == "OUTSIDE"
         shown = path if path.isprintable() else ascii(path)
         print(f"{verdict}  {shown}: {kind}{', ' + reason if reason else ''}")
@@ -231,9 +256,9 @@ def decide(records, name, repository, clone, base, head):
 def main(arguments):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-    if len(arguments) != 6:
-        raise Refused("usage: plan_scope.py <records.toml> <plan>@<version> <owner/repo> <clone> <base sha> <head sha>")
-    decide(*arguments)
+    if len(arguments) != 5:
+        raise Refused("usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < records.toml")
+    decide(sys.stdin.buffer, *arguments)
 
 
 if __name__ == "__main__":

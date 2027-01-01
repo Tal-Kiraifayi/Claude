@@ -6,11 +6,15 @@
 # Fails closed: if a gate cannot be read, it does not merge.
 #
 # Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only]
-#          [--plan <plan>@<version> [--records <file>] [--clone <folder>]]
-# --plan merges on an approval given in advance. plan_scope.py, beside this script, looks the plan up in the records
-# (--records, or MERGE_GATE_RECORDS), prints the owner's words, and compares every changed file with the kinds of
-# change the record allows. It reads the change from a local clone that holds both commits (--clone, or
-# MERGE_GATE_CLONE). No record, another repository, a change outside the scope, or anything unreadable: no merge.
+#          [--plan <plan>@<version> [--records <owner/repo>:<path>] [--clone <folder>]]
+# --plan merges on an approval given in advance. plan_scope.py, beside this script, looks the plan up in the records,
+# prints what the owner was asked, answered and shown, and compares every changed file with the kinds of change the
+# record allows. Files marked JUDGE are allowed but not proved: hold them against the list (run --check-only first).
+# The records are a TOML file in a repository of the same owner (--records, or MERGE_GATE_RECORDS). They are read from
+# GitHub, at the commit its default branch is at, never from a file on this machine: what the caller only wrote here
+# allows nothing. Tests replace gh itself, as for every other gate, so there is no switch for a local file.
+# The change is read from a local clone that holds both commits (--clone, or MERGE_GATE_CLONE). No record, another
+# repository, a change outside the scope, a base that changed meanwhile, or anything unreadable: no merge.
 # Without --plan no scope is checked: the caller says that the owner approved this pull request itself.
 # --plan also records the authorization: the merge commit's body is the pull request's title, an empty line, then the
 # trailers "Approved-Plan: <plan>@<version>" and "Approved-Head: <full head sha>"; the MERGED line ends with
@@ -22,7 +26,7 @@ set -u
 
 fail() { echo "NOT MERGED: $*" >&2; exit 1; }
 
-usage="usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version> [--records <file>] [--clone <folder>]]"
+usage="usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only] [--plan <plan>@<version> [--records <owner/repo>:<path>] [--clone <folder>]]"
 [ $# -ge 3 ] || fail "$usage"
 repo="$1"; pr="$2"; approved="$3"; shift 3
 mode=""; plan=""; plan_given=0; records="${MERGE_GATE_RECORDS:-}"; clone="${MERGE_GATE_CLONE:-}"
@@ -35,7 +39,7 @@ while [ $# -gt 0 ]; do
       plan="$2"; shift 2
       [[ "$plan" =~ ^[A-Za-z0-9._/#-]{1,80}@[A-Za-z0-9._-]{1,40}$ ]] \
         || fail "invalid --plan value: it must be <plan>@<version>, plan 1-80 of letters digits . _ / # -, version 1-40 of letters digits . _ -";;
-    --records) [ $# -ge 2 ] && [ -n "$2" ] || fail "--records needs a file"; records="$2"; shift 2;;
+    --records) [ $# -ge 2 ] && [ -n "$2" ] || fail "--records needs <owner/repo>:<path>"; records="$2"; shift 2;;
     --clone) [ $# -ge 2 ] && [ -n "$2" ] || fail "--clone needs a folder"; clone="$2"; shift 2;;
     *) fail "unknown option '$1'; $usage";;
   esac
@@ -49,21 +53,37 @@ head=$(gh pr view "$pr" --repo "$repo" --json headRefOid -q .headRefOid) || fail
 [[ "$head" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected head '$head'"
 case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approved";; esac
 
+read_base() { gh pr view "$pr" --repo "$repo" --json baseRefName,baseRefOid -q '"\(.baseRefName) \(.baseRefOid)"'; }
+
 # The scope of the plan comes before the wait for the checks: a change outside it is refused at once.
 require_plan_scope() {
-  local python="" candidate base
-  [ -n "$records" ] || fail "--plan needs the file of plan records: --records or MERGE_GATE_RECORDS"
+  local python="" candidate place path commit text
+  [ -n "$records" ] || fail "--plan needs the place of the plan records: --records or MERGE_GATE_RECORDS"
   [ -n "$clone" ] || fail "--plan needs a local clone with both commits: --clone or MERGE_GATE_CLONE"
+  [[ "$records" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9_./-]+$ && "$records" != *..* ]] \
+    || fail "the plan records must be a repository's file, <owner/repo>:<path>, not '$records'"
+  place="${records%%:*}"; path="${records#*:}"
+  [ "${place%%/*}" = "$owner" ] || fail "the plan records must be in a repository of the same owner, not in $place"
   # Run each candidate: on Windows, python3 can be a stand-in that only points to the store.
   for candidate in python3 python; do
     if "$candidate" -I -c 'import tomllib' > /dev/null 2>&1; then python="$candidate"; break; fi
   done
   [ -n "$python" ] || fail "--plan needs Python 3.11 or later"
-  base=$(gh pr view "$pr" --repo "$repo" --json baseRefOid -q .baseRefOid) && [[ "$base" =~ ^[0-9a-f]{40}$ ]] \
-    || fail "cannot read the base"
-  "$python" -I "$(dirname "$0")/plan_scope.py" "$records" "$plan" "$repo" "$clone" "$base" "$head" \
+  commit=$(gh api "repos/$place/commits/HEAD" -q .sha) && [[ "$commit" =~ ^[0-9a-f]{40}$ ]] \
+    && text=$(gh api "repos/$place/contents/$path?ref=$commit" -H "Accept: application/vnd.github.raw") \
+    || fail "cannot read the plan records $records on the default branch"
+  echo "RECORDS $records at $commit"
+  base=$(read_base) && [[ "$base" =~ ^[^[:space:]]+\ [0-9a-f]{40}$ ]] || fail "cannot read the base"
+  "$python" -I "$(dirname "$0")/plan_scope.py" "$plan" "$repo" "$clone" "${base#* }" "$head" <<< "$text" \
     || fail "the plan $plan does not cover this pull request"
 }
+
+# The scope was compared with one base. If the pull request now goes to another one, that comparison says nothing.
+require_same_base() {
+  local now
+  now=$(read_base) && [ "$now" = "$base" ] || fail "the base changed from '$base' to '${now:-unreadable}' meanwhile; run the gate again"
+}
+base=""
 [ -z "$plan" ] || require_plan_scope
 
 # Wait for every check to finish: up to GATE_TIMEOUT seconds (default 600), reading every GATE_INTERVAL (default 20).
@@ -113,7 +133,10 @@ unresolved="${counts% *}"; more="${counts#* }"
 [ "$unresolved" -eq 0 ] || fail "$unresolved review thread(s) unresolved"
 
 suffix=""; [ -z "$plan" ] || suffix=" on plan $plan"
-if [ "$mode" = "--check-only" ]; then echo "ALL GATES HOLD for $repo#$pr at $head (check only, not merged)$suffix"; exit 0; fi
+if [ "$mode" = "--check-only" ]; then
+  [ -z "$plan" ] || require_same_base
+  echo "ALL GATES HOLD for $repo#$pr at $head (check only, not merged)$suffix"; exit 0
+fi
 if [ -n "$plan" ]; then
   # The title is untrusted text: read it once, pass it only as one quoted argument, never evaluate it.
   title=$(timeout "$read_s" gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
@@ -123,6 +146,7 @@ if [ -n "$plan" ]; then
     || fail "cannot check the approval trailers with git"
   [ "$trailers" = "Approved-Plan: $plan"$'\n'"Approved-Head: $head" ] \
     || fail "git does not read the approval trailers under this pull request title; change the title"
+  require_same_base
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" --body "$body" || fail "merge command failed"
 else
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" || fail "merge command failed"
