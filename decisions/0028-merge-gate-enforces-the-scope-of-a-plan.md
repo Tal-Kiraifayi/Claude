@@ -1,6 +1,6 @@
 # 0028. The merge gate enforces the scope of the owner's yes, not only the name of the plan
 
-- Status: Proposed; amends [0019](0019-pull-model-and-plan-approved-merges.md) (merges on a recorded approval)
+- Status: Accepted (owner, 2027-01-01, on a button: "Yes, switch it on (Recommended)"); amends [0019](0019-pull-model-and-plan-approved-merges.md) (merges on a recorded approval)
 - Date: 2027-01-01
 - Decider: owner
 
