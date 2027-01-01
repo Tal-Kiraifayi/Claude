@@ -35,6 +35,8 @@ The rule, in the owner's words: "No text comes to you until we've named the situ
 
 - Fewer wording cards; a message with no reader action becomes a design change.
 - A small extra check per message before a card is written.
+- The rule has no trigger of its own for a mere wording change: nothing opens `design-standard.md` then, so such a change is caught only when the register is opened. A trigger on the always-loaded page needs the owner's word; none is added here.
+- The new register sources are listed in `education/reading-index.html` (areas "User interface patterns and messages" and "Data and messages across versions").
 
 ## Measure
 
