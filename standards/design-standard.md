@@ -86,6 +86,7 @@ Rules:
 - [ ] Measures named, with where the data comes from.
 - [ ] Change authority placed only on irreversible, outward-facing or policy-changing steps.
 - [ ] Total cost of ownership and technical debt check: what will need rework next cycle, and why that is acceptable.
+- [ ] Pattern before wording: no text goes to the owner until the situation, its cause, the industry pattern with its source and what the reader can do are named; if the reader can only close the message, the design changes instead (ADR 0029).
 - [ ] Maturity: current level, target level, next exit criteria.
 
 ## 11. Anti-patterns
@@ -101,4 +102,5 @@ Rules:
 | Loops without caps (tool calls, maker-checker, handoffs) | Iteration limit and a defined fallback |
 | Exact-match tests on model output | Rubric or model-judge scoring |
 | Silent failure when no rule matches | Functional escalation |
+| A message whose only action is to close it, or wording sent to the owner before its pattern is named | Prevent it, handle it, or report the cause where the cause lives; name the pattern first (ADR 0029) |
 | Pilot with no baseline or stop criteria | Measure first; expand, improve or retire from results |

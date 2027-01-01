@@ -31,3 +31,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
 | [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) | The merge gate enforces the scope of the owner's yes, from a record of each plan; amends 0019 | Proposed |
+| [0029](0029-pattern-before-wording.md) | Pattern before wording: no text goes to the owner until the situation, cause, industry pattern and the reader's action are named | Accepted |
