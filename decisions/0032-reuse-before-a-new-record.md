@@ -23,7 +23,7 @@ The owner's sentence, word for word: "Every new stored record, level set or iden
 
 ## Standard
 
-No duplication, Beck's rule 2 of simple design, as `clean-code-foundation.md` C12 records it. Its idea: each fact has one authoritative place, and other places read from it or derive from it. No new term is introduced, so the glossary is unchanged.
+No duplication, Beck's rule 2 of simple design, as `clean-code-foundation.md` C12 records it. C12 says only "no duplication"; our reading of it is the DRY idea, that each fact has one place and other places read from it or derive from it. No new term is introduced, so the glossary is unchanged.
 
 ## Consequences
 

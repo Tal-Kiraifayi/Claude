@@ -35,3 +35,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0030](0030-one-glossary-and-words-with-several-meanings.md) | One glossary for all standards; a word may have several meanings when its immediate context shows which | Accepted |
 | [0031](0031-change-types-from-impact-and-the-way-applied.md) | A change gets its type (standard, normal, emergency) from its impact and from the way it is applied; one table, one page; amends 0019 | Accepted |
 | [0032](0032-reuse-before-a-new-record.md) | A new stored record, level set or identifier list names the closest existing one and says why it can't be read from there | Accepted |
+| [0033](0033-reassess-rules-when-cited.md) | A rule cited as a reason is cited with why it was made; when that reason no longer holds, the session proposes the change to the owner | Accepted |
