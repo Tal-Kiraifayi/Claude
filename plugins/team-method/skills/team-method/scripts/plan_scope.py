@@ -15,8 +15,8 @@ The record of a plan (one TOML table per plan; an unknown field is an error):
   list = "The list of what it allows, as the button showed it."
   kinds = ["documents", "tests", "comments"]   # that list for the machine; "behaviour" is any other change
   documents = ["docs/**/*.md"]                 # paths: * stays inside one folder, ** crosses folders
-  tests = ["src/test/**"]
-  owner_only = ["docs/decisions/*"]            # optional: never on this plan; upper and lower case are the same
+  tests = ["src/test/**"]                      # a kind in the list needs its paths, "behaviour" too
+  owner_only = ["docs/decisions"]              # optional: never on this plan, nor anything below it, in any letter case
   ends = 2026-12-30T11:00:00-06:00             # optional, with its time zone
 
 Default deny: what is not proved to be a document, a test or a comment counts as behaviour.
@@ -32,7 +32,8 @@ import textwrap
 import tomllib
 
 KINDS = ("documents", "tests", "comments", "behaviour")
-PATH_FIELDS = ("documents", "tests", "owner_only")
+PATHS_OF_KINDS = ("documents", "tests", "behaviour")
+PATH_FIELDS = (*PATHS_OF_KINDS, "owner_only")
 TEXT_FIELDS = ("repository", "question", "answer", "list")
 FIELDS = {"approved", "kinds", "ends", *TEXT_FIELDS, *PATH_FIELDS}
 REGULAR_FILES = ("100644", "100755")
@@ -83,7 +84,7 @@ def problem_in(plan):
     for field in PATH_FIELDS:
         if not is_texts(plan.get(field, [])):
             return f"{field} must be a list of paths"
-    for kind in ("documents", "tests"):
+    for kind in PATHS_OF_KINDS:
         if kind in plan["kinds"] and not plan.get(kind):
             return f"the kind {kind} needs its list of paths"
     return None
@@ -147,6 +148,12 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
 
 def matches(path, patterns, flags=0):
     return any(re.fullmatch(expression(pattern), path, flags | re.DOTALL) for pattern in patterns)
+
+
+def is_owner_only(path, patterns):
+    """True if the file, or a folder above it, is the owner's."""
+    parts = path.split("/")
+    return any(matches("/".join(parts[:end]), patterns, re.IGNORECASE) for end in range(1, len(parts) + 1))
 
 
 def expression(pattern):
@@ -238,10 +245,12 @@ def decide(records, name, repository, clone, base, head):
     outside = 0
     for path, *change in changed_files(clone, base, head):
         kind, reason = kind_of(plan, clone, path, *change)
-        if matches(path, plan.get("owner_only", []), re.IGNORECASE):
+        if is_owner_only(path, plan.get("owner_only", [])):
             verdict, reason = "OUTSIDE", "only the owner decides on this path"
         elif kind not in plan["kinds"]:
             verdict = "OUTSIDE"
+        elif kind == "behaviour" and not matches(path, plan["behaviour"]):
+            verdict, reason = "OUTSIDE", f"{reason}, in a place where this plan allows none"
         elif kind in ("behaviour", "tests") or change[0] == "A":
             verdict = "JUDGE  "
         else:

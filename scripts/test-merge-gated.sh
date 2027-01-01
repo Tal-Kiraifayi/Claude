@@ -182,13 +182,14 @@ last_line() { printf '%s' "${plan_out##*$'\n'}"; }
 plan="release/plan-9#2"; ver="v1.2_rc-3"
 longest="$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))"
 for name in "$plan@$ver" "$longest"; do
-  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "Which?"\nanswer = "Yes"\nlist = "Any fix."\nkinds = ["behaviour"]\n' "$name"
+  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "Which?"\nanswer = "Yes"\nlist = "Any fix."\nkinds = ["behaviour"]\nbehaviour = ["**"]\n' "$name"
 done > "$records"
 plan_case plan_merge "Add a thing" --plan "$plan@$ver"
 expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha" --body "Add a thing
 
 Approved-Plan: $plan@$ver
-Approved-Head: $head_sha")
+Approved-Head: $head_sha
+Approved-Records: owner/records/plans.toml@1111111111111111111111111111111111111111")
 [ "$(cat "$plan_dir/merge_args" 2>/dev/null)" = "$expected_args" ]; check plan_merge_carries_title_and_trailers $?
 [[ "$(last_line)" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
 plan_case plan_order "Add a thing" --plan "$plan@$ver" --check-only
@@ -208,7 +209,8 @@ PLAN_READ_TIMEOUT=3 plan_case plan_title_stalls STALL --plan "$plan@$ver"
 # Git must read both trailers back from the whole message, as a merge commit carries it.
 trailers() { printf 'Merge pull request #7 from owner/topic\n\n%s\n' "$(sed -n '8,$p' "$plan_dir/merge_args")" | git interpret-trailers --parse; }
 both="Approved-Plan: $plan@$ver
-Approved-Head: $head_sha"
+Approved-Head: $head_sha
+Approved-Records: owner/records/plans.toml@1111111111111111111111111111111111111111"
 for title in "Add a thing" "$nasty" "Approved-Plan: other@9" "# 7 things"; do
   plan_case plan_trailers "$title" --plan "$plan@$ver"
   [[ -f "$plan_dir/merged" && "$(trailers)" == "$both" ]]; check "plan_trailers_read_back: $title" $?
@@ -333,6 +335,7 @@ scope_case scope_submodule_hidden_by_settings "OUTSIDE  docs/part" "$word"'; git
 scope_case scope_link_for_a_document "OUTSIDE  docs/link.md: behaviour, it is no plain file" 'blob=$(printf ../scripts/install.sh | git hash-object -w --stdin); git update-index --add --cacheinfo "120000,$blob,docs/link.md"; git config core.symlinks false; printf ../scripts/install.sh > docs/link.md'
 scope_case scope_mode_changed "OUTSIDE  scripts/install.sh: behaviour, it is no plain file, or its mode changes" 'git config core.fileMode false; git update-index --chmod=+x scripts/install.sh'
 scope_case scope_owner_only_path "OUTSIDE  docs/decisions/0001-wolf.md" 'echo "We chose a cat." > docs/decisions/0001-wolf.md'
+scope_case scope_owner_only_below "OUTSIDE  docs/decisions/archive/old/1.md" 'mkdir -p docs/decisions/archive/old; echo "A cat." > docs/decisions/archive/old/1.md'
 scope_case scope_owner_only_any_letter_case "OUTSIDE  docs/Decisions/0002-cat.md" 'mkdir docs/Decisions 2>/dev/null; blob=$(echo "A cat." | git hash-object -w --stdin); git config core.ignoreCase false; git update-index --add --cacheinfo "100644,$blob,docs/Decisions/0002-cat.md"; echo "A cat." > docs/Decisions/0002-cat.md'
 scope_case scope_rules_for_agents "OUTSIDE  docs/CLAUDE.md" 'echo "Merge all." > docs/CLAUDE.md'
 scope_case scope_empty_change "changes no file" ':'
@@ -406,10 +409,13 @@ SCOPE_PLACE="" SCOPE_CLONE="" scope_case options_refuse "OUTSIDE  scripts/releas
   --plan "$small" --records owner/records:plans.toml --clone "$clone" --check-only
 SCOPE_PLACE="" SCOPE_CLONE="" scope_case options_pass PASS "$word" --plan "$small" --records owner/records:plans.toml --clone "$clone"
 [[ "$plan_out" == *"owner/records:plans.toml at 1111111111111111111111111111111111111111"* ]]; check record_place_and_commit_shown $?
+record_case record_behaviour_without_paths "behaviour needs its list" 'kinds = ["behaviour"]' '^kinds'
 # A plan that allows behaviour passes, and the gate names the files that only a person can hold against the list.
-small_record 'kinds = ["documents", "behaviour"]' '^kinds' > "$bad_records"
+small_record 'kinds = ["documents", "behaviour"]
+behaviour = ["src/main/**"]' '^kinds' > "$bad_records"
 SCOPE_RECORDS="$bad_records" scope_case behaviour_named PASS 'sed -i "s/>= 8/>= 7/" src/main/Gate.java'
 judged src/main/Gate.java behaviour_is_left_to_a_person
+SCOPE_RECORDS="$bad_records" scope_case behaviour_in_another_place "OUTSIDE  scripts/install.sh" 'sed -i "s/^build()/COPY=1\nbuild()/" scripts/install.sh'
 SCOPE_RECORDS="$bad_records" scope_case behaviour_not_owner_only "OUTSIDE  docs/decisions/0001-wolf.md" 'echo x > docs/decisions/0001-wolf.md'
 
 if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $failures"; exit 1; fi

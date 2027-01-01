@@ -17,9 +17,9 @@
 # repository, a change outside the scope, a base that changed meanwhile, or anything unreadable: no merge.
 # Without --plan no scope is checked: the caller says that the owner approved this pull request itself.
 # --plan also records the authorization: the merge commit's body is the pull request's title, an empty line, then the
-# trailers "Approved-Plan: <plan>@<version>" and "Approved-Head: <full head sha>"; the MERGED line ends with
-# " on plan <plan>@<version>". If the title cannot be read, or git would not read both trailers back with that title
-# above them, no merge.
+# trailers "Approved-Plan: <plan>@<version>", "Approved-Head: <full head sha>" and
+# "Approved-Records: <owner/repo>/<path>@<commit>"; the MERGED line ends with " on plan <plan>@<version>".
+# If the title cannot be read, or git would not read the trailers back with that title above them, no merge.
 # Why: a merge printed its open-thread count and merged anyway. Displayed is not gated. And seven changes of behaviour
 # were merged on a plan for comments, tests and wording, because only the plan's name was checked (ADR 0028).
 set -u
@@ -73,6 +73,7 @@ require_plan_scope() {
     && text=$(gh api "repos/$place/contents/$path?ref=$commit" -H "Accept: application/vnd.github.raw") \
     || fail "cannot read the plan records $records on the default branch"
   echo "RECORDS $records at $commit"
+  records_read="$place/$path@$commit"
   base=$(read_base) && [[ "$base" =~ ^[^[:space:]]+\ [0-9a-f]{40}$ ]] || fail "cannot read the base"
   "$python" -I "$(dirname "$0")/plan_scope.py" "$plan" "$repo" "$clone" "${base#* }" "$head" <<< "$text" \
     || fail "the plan $plan does not cover this pull request"
@@ -83,7 +84,7 @@ require_same_base() {
   local now
   now=$(read_base) && [ "$now" = "$base" ] || fail "the base changed from '$base' to '${now:-unreadable}' meanwhile; run the gate again"
 }
-base=""
+base=""; records_read=""
 [ -z "$plan" ] || require_plan_scope
 
 # Wait for every check to finish: up to GATE_TIMEOUT seconds (default 600), reading every GATE_INTERVAL (default 20).
@@ -140,11 +141,12 @@ fi
 if [ -n "$plan" ]; then
   # The title is untrusted text: read it once, pass it only as one quoted argument, never evaluate it.
   title=$(timeout "$read_s" gh pr view "$pr" --repo "$repo" --json title -q .title) && [ -n "$title" ] || fail "cannot read the pull request title"
-  printf -v body '%s\n\nApproved-Plan: %s\nApproved-Head: %s' "$title" "$plan" "$head"
+  printf -v approval 'Approved-Plan: %s\nApproved-Head: %s\nApproved-Records: %s' "$plan" "$head" "$records_read"
+  body="$title"$'\n\n'"$approval"
   # A title such as "---" or git's scissors line ends the message for git, and the trailers after it are not read.
   trailers=$(printf 'Merge pull request #%s\n\n%s\n' "$pr" "$body" | git interpret-trailers --parse) \
     || fail "cannot check the approval trailers with git"
-  [ "$trailers" = "Approved-Plan: $plan"$'\n'"Approved-Head: $head" ] \
+  [ "$trailers" = "$approval" ] \
     || fail "git does not read the approval trailers under this pull request title; change the title"
   require_same_base
   gh pr merge "$pr" --repo "$repo" --merge --match-head-commit "$head" --body "$body" || fail "merge command failed"
