@@ -81,7 +81,7 @@ The words of the options the owner picked:
 | The change types as a whole. Asked with it: after 10 clean changes of one kind agents may propose it as standard; at the first failure it goes back to the owner's button | "Yes, all of it (Recommended)": "Every button from now on names the type, how it's applied and how it's undone. Your matrix stays word for word. Undo: one revert." |
 | Emergency: undo a merge that broke a project's main version first and tell right after; only back to the last state that passed its tests, never a repair with new code; automatic tests still run before it | "Yes, undo only (Recommended)": "You hear at once what broke and what was undone. Within a day you get the cause. The real repair goes the normal way." |
 
-**Open, not asked yet:** whether the weekly batch also covers finished changes. The matrix was first made for ideas (heuristic H7).
+**The weekly batch covers finished changes too** (owner, 2027-01-01, on a button: "Yes, one batch a week (Recommended)": "One button a week with the list. A change that blocks other work counts as important and gets its own button."). The matrix was first made for ideas (heuristic H7).
 
 **Why 10 (an estimate).** With no failure in n changes, the true failure rate is, with 95% confidence, below 45% for n = 5, 26% for n = 10 and 14% for n = 20. Ten is enough here because a failure costs one revert and every change still passes the quality gates; twenty would keep the owner as the constraint for longer. One project made ten steps of a refactoring in three days, so ten is soon reached. To be checked against the measures.
 

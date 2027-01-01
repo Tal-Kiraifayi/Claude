@@ -53,7 +53,7 @@ The first matching row wins.
 - Rows 2 to 4 never cover a change to what agents are allowed to do. Row 4 keeps the exceptions of [ADR 0019](../decisions/0019-pull-model-and-plan-approved-merges.md).
 - "By itself" means without a button, never without the quality gates.
 - A yes on a button covers that one change, as the [TPM SOP](ai_role_TPM.md) says in section 1.
-- Open, for the owner: whether the weekly batch of row 6 also covers finished changes, or ideas only (ADR 0031).
+- The weekly batch of row 6 is one button a week with the list. It holds ideas and finished changes alike. A change that blocks other work counts as important (row 5).
 - The table gives no permission that an invariant withholds (for example settings the owner must name). The change schedule is the no-change window (TPM SOP, section 4).
 
 ## 5. Emergency change
