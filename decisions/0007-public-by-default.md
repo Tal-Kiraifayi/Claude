@@ -1,6 +1,6 @@
 # 0007. Repositories are public by default
 
-- Status: Accepted
+- Status: Accepted; the personal data rule is now in [0035](0035-personal-data-in-repositories.md)
 - Date: 2026-12-04
 - Decider: owner
 - Supersedes: the visibility consequence of [0006](0006-repository-is-source-of-truth.md)

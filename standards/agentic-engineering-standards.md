@@ -14,6 +14,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | A concern needs its established standard, or a standard was revised | `standards-register.md`: search section 3; for a revision, section 12 |
 | A term is unclear; before defining one or writing a rule page, brief template or record format | `glossary.md` |
 | Before creating, storing, handing over, using, rotating or revoking a secret; as soon as one may have leaked; when a repository is set up | `secrets-management-standards.md` (new repository: section 11) |
+| Before personal data is read or written, and before each push | `ai_role_TPM.md`, section 4, row "Personal data" |
 | A usage limit, an owner reset or a lost session | `usage-limit-circuit-breaker.md`; then `session-restart-and-resume.md`, section 4 |
 | Every session, at its start | Nothing to open: state the full model ID you run on |
 
@@ -76,4 +77,5 @@ Every design, proposal or plan includes a **standards alignment table**: element
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
 - **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, result first; detail when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
+- **Every limit on agents has two independent layers,** one a contract with a closed list; a check that fails or can't run means no (`design-standard.md`, section 5).
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).

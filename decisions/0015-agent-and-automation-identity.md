@@ -1,6 +1,6 @@
 # 0015. Agents and automation get their own identities
 
-- Status: Accepted
+- Status: Accepted; amended by [0034](0034-layered-controls.md) (interactive agent sessions keep the owner's GitHub login)
 - Date: 2026-12-06
 - Decider: owner
 

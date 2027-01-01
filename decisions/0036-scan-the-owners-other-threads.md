@@ -17,7 +17,7 @@ The rule, as rule 16 of the playbook's section 3:
 - **Platforms:** the Codex orchestrator lists the Codex app and ChatGPT, active and archived; the Claude orchestrator lists local, cloud and remote-control sessions.
 - **Where:** the detail is in the playbook, with the orchestrator's other rules; one row in the SOP's always-loaded table opens it. The restart SOP was the other candidate; it covers going down and coming back, and this also runs at checkpoints and before idling.
 
-The card showed this text with "your other threads" for "the owner's other threads", and with the shorter sentence "Approval still needs its button."
+The card showed the rule text with "your other threads" for "the owner's other threads", and with the shorter sentence "Approval still needs its button."
 
 **Our reading:** the words "or the owner's word in the orchestrator's session" are ours. They were not on the card; the merge rules already count the owner's typed word (playbook, section 3, rule 3).
 

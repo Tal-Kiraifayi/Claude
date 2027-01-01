@@ -24,7 +24,7 @@ Read the project's standing rules and overlay at the paths your brief gives. The
 - Owner decisions are quoted in their own words with their date.
 - A diagram draws only what the source shows. One condition per decision node, mandatory gates first. Keep an evidence table (from, relation, to, file:line) for your report, not in the document.
 - Plain, short lines, in the style of the files around it. Tables for anything with more than two attributes.
-- If the repository may be public: no personal data, local paths, private names or secrets.
+- No secrets in any repository. If the repository may be public: no personal data, local paths or private names. Personal data goes only into a private repository whose README says it is made for it, and only when the owner's task, quoted in the brief, names it (TPM SOP, section 4).
 
 ## Report
 
