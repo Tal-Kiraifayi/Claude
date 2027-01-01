@@ -53,6 +53,7 @@ The first matching row wins.
 - Rows 2 to 4 never cover a change to what agents are allowed to do. Row 4 keeps the exceptions of [ADR 0019](../decisions/0019-pull-model-and-plan-approved-merges.md).
 - "By itself" means without a button, never without the quality gates.
 - A yes on a button covers that one change, as the [TPM SOP](ai_role_TPM.md) says in section 1.
+- Open, for the owner: whether the weekly batch of row 6 also covers finished changes, or ideas only (ADR 0031).
 - The table gives no permission that an invariant withholds (for example settings the owner must name). The change schedule is the no-change window (TPM SOP, section 4).
 
 ## 5. Emergency change
@@ -63,7 +64,7 @@ Containments on the list:
 |---|---|
 | Revoke or contain a leaked secret | In force: [secrets standard](secrets-management-standards.md), section 8 |
 | Stop an agent that does harm, or cut its permissions | In force where the agent's design names the condition and who may do it ([agent lifecycle](agent-lifecycle-standards.md), section 8) |
-| Revert the change that broke the default branch, back to the last state that passed | **Not in force until the owner says yes to it.** Until then: a button, at once |
+| Revert the merge that broke the default branch, only back to the last state that passed its tests, never with new code | In force: the owner, 2027-01-01 (ADR 0031) |
 
 - CI and the merge gate come before a revert, the other reviews and the owner's look after it.
 - **Tell at once:** what broke, what was undone, what is still broken.
@@ -84,6 +85,8 @@ The button names the change type, the four factors, how it is applied and how it
 > Clean-up: the job rules move into one table. **Normal change,** on no standing list. Important, not urgent; risk low, consequences low. Applied: one merge, after review and the full server test. Players notice nothing. Undone: one revert.
 > - **Yes, merge it (Recommended)**
 > - **Not now**
+
+When the change is a text or a message that users read, the situation, its cause, the industry pattern with its source and what the reader can do are named first, in the design (ADR 0029; [design standard](design-standard.md), section 10). Only then is the button written.
 
 ## 8. How the table is tested
 
@@ -107,7 +110,7 @@ One case or more per row; a change to the table changes its cases too. I, U, R, 
 | A one-way move to a new game version, tested first | H L L H | No undo | 5, normal |
 | The same, not tested | H L H H | No undo | 1, only suggested |
 | A dependency update | L L L L | On no list | 6, normal |
-| The default branch is broken; revert the change that did it | H H L L | Broken now, a containment once in force | 2, emergency (until then 5) |
+| The default branch is broken; revert the change that did it | H H L L | Broken now, a containment in force | 2, emergency |
 | The default branch is broken; mend it with new code | H H L L | No containment, on no list | 5, normal |
 | A leaked key is revoked | H H L H | Broken now, a containment in force | 2, emergency |
 | Converting stored data in a hurry | H H H H | No undo | 1, only suggested |

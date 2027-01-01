@@ -1,10 +1,10 @@
 # 0031. A change gets its type from its impact and from the way it is applied
 
-- Status: Proposed; amends [0019](0019-pull-model-and-plan-approved-merges.md) in one word (a plan-approved merge is a normal change, approved in advance)
+- Status: Accepted (owner, 2027-01-01, on two buttons; their words are under Decision; plan `change-types@2027-01-01`); amends [0019](0019-pull-model-and-plan-approved-merges.md) in one word (a plan-approved merge is a normal change, approved in advance)
 - Date: 2027-01-01
 - Decider: owner
 
-(0027, 0028 and 0029 are taken on other branches. 0019's status line gets its note when this record is accepted.)
+(0027 and 0028 are taken on other branches.)
 
 ## Context
 
@@ -46,7 +46,7 @@ ITIL's change types were already in seven of our pages, each with its own half o
 | 9. What agents may do | Normal, high consequences | The owner's own words | Settings, hooks, rules | The setting back | Permission system; partly prose |
 | 10. Dependency update | Normal | A button | Merge, full test | Revert | CI |
 | 11. New game version | Normal, no undo | A button, after a report (ADR 0017) | One-way move of the test world | The instance before it stays beside it | Version check at start |
-| 12. Revert of a broken default branch | Emergency, once the owner allows it; until then normal | A button today | Merge of a revert | Revert of the revert | CI, merge gate |
+| 12. Revert of a broken default branch | Emergency | The owner, in advance (this record); before it, a button | Merge of a revert | Revert of the revert | CI, merge gate |
 | 13. Security fix | Normal; in a plan when heuristic H8 fits. Revoking a leaked secret: emergency | The plan, a button, or the secrets standard | Merge; revocation at the issuer | Revert; a revocation has none | Security review |
 | 14. Board update | Standard | The owner's exception for board rows | Direct push | Revert | Board rules; a script reads the rows |
 | 15. Setting on a PC | Normal, live at once | The named plan, or the owner names the setting | On the machine | The old value, recorded first | Permission system; partly prose |
@@ -72,8 +72,16 @@ ITIL's change types were already in seven of our pages, each with its own half o
 
 - `standards/change-enablement.md` is the one page on change types. The other pages point to it.
 - The owner's rules on the four factors stand there word for word. The change type is a column of the result.
-- **New in it, for the owner to confirm:** how to rate (section 2); the emergency row; 10 clean changes before agents propose a standard change; suspension at the first failure.
-- **Two parts go to the owner on buttons of their own:** whether a revert of a broken default branch may go first (it widens what agents may do; the page marks it "not in force"), and whether the weekly batch also holds for finished changes, as the matrix was first made for ideas (heuristic H7).
+- New in it: how to rate (section 2), the emergency row, 10 clean changes before agents propose a standard change, suspension at the first failure.
+
+The words of the options the owner picked:
+
+| Question | Owner's answer |
+|---|---|
+| The change types as a whole. Asked with it: after 10 clean changes of one kind agents may propose it as standard; at the first failure it goes back to the owner's button | "Yes, all of it (Recommended)": "Every button from now on names the type, how it's applied and how it's undone. Your matrix stays word for word. Undo: one revert." |
+| Emergency: undo a merge that broke a project's main version first and tell right after; only back to the last state that passed its tests, never a repair with new code; automatic tests still run before it | "Yes, undo only (Recommended)": "You hear at once what broke and what was undone. Within a day you get the cause. The real repair goes the normal way." |
+
+**Open, not asked yet:** whether the weekly batch also covers finished changes. The matrix was first made for ideas (heuristic H7).
 
 **Why 10 (an estimate).** With no failure in n changes, the true failure rate is, with 95% confidence, below 45% for n = 5, 26% for n = 10 and 14% for n = 20. Ten is enough here because a failure costs one revert and every change still passes the quality gates; twenty would keep the owner as the constraint for longer. One project made ten steps of a refactoring in three days, so ten is soon reached. To be checked against the measures.
 
