@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.9, 2026-12-26. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.10, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 
@@ -12,6 +12,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | Before designing or reviewing a solution, an agent, a decision table or a process, and before any change to a tier 1 table or an invariant | `design-standard.md` (sections 4 to 6 and 8 to 11) |
 | Before designing, building, reviewing or operating an agent or a multi-agent system | also `agent-lifecycle-standards.md` |
 | A concern needs its established standard, or a standard was revised | `standards-register.md`: search section 3; for a revision, section 12 |
+| A term is unclear; before defining one or writing a rule page, brief template or record format | `glossary.md` |
 | Before creating, storing, handing over, using, rotating or revoking a secret; as soon as one may have leaked; when a repository is set up | `secrets-management-standards.md` (new repository: section 11) |
 | A usage limit, an owner reset or a lost session | `usage-limit-circuit-breaker.md`; then `session-restart-and-resume.md`, section 4 |
 | Every session, at its start | Nothing to open: state the full model ID you run on |
@@ -34,7 +35,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 
 **Before all of them: answer the owner first.** What the owner asked comes before state checks, record keeping and rule reading. Check first only what the answer itself depends on.
 
-0. **Clean code is the foundation.** The Gang of Four's design principles and Martin's Clean series (Clean Code, SOLID, Clean Architecture, professional discipline) sit under everything else here; nothing in this SOP overrides them. Before designing, writing or reviewing any code, script, IaC, pipeline, skill, prompt, decision table or agent, read `clean-code-foundation.md` (same folder) and cite its principles by ID (G1, C3, S5, A4…) in reviews.
+0. **Clean code is the foundation.** The Gang of Four's design principles and Martin's Clean series (Clean Code, SOLID, Clean Architecture, professional discipline) sit under everything else here; nothing in this SOP overrides them. Open `clean-code-foundation.md` at its event (table above) and cite its principles by ID (G1, C3, S5, A4…) in reviews.
 1. **Standards first: comply or explain.** If an established standard, term or pattern covers it, use it. Adapt it only with a recorded reason. Replace it only when it is unacceptable as it currently exists, and say why (section 2). This is the ITIL 4 guiding principle *start where you are*: reuse what exists before building anything new.
 2. **Curated logic, not organic prompts.** Decision logic is a configuration item: written down, versioned, reviewed, tested and changed through change enablement. A prompt that holds business rules is a defect.
 3. **The model is a cost layer, and usually the constraint** (Theory of Constraints). Spend it only where judgement is needed.
@@ -72,5 +73,4 @@ Every design, proposal or plan includes a **standards alignment table**: element
 - **Do not spawn agents for a few tool calls.** Coordination has a cost.
 - **Owner choices go on button cards** (the multiple-choice question tool): one decision per question, with the recommendation first, at most four questions at a time, and one at a time when the owner is walked through items, and never in the text of a reply. Replies to the owner are short, with the result first; detail comes when asked for. An accessibility requirement (TPM SOP §12, Owner questions).
 - **Skills and prompts are configuration items:** one purpose each, named for what they do, small, versioned, with a test or evaluation set. SKILL.md under 500 lines, per the Agent Skills spec.
-- **Before proposing anything bespoke,** produce the standards alignment table (section 2).
 - **Agents never see secret values** (`secrets-management-standards.md`, section 6).

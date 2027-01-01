@@ -32,3 +32,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
 | [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) | The merge gate enforces the scope of the owner's yes, from a record of each plan; amends 0019 | Proposed |
 | [0029](0029-pattern-before-wording.md) | Pattern before wording: no text goes to the owner until the situation, cause, industry pattern and the reader's action are named | Accepted |
+| [0030](0030-one-glossary-and-words-with-several-meanings.md) | One glossary for all standards; a word may have several meanings when its immediate context shows which | Accepted |

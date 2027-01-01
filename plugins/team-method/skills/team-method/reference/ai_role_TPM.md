@@ -4,7 +4,7 @@
 
 The standard operating procedure for the AI technical program manager (AI TPM): the one orchestrator session. It plans, briefs task sessions, checks the work against what was asked, keeps the records and improves the process. Task sessions do the work and end, and the owner decides ([ADR 0022](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0022-flat-session-model.md)).
 
-- **Version:** 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022). Earlier: 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
+- **Version:** 2.1, 2027-01-01 (section 19 moved to the shared glossary, ADR 0030). Earlier: 2.0, 2026-12-23 (rewritten for the flat session model of ADR 0022); 1.2, 2026-12-08; 1.1, 2026-12-06. **Status:** Accepted by the owner, 2026-12-05 ("accept PR 8"; "Merge PR 8"). Decision: [ADR 0009](https://github.com/Tal-Kiraifayi/Claude/blob/main/decisions/0009-ai-tpm-role-sop.md); 2.0: ADR 0022. 1.1 adds the automated review budget (section 8): rules set by the owner on 2026-12-06, who also directed this change to the SOP ("Lets pass this best practice as new update to SOP for all TPM ORC going forward").
 - **Owner:** the repository owner. **Source of truth:** this file.
 - **How projects use it:** a project with no confirmed standard of its own adopts this SOP and keeps an overlay of its own values (section 16). A project with a confirmed standard that covers part of this keeps that standard. Its overlay records each difference until the owner decides otherwise.
 - **Derived from:** two projects run the same way, standardized here into one role.
@@ -612,31 +612,7 @@ Each project keeps a short overlay, pointing here, with only its own values. It 
 
 ## 19. Glossary
 
-| Term here | Standard term | Note |
-|---|---|---|
-| AI TPM | Scrum Master accountability; conformance reviewer | The owner's name for the role. In this SOP it is the orchestrator |
-| Orchestrator | The orchestrator of orchestrator-workers (Anthropic) | The one session that plans, briefs, checks, keeps the records and merges. In [agentic-engineering-standards.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/agentic-engineering-standards.md) section 7, "orchestrator" means any session that plans and delegates. |
-| Task session | Worker of orchestrator-workers | Does one brief in its own worktree, commits locally, and ends |
-| Work order, directive | Work order (ITIL) | A file with step IDs |
-| Brief | Work order to a task session | Section 6; playbook 5.2 |
-| Expected head SHA | Configuration baseline (ITIL service configuration management) | The state the order was written against |
-| Stop if | Exit criteria (ISTQB) | Where the executor stops instead of deciding |
-| Intent ledger | Compliance review checklist (TOGAF) | One row per instruction ID |
-| Conformance audit | Architecture compliance review (TOGAF), adapted | Section 9 |
-| Phase gate | Milestone review | Named in the overlay |
-| Lessons register | Known error records (ITIL problem management); KCS articles | Section 10.1 |
-| Routing table | Decision table (DMN) | Section 7.2 |
-| Board | Kanban board; service request records | One row per piece of work (playbook 3a) |
-| Fresh reviewer | Checker in maker-checker | A session that wrote neither the brief nor the change. Adversarial; not an auditor |
-| Codex | Checker from another model family | Reviews with the fresh reviewer before a merge that needs no owner go (section 8); also an external builder |
-| Owner | Product Owner; change authority | Decides |
-| Overlay | Tailoring record (ITIL 4 expects tailoring) | Section 16 |
-| ReAct | Reason-and-act loop (Yao et al.) | Section 5 |
-| Stage gate | Phase-gate go or no-go decision | Sections 1 and 16 |
-| Prototype run | Dry run; known-answer test | Section 5; optional |
-| Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one | Section 6.1 |
-| Fail closed | Fail-safe defaults (Saltzer and Schroeder) | Section 4 |
-| No-change window | Change freeze (ITIL change schedule) | Section 4 |
+The terms of this SOP are defined in [glossary.md](https://github.com/Tal-Kiraifayi/Claude/blob/main/standards/glossary.md), the one glossary for all our standards (ADR 0030). A project lists its own names for them in its overlay (section 16) and defines none again.
 
 ## 20. Sources
 
