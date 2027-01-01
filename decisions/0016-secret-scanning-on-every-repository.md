@@ -1,6 +1,6 @@
 # 0016. Secret scanning and push protection on every repository, checked by every agent
 
-- Status: Accepted
+- Status: Accepted; for personal data, [0035](0035-personal-data-in-repositories.md) replaces the remark in option 4
 - Date: 2026-12-08
 - Decider: owner
 

@@ -10,7 +10,7 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0004](0004-no-automatic-rule-promotion.md) | Rule promotion is never fully automatic | Accepted |
 | [0005](0005-tiered-decision-model.md) | Tiered decision model adapts ITIL tiered support | Accepted |
 | [0006](0006-repository-is-source-of-truth.md) | This repository is the source of truth for the standards | Accepted (visibility superseded by 0007) |
-| [0007](0007-public-by-default.md) | Repositories are public by default | Accepted |
+| [0007](0007-public-by-default.md) | Repositories are public by default | Accepted, personal data rule now in 0035 |
 | [0008](0008-license-cc-by-4.md) | License the repository under CC BY 4.0 | Accepted |
 | [0009](0009-ai-tpm-role-sop.md) | One AI TPM role SOP, with project overlays | Accepted |
 | [0010](0010-team-method-plugin.md) | One shared team-method plugin; projects keep only overlays | Accepted |
@@ -19,7 +19,7 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Accepted |
 | [0014](0014-secrets-project-tiers.md) | Projects onboard to the secrets standard in two tiers | Accepted |
 | [0015](0015-agent-and-automation-identity.md) | Agents and automation get their own identities | Accepted |
-| [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
+| [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted, option 4 narrowed by 0035 |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
 | [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Superseded by 0022 |
 | [0019](0019-pull-model-and-plan-approved-merges.md) | Pull model: ready items from an approved plan, worked one after another, merged as standard changes | Accepted, amended by 0022, 0024 and 0031 |
@@ -36,3 +36,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0031](0031-change-types-from-impact-and-the-way-applied.md) | A change gets its type (standard, normal, emergency) from its impact and from the way it is applied; one table, one page; amends 0019 | Accepted |
 | [0032](0032-reuse-before-a-new-record.md) | A new stored record, level set or identifier list names the closest existing one and says why it can't be read from there | Accepted |
 | [0033](0033-reassess-rules-when-cited.md) | A rule cited as a reason is cited with why it was made; when that reason no longer holds, the session proposes the change to the owner | Accepted |
+| [0035](0035-personal-data-in-repositories.md) | Personal data never goes into a public repository; a private one may hold it only if its README says it is made for it | Accepted |
