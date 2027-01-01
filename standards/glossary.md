@@ -23,7 +23,7 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | PO | orchestrator session | Any session in that role | "session" follows: "a PO session", "the PO's session". Bare "the PO", "a PO" and "PO's" have no cue: read them so in old text, write "orchestrator" in new text |
 | PO | node | A computer that hosts instances, here orchestrators | "node" follows: "on every PO node" |
 | PO | Product Owner | Scrum's accountability for the product's value; here, the owner | Scrum, a Sprint or the Product Backlog in the sentence. A verb is no cue: "the PO decides" can mean either |
-| card | button card | A question to the owner on the multiple-choice tool | "button", or the owner, an answer, a yes or "on a card" |
+| card | button card | A question to the owner on the multiple-choice tool; for a change, the request for its authorization (ITIL: change request) | "button", or the owner, an answer, a yes or "on a card" |
 | card | launch card | How to start one instance | "launch", or an instance being started from it |
 | card | role card | A worker role's definition | "role" or "worker" before it |
 | gate | merge gate | The script that must pass before a merge, and fails closed | "merge gate", or the script's name |
@@ -38,6 +38,8 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | scope | scope of a credential | What a key or token can reach | The key, token or secret |
 | scope | pattern scope | Whether a design pattern works on classes or objects (Gang of Four) | "class" or "object" before it |
 | scope | installation scope | Where a tool's setting or plugin applies | "user" or "project" before it |
+| change | change | Anything added, modified or removed that could affect a product, a system or how agents work (ITIL) | "a change", or its type before it: "standard", "normal", "emergency" |
+| change | diff | The lines a pull request alters | "changed" with lines or files: "changed lines" |
 | check | CI check | A job's result on a pull request | "CI", "required", "green" |
 | check | acceptance check | The command that shows a task is done | "Accept when", "runnable", "two-sided" |
 | check | review | Reading work against what was asked | The verb, with a session or person doing it: "the orchestrator checks the result" |
@@ -46,6 +48,11 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | evidence | evidence | What shows that a claim is true | The claim it supports |
 | evidence | evidence type | How a claim was established (TPM SOP section 8) | "type" follows |
 | evidence | release evidence | The files kept as proof of a release | "release" before it |
+| model | AI model | What a session runs on | A model's name, "cheaper", "newest", "model ID" |
+| model | change model | The written, repeatable way to do one kind of change | "change" before it |
+| standard | established standard | A published norm or an adopted page of ours | "the standard", "a standard", or its name |
+| standard | standard change | A change the owner authorized in advance | "change" after it |
+| standard | class S | A decision that an established standard already answers (SOP section 7) | "class" or "S". It is not a standard change |
 | orchestrator | orchestrator | The role of section 3 | What only that role does: it briefs task sessions, checks their results, merges or asks the owner |
 | orchestrator | the session that orchestrates | Any session that plans and delegates, a single one too (SOP section 7) | "the session model", "a single session" |
 | orchestrator | Codex orchestrator | The orchestrator from another model family | "Codex" before it |
@@ -59,11 +66,15 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Approval | The owner's recorded yes to one action on one target, within its scope. Also: go, merge go | Authorization (ITIL change enablement); agreement (ODRL) |
 | Board | One row per piece of work (playbook 3a) | Kanban board; service request records |
 | Brief | The written order for one task session (TPM SOP section 6; playbook 5.2) | Work order (ITIL) |
+| Change authority | Who authorizes a change. Here always the owner, for one change or in advance | Change authority (ITIL) |
+| Change model | The written, repeatable way to do one kind of change: steps, tests, undo | Change model (ITIL) |
+| Change type | Standard, normal or emergency; the result of the table in [change-enablement.md](change-enablement.md) | Change types (ITIL) |
 | Codex | Reviews with the fresh reviewer before a merge that needs no owner go (TPM SOP section 8); also an external builder | Checker from another model family |
 | Conformance audit | Comparing the work built with the work ordered (TPM SOP section 9) | Architecture compliance review (TOGAF), adapted |
-| Decision class | S, H or O: who may decide (SOP section 7) | Standard and normal change (ITIL), adapted |
+| Decision class | S, H or O: who may decide (SOP section 7) | Decision rights; class H is a pre-approved decision, as a standard change is a pre-approved change (ITIL), adapted |
 | Decision record | One decision, dated, with the owner's words verbatim and the channel; an ADR adds the options and reasons. Also: ruling | Architecture decision record |
 | Duty | What must be done before an approval applies | Duty (ODRL) |
+| Emergency change | A containment applied at once because something is broken now; told at once, reviewed after | Emergency change (ITIL) |
 | Expected head SHA | The state an order was written against | Configuration baseline (ITIL service configuration management) |
 | Fail closed | A check that can't run fails (TPM SOP section 4) | Fail-safe defaults (Saltzer and Schroeder) |
 | Fresh reviewer | A session that wrote neither the brief nor the change. Adversarial; not an auditor | Checker in maker-checker |
@@ -75,17 +86,20 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Lessons register | What went wrong, with its countermeasure and state (TPM SOP section 10.1) | Known error records (ITIL problem management); KCS articles |
 | No-change window | Hours in which nothing reaches the default branch (TPM SOP section 4) | Change freeze (ITIL change schedule) |
 | Node | A computer that hosts instances | Node (failover clustering) |
+| Normal change | Every change that is neither standard nor emergency: assessed and authorized one by one, on a button or with its plan | Normal change (ITIL) |
 | Orchestrator | The role that plans, briefs, checks, keeps the records and merges; one session holds it. Also: AI TPM (the owner's name for the role); harness orchestrator (retired) | The orchestrator of orchestrator-workers (Anthropic); Scrum Master accountability; conformance reviewer |
 | Overlay | A project's own values (TPM SOP section 16) | Tailoring record (ITIL 4 expects tailoring) |
 | Owner | The person who decides | Product Owner; change authority |
 | Phase gate | A milestone the overlay names | Milestone review |
+| Post-implementation review | The look back after an emergency change or a failed standard change: cause, missed check, what changes | Post-implementation review (ITIL) |
 | Prime | The lease that lets one orchestrator instance put decisions to the owner | Leader lease |
 | Prototype run | A trial run before the real one; optional (TPM SOP section 5) | Dry run; known-answer test |
 | ReAct | Reason, act, observe, repeat (TPM SOP section 5) | Reason-and-act loop (Yao et al.) |
 | Relay | Passing on the owner's recorded words; it grants nothing itself | — |
 | Routing table | Who does which kind of work, on which model (TPM SOP section 7.2) | Decision table (DMN) |
 | Stage gate | The owner's go between two stages (TPM SOP sections 1 and 16) | Phase-gate go or no-go decision |
-| Standing approval | Covers a class of future changes. Also: standing rule | Standard change (ITIL 4) |
+| Standard change | A low-risk change, done the same way each time and authorized in advance: on the exact list of a standing approval, with a tested change model and a quick undo | Standard change (ITIL) |
+| Standing approval | The owner's yes, in advance, to a class of changes, with its exact list. The changes it covers are standard changes; it is not one itself. Also: standing rule, standing yes, lasting yes | Pre-authorization of a change model (ITIL) |
 | Stop if | Where the executor stops instead of deciding | Exit criteria (ISTQB) |
 | Task session | Does one brief in its own worktree, commits locally, and ends. Also: helper, worker | Worker of orchestrator-workers |
 | Two-sided check | A test shown to fail against a deliberately broken target state and pass on the good one (TPM SOP section 6.1) | — |
