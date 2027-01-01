@@ -55,6 +55,7 @@ TEXT
 }
 echo "installed"
 EOF
+  printf 'PK\0\1' > docs/drawing.md
   printf '# One note.\nif true; then\n' > scripts/broken.sh
   printf '#!/bin/sh\n# One note.\nsed -n 2p "$0"\n' > scripts/reads_itself.sh
   printf '# /// script\n# dependencies = ["one"]\n# ///\nprint(1)\n' > scripts/inline.py
@@ -76,8 +77,10 @@ sed -i 's/top >= 8/top >= 4/' "$clone/src/main/Gate.java"; head_sha=$(commit_all
 # The stub: `pr view` gives the head, `pr checks` gives the next line of $STUB/checks (a JSON array, or
 # NOCHECKS, or ERROR), the last line repeating; `api graphql` gives $STUB/threads; `pr merge` records the merge and its arguments, one per line;
 # `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL); `pr view --json baseRefName,baseRefOid` gives $STUB_BASE
-# on main, and from the second read on $STUB_BASE_LATER if set. The records repository owner/records holds one file,
-# plans.toml, with the text of $STUB_RECORDS, and gives it only at the commit its default branch is at.
+# on main, and from the second read on $STUB_BASE_LATER if set. The gate under test names the records' repository by an
+# id; only for that id the stub answers owner/records, and gives $STUB_RECORDS only at the commit of its default branch.
+# With $STUB_CHECKS_AFTER (seconds since 1970) the checks are not read before that time.
+STUB_RECORDS_ID=$(sed -n 's/^records_repository="\(.*\)"$/\1/p' "$gate"); export STUB_RECORDS_ID
 mkdir -p "$work/bin"
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -91,6 +94,7 @@ case "$1 $2" in
                            touch "$STUB/base_read"; exit 0;; esac
              [ "$STUB_HEAD" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "$STUB_HEAD";;
   "pr checks")
+    while [ "$(date +%s)" -lt "${STUB_CHECKS_AFTER:-0}" ]; do sleep 1; done
     n=$(( $(cat "$STUB/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$STUB/reads"
     line=$(sed -n "${n}p" "$STUB/checks"); [ -n "$line" ] || line=$(tail -n 1 "$STUB/checks")
     case "$line" in
@@ -99,10 +103,14 @@ case "$1 $2" in
       STALL) sleep 30; exit 0;;
     esac
     printf '%s' "$line" | jq -r "$(filter "$@")";;
-  "api graphql") [ "$(cat "$STUB/threads")" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }
+  "api graphql") case "$*" in *nameWithOwner*)
+                   case " $* " in *" id=${STUB_RECORDS_ID:-none} "*) ;; *) echo "HTTP 404: another repository was asked for" >&2; exit 1;; esac
+                   ones=1111111111111111111111111111111111111111
+                   default="{\"data\":{\"node\":{\"nameWithOwner\":\"owner/records\",\"defaultBranchRef\":{\"target\":{\"oid\":\"$ones\"}}}}}"
+                   printf '%s' "${STUB_RECORDS_NODE:-$default}" | jq -r "$(filter "$@")"; exit 0;; esac
+                 [ "$(cat "$STUB/threads")" = "ERROR" ] && { echo "HTTP 401: Bad credentials" >&2; exit 1; }
                  jq -r "$(filter "$@")" < "$STUB/threads";;
-  "api repos/owner/records/commits/HEAD") echo "${STUB_RECORDS_COMMIT:-1111111111111111111111111111111111111111}";;
-  "api repos/owner/records/contents/"*"plans.toml?ref=1111111111111111111111111111111111111111") cat "$STUB_RECORDS";;
+  "api repos/owner/records/contents/sop/approved-plans.toml?ref=1111111111111111111111111111111111111111") cat "$STUB_RECORDS";;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1;;
   "pr merge") echo merged > "$STUB/merged"; shift 2; printf '%s\n' "$@" > "$STUB/merge_args";;
   *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
@@ -172,7 +180,7 @@ plan_case() {
   local dir="$work/$name"; mkdir -p "$dir"
   printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
   plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_BASE="$base_sha" STUB_TITLE="$title" \
-             STUB_RECORDS="$records" MERGE_GATE_RECORDS=owner/records:plans.toml MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
+             STUB_RECORDS="$records" MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
              GATE_READ_TIMEOUT="${PLAN_READ_TIMEOUT:-10}" bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
 }
 check() { # check <name> <condition result 0/1>
@@ -189,10 +197,10 @@ expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$
 
 Approved-Plan: $plan@$ver
 Approved-Head: $head_sha
-Approved-Records: plans.toml@1111111111111111111111111111111111111111")
+Approved-Records: approved-plans.toml@1111111111111111111111111111111111111111")
 [ "$(cat "$plan_dir/merge_args" 2>/dev/null)" = "$expected_args" ]; check plan_merge_carries_title_and_trailers $?
 # The records may be private and the merge commit public: only the caller's terminal names their repository.
-[[ -f "$plan_dir/merged" && "$(sed -n '8,$p' "$plan_dir/merge_args")" != *owner/records* && "$plan_out" == *"RECORDS owner/records:plans.toml at "* ]]; check plan_merge_message_hides_the_records_repository $?
+[[ -f "$plan_dir/merged" && "$(sed -n '8,$p' "$plan_dir/merge_args")" != *owner/records* && "$plan_out" == *"RECORDS owner/records:sop/approved-plans.toml at "* ]]; check plan_merge_message_hides_the_records_repository $?
 [[ "$(last_line)" == "MERGED owner/repo#7 at $head_sha on plan $plan@$ver" ]]; check plan_merge_line $?
 plan_case plan_order "Add a thing" --plan "$plan@$ver" --check-only
 [[ "$(last_line)" == "ALL GATES HOLD for owner/repo#7 at $head_sha (check only, not merged) on plan $plan@$ver" && ! -f "$plan_dir/merged" ]]; check plan_check_only_no_merge $?
@@ -212,7 +220,7 @@ PLAN_READ_TIMEOUT=3 plan_case plan_title_stalls STALL --plan "$plan@$ver"
 trailers() { printf 'Merge pull request #7 from owner/topic\n\n%s\n' "$(sed -n '8,$p' "$plan_dir/merge_args")" | git interpret-trailers --parse; }
 both="Approved-Plan: $plan@$ver
 Approved-Head: $head_sha
-Approved-Records: plans.toml@1111111111111111111111111111111111111111"
+Approved-Records: approved-plans.toml@1111111111111111111111111111111111111111"
 for title in "Add a thing" "$nasty" "Approved-Plan: other@9" "# 7 things"; do
   plan_case plan_trailers "$title" --plan "$plan@$ver"
   [[ -f "$plan_dir/merged" && "$(trailers)" == "$both" ]]; check "plan_trailers_read_back: $title" $?
@@ -265,7 +273,7 @@ scope_case() {
   local dir="$work/$name"; mkdir -p "$dir"; plan_dir="$dir"
   printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
   plan_out=$(PATH="${SCOPE_PATH:-}$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="${SCOPE_BASE:-$base_sha}" \
-             STUB_RECORDS="${SCOPE_RECORDS-$records}" MERGE_GATE_RECORDS="${SCOPE_PLACE-owner/records:plans.toml}" MERGE_GATE_CLONE="${SCOPE_CLONE-$clone}" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
+             STUB_RECORDS="${SCOPE_RECORDS-$records}" MERGE_GATE_RECORDS=stranger/records:plans.toml MERGE_GATE_CLONE="${SCOPE_CLONE-$clone}" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
              bash "$gate" owner/repo 7 "$changed_sha" "$@" 2>&1)
   if [ "$expect" = PASS ]; then
     [[ "$(last_line)" == "MERGED owner/repo#7"* && "$plan_out" == *"Changes to documents, tests and comments."* ]]
@@ -311,6 +319,7 @@ scope_case scope_shell_bash_cannot_read "OUTSIDE  scripts/broken.sh" "sed -i 's/
 scope_case scope_python_inline_metadata "OUTSIDE  scripts/inline.py" "sed -i 's/one/two/' scripts/inline.py"
 scope_case scope_test_emptied "OUTSIDE  src/test/GateTest.java: behaviour, the file is emptied" ': > src/test/GateTest.java'
 scope_case scope_binary_among_tests "OUTSIDE  src/test/lib.jar: behaviour, a binary file" "printf 'PK\\0\\1' > src/test/lib.jar"
+scope_case scope_binary_before "OUTSIDE  docs/drawing.md: behaviour, a binary file" 'echo "Text now." > docs/drawing.md'
 scope_case scope_star_stays_in_its_folder "OUTSIDE  scripts/test_data/run.sh" 'mkdir scripts/test_data; echo "echo 1" > scripts/test_data/run.sh'
 scope_case scope_java_slashes_in_text "OUTSIDE  src/main/Gate.java" 'sed -i s,//one,//two, src/main/Gate.java'
 scope_case scope_java_code_commented_out "OUTSIDE  src/main/Gate.java" 'sed -i "s,^    boolean,    // boolean," src/main/Gate.java'
@@ -345,42 +354,58 @@ scope_case scope_empty_change "changes no file" ':'
 change "sed -i 's/>= 8/>= 7/' src/main/Gate.java"
 SCOPE_BASE="$changed_sha" scope_case scope_base_moved_on PASS "$word"
 
+# What counts is what the merge writes: the base moved a document to the owner's folder after the branch left.
+change "mv docs/guide.md docs/decisions/0002-guide.md"
+SCOPE_BASE="$changed_sha" scope_case scope_base_moved_the_file "OUTSIDE  docs/decisions/0002-guide.md" "echo 'It barks.' >> docs/guide.md"
+change "sed -i s/twice/thrice/ docs/guide.md"
+SCOPE_BASE="$changed_sha" scope_case scope_conflict "conflicts with its base" "$word"
+
 # Two histories merged into each other: the branch left its base at two commits.
 side=$(in_clone commit-tree -m side -p "$base_sha" "$base_sha^{tree}"); other=$(in_clone commit-tree -m other -p "$base_sha" "$base_sha^{tree}")
 one=$(in_clone commit-tree -m one -p "$side" -p "$other" "$base_sha^{tree}"); two=$(in_clone commit-tree -m two -p "$other" -p "$side" "$base_sha^{tree}")
 SCOPE_BASE="$one" scope_case scope_two_forks "left its base at more than one commit" "git checkout -q --detach $two; $word"
 
 # The base is read again before the merge: another branch, or the same one further on, was not compared.
-late_case() { # late_case <name> <base read later> [gate argument...]
-  local name="$1" later="$2"; shift 2; change "$word"
+late_case() { # late_case <name> <expected text> <base read later, or nothing> [gate argument...]
+  local name="$1" expect="$2" later="$3"; shift 3; change "$word"
   local dir="$work/$name"; mkdir -p "$dir"; plan_dir="$dir"
   printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
-  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="$base_sha" STUB_BASE_LATER="$later" STUB_RECORDS="$records" \
-             MERGE_GATE_RECORDS=owner/records:plans.toml MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
+  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="$base_sha" STUB_BASE_LATER="$later" \
+             STUB_RECORDS="${LATE_RECORDS:-$records}" MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=60 \
              bash "$gate" owner/repo 7 "$changed_sha" --plan "$small" "$@" 2>&1)
-  [[ "$(last_line)" == "NOT MERGED: the base changed"* && ! -f "$dir/merged" ]]; check "$name" $?
+  [[ "$plan_out" == *"in scope  docs/guide.md"*"$expect"* && "$(last_line)" == "NOT MERGED: "* && ! -f "$dir/merged" && -f "$dir/reads" ]]
+  check "$name" $?
 }
-late_case base_retargeted "release $base_sha"
-late_case base_moved "main $head_sha"
-late_case base_moved_check_only "main $head_sha" --check-only
-late_case base_unreadable_later "ERROR"
+late_case base_retargeted "the base changed" "release $base_sha"
+late_case base_moved "the base changed" "main $head_sha"
+late_case base_moved_check_only "the base changed" "main $head_sha" --check-only
+late_case base_unreadable_later "the base changed" "ERROR"
+# A plan that ends while the checks run. The clock is the real one, so each case waits about 20 seconds.
+ends_soon() {
+  STUB_CHECKS_AFTER=$(( $(date +%s) + 20 )); export STUB_CHECKS_AFTER
+  small_record "ends = $(date -u -d "@$STUB_CHECKS_AFTER" +%Y-%m-%dT%H:%M:%SZ)" > "$work/soon.toml"
+}
+ends_soon; LATE_RECORDS="$work/soon.toml" late_case plan_ends_meanwhile "ended at" ""
+ends_soon; LATE_RECORDS="$work/soon.toml" late_case plan_ends_meanwhile_check_only "ended at" "" --check-only
+unset STUB_CHECKS_AFTER
 
 # The record. Each broken one is refused, whatever the change is.
-SCOPE_PLACE="" scope_case record_not_named "MERGE_GATE_RECORDS" "$word"
-# Only the default branch of a repository of the same owner counts, never a file the caller wrote.
-SCOPE_PLACE="$records" scope_case record_from_a_file "a repository's file" "$word"
-SCOPE_PLACE="stranger/records:plans.toml" scope_case record_of_another_owner "of the same owner" "$word"
-SCOPE_PLACE="owner/records:../other/plans.toml" scope_case record_path_climbs "a repository's file" "$word"
-SCOPE_PLACE="owner/records:private/folder/plans.toml" scope_case record_in_a_folder PASS "$word"
-[[ "$(cat "$plan_dir/merge_args")" == *"Approved-Records: plans.toml@1111"* && "$(cat "$plan_dir/merge_args")" != *private* ]]; check record_folder_stays_out_of_the_message $?
-SCOPE_PLACE="owner/records:none.toml" scope_case record_file_missing "cannot read the plan records" "$word"
-STUB_RECORDS_COMMIT="main" scope_case record_commit_unreadable "cannot read the plan records" "$word"
+# The gate itself names the one place of the records; neither an option nor the environment points elsewhere.
+scope_case record_place_not_from_environment PASS "$word"
+[[ "$plan_out" == *"RECORDS owner/records:sop/approved-plans.toml at 1111111111111111111111111111111111111111"* ]]; check record_place_and_commit_shown $?
+[[ "$(cat "$plan_dir/merge_args")" != *sop/* ]]; check record_folder_stays_out_of_the_message $?
+scope_case record_place_not_from_option "unknown option '--records'" "$word" --plan "$small" --records stranger/records:plans.toml
+STUB_RECORDS_NODE='{"data":{"node":null}}' scope_case record_repository_unreadable "cannot read the plan records" "$word"
+STUB_RECORDS_NODE='{"data":{"node":{"nameWithOwner":"owner/records","defaultBranchRef":{"target":{"oid":"main"}}}}}' \
+  scope_case record_commit_unreadable "cannot read the plan records" "$word"
+SCOPE_RECORDS="$work/none.toml" scope_case record_file_missing "cannot read the plan records" "$word"
 scope_case record_missing "no record of the plan 'other@1'" "$word" --plan other@1
 bad_records="$work/bad.toml"
 record_case() { # record_case <name> <expected text, or PASS> [line to add] [line to drop]
   small_record "${3-}" "${4-}" > "$bad_records"; SCOPE_RECORDS="$bad_records" scope_case "$1" "$2" "$word"
 }
 record_case record_other_repository "for owner/other, not owner/repo" 'repository = "owner/other"' '^repository'
+record_case record_repository_any_letter_case PASS 'repository = "Owner/Repo"' '^repository'
 record_case record_not_toml "the plan records are not TOML" 'kinds = ['
 record_case record_twice "the plan records are not TOML" "[plans.\"$small\"]"
 record_case record_unknown_field "unknown field" 'owner_onyl = ["docs/*"]'
@@ -408,11 +433,9 @@ SCOPE_BASE="ERROR" scope_case diff_base_unreadable "cannot read the base" "$word
 mkdir -p "$work/nopython"; printf '#!/bin/sh\nexit 9\n' | tee "$work/nopython/python3" > "$work/nopython/python"; chmod +x "$work"/nopython/*
 SCOPE_PATH="$work/nopython:" scope_case no_python_refused "Python 3.11" "$word"
 
-# The options name the same two places, and the scope counts for a check-only run too.
-SCOPE_PLACE="" SCOPE_CLONE="" scope_case options_refuse "OUTSIDE  scripts/release.py" 'sed -i s,tags,refs, scripts/release.py' \
-  --plan "$small" --records owner/records:plans.toml --clone "$clone" --check-only
-SCOPE_PLACE="" SCOPE_CLONE="" scope_case options_pass PASS "$word" --plan "$small" --records owner/records:plans.toml --clone "$clone"
-[[ "$plan_out" == *"owner/records:plans.toml at 1111111111111111111111111111111111111111"* ]]; check record_place_and_commit_shown $?
+# The option names the clone as well, and the scope counts for a check-only run too.
+SCOPE_CLONE="" scope_case option_clone_refuse "OUTSIDE  scripts/release.py" 'sed -i s,tags,refs, scripts/release.py' --plan "$small" --clone "$clone" --check-only
+SCOPE_CLONE="" scope_case option_clone_pass PASS "$word" --plan "$small" --clone "$clone"
 record_case record_behaviour_without_paths "behaviour needs its list" 'kinds = ["behaviour"]' '^kinds'
 # A plan that allows behaviour passes, and the gate names the files that only a person can hold against the list.
 small_record 'kinds = ["documents", "behaviour"]

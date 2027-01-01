@@ -4,7 +4,7 @@
 
 Usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < records.toml
 Prints what the owner was asked and one line per changed file. Exit 0: every file is allowed. Anything else: refuse.
-This script trusts the records it is given; merge-gated.sh takes them from a published default branch only.
+This script trusts the records it is given; merge-gated.sh takes them from one agreed, published place only.
 
 The record of a plan (one TOML table per plan; an unknown field is an error):
   [plans."small-fixes@2026-12-29"]
@@ -104,13 +104,24 @@ def git(clone, *arguments):
     return done.stdout
 
 
-def changed_files(clone, base, head):
-    """A list of (path, status, old mode, new mode, old blob, new blob), one per file, from where the branch left its base."""
-    forks = git(clone, "merge-base", "--all", base, head).decode().split()
-    if len(forks) != 1:
+def merged_tree(clone, base, head):
+    """The files as the merge will leave them. Only these count: the base may have moved a file since the branch left."""
+    if len(git(clone, "merge-base", "--all", base, head).split()) != 1:
         raise Refused("cannot read the change: the branch left its base at more than one commit")
+    done = subprocess.run(["git", "--no-replace-objects", "-C", clone, "-c", "merge.renames=true",
+                           "-c", "merge.directoryRenames=conflict", "merge-tree", "--write-tree", "--no-messages",
+                           base, head], capture_output=True)
+    if done.returncode == 1:
+        raise Refused("the pull request conflicts with its base")
+    if done.returncode:
+        raise Refused(f"cannot read the change (git 2.38 or later is needed): {done.stderr.decode('utf-8', 'replace').strip()}")
+    return done.stdout.decode().strip()
+
+
+def changed_files(clone, base, head):
+    """A list of (path, status, old mode, new mode, old blob, new blob), one per file that the merge changes in the base."""
     fields = git(clone, "diff", "--raw", "-z", "--no-renames", "--no-relative", "--no-abbrev", "--ignore-submodules=none",
-                 forks[0], head).split(b"\0")[:-1]
+                 base, merged_tree(clone, base, head)).split(b"\0")[:-1]
     if not fields:
         raise Refused("the pull request changes no file")
     files = []
@@ -126,8 +137,9 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
         return "behaviour", "the file is removed or changes its type"
     if new_mode not in REGULAR_FILES or (status == "M" and old_mode != new_mode):
         return "behaviour", "it is no plain file, or its mode changes"
+    before = git(clone, "cat-file", "blob", old_blob) if status == "M" else b""
     after = git(clone, "cat-file", "blob", new_blob)
-    if b"\0" in after:
+    if b"\0" in before + after:
         return "behaviour", "a binary file"
     if not after.strip():
         return "behaviour", "the file is emptied"
@@ -140,7 +152,7 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
     if language not in CODE_OF:
         return "behaviour", "its comments cannot be told from its code"
     try:
-        same = CODE_OF[language](git(clone, "cat-file", "blob", old_blob)) == CODE_OF[language](after)
+        same = CODE_OF[language](before) == CODE_OF[language](after)
     except (CannotTell, SyntaxError, ValueError, RecursionError, MemoryError) as error:
         return "behaviour", f"its comments cannot be told from its code: {error}"
     return ("comments", "") if same else ("behaviour", "its code changes")
