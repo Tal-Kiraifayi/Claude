@@ -11,7 +11,7 @@ The premise: agent work deserves the same standardization that design patterns a
 | [standards/clean-code-foundation.md](standards/clean-code-foundation.md) | The base layer: GoF design principles and Martin's Clean series, 31 principles with IDs |
 | [standards/gof-patterns.md](standards/gof-patterns.md) | All 23 GoF patterns, applied to code, scripts, IaC and agents |
 | [standards/agentic-engineering-standards.md](standards/agentic-engineering-standards.md) | The SOP loaded into every session: principles, comply or explain, how agents work, and which page to open when |
-| [standards/design-standard.md](standards/design-standard.md) | Read before designing: solution type, tiered decisions, curation, maturity, measures, definition of done, anti-patterns |
+| [standards/design-standard.md](standards/design-standard.md) | Read before designing: solution type, tiered decisions, layered controls on agents, curation, maturity, measures, definition of done, anti-patterns |
 | [standards/standards-register.md](standards/standards-register.md) | The established standard for each concern, the sources and the SOP's version history |
 | [standards/change-enablement.md](standards/change-enablement.md) | Read before a change is merged, applied or put to the owner: one table gives its type (standard, normal, emergency), who authorizes it and how it goes in |
 | [standards/glossary.md](standards/glossary.md) | The one glossary: our terms with the standard term for each, and the context cue for every word that has several meanings |

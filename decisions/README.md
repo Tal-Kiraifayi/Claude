@@ -18,7 +18,7 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0012](0012-mit-for-code.md) | MIT for code; CC BY 4.0 stays for writing | Accepted |
 | [0013](0013-secrets-management-standard.md) | Secrets management is its own standard | Accepted |
 | [0014](0014-secrets-project-tiers.md) | Projects onboard to the secrets standard in two tiers | Accepted |
-| [0015](0015-agent-and-automation-identity.md) | Agents and automation get their own identities | Accepted |
+| [0015](0015-agent-and-automation-identity.md) | Agents and automation get their own identities | Accepted, amended by 0034 |
 | [0016](0016-secret-scanning-on-every-repository.md) | Secret scanning and push protection on every repository, checked by every agent | Accepted |
 | [0017](0017-minecraft-lab-n-and-n-minus-1.md) | Minecraft mod build and test standard: a blue-green lab world (N and N−1), rolled on the owner's approval | Accepted |
 | [0018](0018-decision-desk-and-harness-orchestrator.md) | A decision desk for the owner, a harness orchestrator for the sessions, and a heuristics register | Superseded by 0022 |
@@ -36,3 +36,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0031](0031-change-types-from-impact-and-the-way-applied.md) | A change gets its type (standard, normal, emergency) from its impact and from the way it is applied; one table, one page; amends 0019 | Accepted |
 | [0032](0032-reuse-before-a-new-record.md) | A new stored record, level set or identifier list names the closest existing one and says why it can't be read from there | Accepted |
 | [0033](0033-reassess-rules-when-cited.md) | A rule cited as a reason is cited with why it was made; when that reason no longer holds, the session proposes the change to the owner | Accepted |
+| [0034](0034-layered-controls.md) | Every limit on agents has two independent layers, one of them a contract with a closed list; interactive agent sessions keep the owner's one login; amends 0015 | Accepted |

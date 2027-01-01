@@ -1,6 +1,6 @@
 # Change enablement: what type a change is, who authorizes it, how it is applied
 
-Open before a change is merged, applied or put on a button. Version 1.0, 2027-01-01 (ADR 0031). Terms: [glossary.md](glossary.md).
+Open before a change is merged, applied or put on a button. Version 1.1, 2027-01-01 (ADR 0031). Terms: [glossary.md](glossary.md).
 
 Disposition: **Adopt** ITIL change enablement. **Adapt** its risk assessment to the owner's four factors.
 
@@ -27,7 +27,7 @@ The owner's rules (2027-01-01):
 
 How we read them:
 - For a standard change, the yes to the exact list is the asking.
-- **Reading, for the owner to confirm:** an important change on a standing list needs no button (row 3 before row 5).
+- An important change on a standing list needs no button (row 3 before row 5). Confirmed by the owner, 2027-01-01: "The list wins (Recommended)": "It merges after review and all tests and is listed for you. Only changes with low risk and low consequences can use a list."
 
 How to rate (ADR 0031):
 - A change that has no quick remediation plan, or is live at once, has high consequences.

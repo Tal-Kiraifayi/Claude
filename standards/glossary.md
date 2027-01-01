@@ -54,6 +54,10 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | standard | established standard | A published norm or an adopted page of ours | "the standard", "a standard", or its name |
 | standard | standard change | A change the owner authorized in advance | "change" after it |
 | standard | class S | A decision that an established standard already answers (SOP section 7) | "class" or "S". It is not a standard change |
+| contract | conduct contract | What agents may do about one limit, as a closed list with conditions, a test and its other layer ([design standard](design-standard.md), section 5). Also: ontology contract (the owner's name) | "conduct" before it, or "limit", "layer" or "closed list" in the sentence |
+| contract | interface contract | What a piece of software promises its callers: inputs, results, errors | The interface before it ("loop", "ports", "fragment", "a tool's"), "test" after it, or a caller, module or adapter in the sentence |
+| layer | control layer | One of the independent controls that hold the same limit | "limit", "control", "contract" or "independent" |
+| layer | architecture layer | A part of a program or system that others build on | The part before it ("storage", "protocol", "platform"), or code or dependencies in the sentence |
 | orchestrator | orchestrator | The role of section 3 | What only that role does: it briefs task sessions, checks their results, merges or asks the owner |
 | orchestrator | the session that orchestrates | Any session that plans and delegates, a single one too (SOP section 7) | "the session model", "a single session" |
 | orchestrator | Codex orchestrator | The orchestrator from another model family | "Codex" before it |
@@ -73,7 +77,9 @@ Shape: a SKOS concept scheme kept as tables: the **exact term** is the preferred
 | Change model | The written, repeatable way to do one kind of change: steps, tests, remediation plan | Change model (ITIL) |
 | Change type | Standard, normal or emergency; the result of the table in [change-enablement.md](change-enablement.md) | Change types (ITIL) |
 | Codex | Reviews with the fresh reviewer before a merge that needs no owner go (TPM SOP section 8); also an external builder | Checker from another model family |
+| Compensating control | A control that stands in for one we can't have: about as strong, and more than what is required anyway. A conduct contract is one only together with its other layer | Compensating control (PCI DSS, Appendix B), adapted |
 | Conformance audit | Comparing the work built with the work ordered (TPM SOP section 9) | Architecture compliance review (TOGAF), adapted |
+| Control | What prevents or detects the breach of a limit: a script, setting, check, alert or reader | Control (NIST SP 800-53) |
 | Decision class | S, H or O: who may decide (SOP section 7) | Decision rights; class H is a pre-approved decision, as a standard change is a pre-approved change (ITIL), adapted |
 | Decision record | One decision, dated, with the owner's words verbatim and the channel; an ADR adds the options and reasons. Also: ruling | Architecture decision record |
 | Duty | What must be done before an approval applies | Duty (ODRL) |
