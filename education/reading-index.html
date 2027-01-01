@@ -373,6 +373,10 @@ const ENTRIES = [
     access: "free", check: "search", what: "A catalogue of patterns for distributed systems, such as Ambassador, Circuit Breaker, Retry and Throttling.",
     use: "Names for resilience and integration choices.",
     url: "https://learn.microsoft.com/azure/architecture/patterns/", terms: ["ambassador", "circuit breaker", "throttling", "retry"] },
+  { area: "design", name: "Applying \"Design by Contract\"", publisher: "Bertrand Meyer; IEEE Computer", version: "October 1992",
+    access: "free", what: "Preconditions, postconditions and invariants as a contract between a routine and its callers.",
+    use: "The shape of a contract on what agents may do (ADR 0034).",
+    url: "https://se.inf.ethz.ch/~meyer/publications/computer/contract.pdf", terms: ["design by contract", "precondition", "postcondition", "invariant"] },
   { area: "design", name: "DMN (Decision Model and Notation)", publisher: "Object Management Group", version: "1.6",
     access: "unk", what: "The standard for modelling business decisions, including decision tables.",
     use: "Tier 1 decision rules are written as DMN-style decision tables.",
@@ -525,9 +529,13 @@ const ENTRIES = [
     use: "Control cross-reference for credential management.",
     url: "https://doi.org/10.6028/NIST.CSWP.29", terms: ["CSF", "PR.AA"] },
   { area: "security", name: "NIST SP 800-53: Security and Privacy Controls", publisher: "NIST", version: "Rev 5, release 5.2.0 (August 2025)",
-    access: "free", what: "The control catalog, including IA-5 authenticator management and SC-12 cryptographic key establishment and management.",
-    use: "Control IDs for audits.",
-    url: "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", terms: ["IA-5", "SC-12"] },
+    access: "free", what: "The control catalog, including IA-5 authenticator management, SC-12 cryptographic key establishment and management, PL-8(1) defense in depth and AC-5 separation of duties.",
+    use: "Control IDs for audits; two independent layers for every limit on agents, and the recorded deviation from separation of duties (ADR 0034).",
+    url: "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final", terms: ["IA-5", "SC-12", "PL-8", "AC-5", "defense in depth", "separation of duties"] },
+  { area: "security", name: "PCI DSS: Appendix B, Compensating Controls", publisher: "PCI Security Standards Council", version: "v4.0.1, June 2024",
+    access: "free", what: "When another control may stand in for a required one: a similar level of defense, above and beyond what is required anyway.",
+    use: "The test for a compensating control on agents (ADR 0034). The link is the publisher's document library; we read a university's copy.",
+    url: "https://www.pcisecuritystandards.org/document_library/", terms: ["compensating control"] },
   { area: "security", name: "CIS Critical Security Controls", publisher: "Center for Internet Security", version: "v8.1",
     access: "free", what: "Prioritized safeguards, including Control 5 account management and Control 6 access control management.",
     use: "Control IDs for audits.",
@@ -638,10 +646,13 @@ const TERMS = [
   { ours: "How long a key or token may live", term: "Cryptoperiod", source: "NIST SP 800-57 Part 1", disp: "Adapt: adopted for keys; extended to tokens with policy values" },
   { ours: "Secrets list", term: "Configuration item inventory", source: "ITIL service configuration management", disp: "Adopt" },
   { ours: "A leaked secret", term: "Security incident", source: "ITIL incident management; NIST SP 800-61", disp: "Adopt" },
-  { ours: "Break-glass kit", term: "Emergency access", source: "Microsoft Entra emergency access guidance", disp: "Adapt: extended to the personal password manager" }
+  { ours: "Break-glass kit", term: "Emergency access", source: "Microsoft Entra emergency access guidance", disp: "Adapt: extended to the personal password manager" },
+  { ours: "Two layers for every limit on agents", term: "Defense in depth", source: "NIST SP 800-53 PL-8(1)", disp: "Adopt" },
+  { ours: "Ontology contract, conduct contract", term: "Design by contract", source: "Meyer, 1992", disp: "Adapt: applied to what agents may do" },
+  { ours: "One login for the owner and the agents", term: "Separation of duties", source: "NIST SP 800-53 AC-5", disp: "Deviate (ADR 0034)" }
 ];
 
-const CHECKED = "2026-12-04 (Security and secrets area: 2026-12-06; terminology sources: 2027-01-01)";
+const CHECKED = "2026-12-04 (Security and secrets area: 2026-12-06; terminology sources and the sources of ADR 0034: 2027-01-01)";
 
 const ACCESS = { free: "Free", reg: "Free with sign-up", paid: "Paid", unk: "Check terms" };
 let activeArea = "all";

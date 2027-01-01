@@ -31,6 +31,31 @@ Rules:
 - Invariants (limits, security, money, ownership) are enforced at tier 0 or 1 on the server side, never only in instructions to a model.
 - If a model is unavailable: graceful degradation to the last safe state, reported once. How: `usage-limit-circuit-breaker.md` (same folder) covers usage limits, owner resets and lost sessions.
 
+### Layered controls: limits on agents
+
+Disposition: **Adopt** defence in depth (NIST SP 800-53, PL-8(1)); **Adapt** design by contract (Meyer) for the conduct of agents ([ADR 0034](../decisions/0034-layered-controls.md)).
+
+**The rule:** every limit on what agents may do has two layers that can't fail together. One is a contract with a closed list. Where consequences are high ([change-enablement.md](change-enablement.md), section 2), another layer tells the owner or lies outside the agents' reach; the second layer may be that one.
+
+- **Independent** means that no single failure takes out both. The same agent, the same login or the same file behind both layers makes them one.
+- **A missing or failed layer never permits the action.** A check that didn't run, or a record that can't be read, is a no.
+- **A limit that still has one layer stays in force.** The gap is an open action, and the worst limits come first. Each step that adds a layer gets its own button.
+
+**The conduct contract** is one page or record. A decision table or an approval record that we already have becomes one when it holds all eight parts; no new format.
+
+| Part | What it holds |
+|---|---|
+| Terms | Links to the [glossary](glossary.md), no definitions of its own |
+| Allowed | The closed list of actions. No match means no |
+| Before | What must be true first, the recorded approval included |
+| After | What must be true then, and the trace it leaves |
+| Always | What no action on the list may break |
+| Who may change it | And who is told when it changes |
+| Test | One case per row of the list, and one refusal |
+| Its other layer | Which one it is, and what the two share |
+
+**What a conduct contract can't do:** it stops mistakes, misreadings and drift. It doesn't stop an agent that can edit it or its check; there it only detects, and only when its other layer shows the change to the owner. So a conduct contract alone is no compensating control.
+
 ## 6. Shift-left: how the logic is curated
 
 Disposition: **Adopt** ITIL problem management and the KCS Evolve Loop; the goal is **shift-left**, moving resolution to cheaper tiers.
@@ -81,6 +106,7 @@ Rules:
 - [ ] Every decision point has a tier; every tier 1 table ends in functional escalation.
 - [ ] For an agent: owner and risk classification recorded; `agent-lifecycle-standards.md` applied.
 - [ ] Invariants enforced in code or policy, not in prompts.
+- [ ] Each limit on agents names its two independent layers, one of them a contract with all eight parts (section 5, ADR 0034).
 - [ ] Graceful degradation defined and tested.
 - [ ] Tests: unit tests for tiers 0 and 1; scored evaluation sets for tiers 2 and 3.
 - [ ] Measures named, with where the data comes from.

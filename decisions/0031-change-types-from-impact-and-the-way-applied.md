@@ -92,7 +92,7 @@ The words of the options the owner picked for this record:
 
 **The remediation plan** (owner, 2027-01-01, typed, asked whether an emergency undo or stop that is itself high risk with high consequences may go first): "I would think if you're using the change process and hygiene correctly, that an emergency undo or stop wouldn't be a high-risk procedure that we don't already know about, because we shouldn't be making this kind of a change without a rollback plan." So the question falls away: the case was a symptom, and the missing rule the cause.
 
-**Open, for the owner:** our reading that an important change on a standing list needs no button of its own.
+**An important change on a standing list needs no button of its own** (our reading, open at first; confirmed by the owner, 2027-01-01, on a button: "The list wins (Recommended)": "It merges after review and all tests and is listed for you. Only changes with low risk and low consequences can use a list.").
 
 **Why 10 (an estimate).** With no failure in n changes, the true failure rate is, with 95% confidence, below 45% for n = 5, 26% for n = 10 and 14% for n = 20. Ten is enough here because a failure costs one revert and every change still passes the quality gates; twenty would keep the owner as the constraint for longer. One project made ten steps of a refactoring in three days, so ten is soon reached. To be checked against the measures.
 
