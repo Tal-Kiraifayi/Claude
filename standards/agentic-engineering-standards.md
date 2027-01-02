@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.13, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.14, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 
@@ -14,6 +14,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | A concern needs its established standard, or a standard was revised | `standards-register.md`: search section 3; for a revision, section 12 |
 | A term is unclear; before defining one or writing a rule page, brief template or record format | `glossary.md` |
 | Before creating, storing, handing over, using, rotating or revoking a secret; as soon as one may have leaked; when a repository is set up | `secrets-management-standards.md` (new repository: section 11) |
+| Before personal data is read or written, and before each push | `ai_role_TPM.md`, section 4, row "Personal data" |
 | A usage limit, an owner reset or a lost session | `usage-limit-circuit-breaker.md`; then `session-restart-and-resume.md`, section 4 |
 | Every session, at its start | Nothing to open: state the full model ID you run on |
 

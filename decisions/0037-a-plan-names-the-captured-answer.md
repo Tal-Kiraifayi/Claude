@@ -1,4 +1,4 @@
-# 0035. A plan names the owner's captured answer, and the merge gate compares the two
+# 0037. A plan names the owner's captured answer, and the merge gate compares the two
 
 - Status: Accepted (owner, 2027-01-01, on a button: "Yes, build it (Recommended)"); amends [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) (the record of a plan); first use of [0034](0034-layered-controls.md)
 - Date: 2027-01-01
