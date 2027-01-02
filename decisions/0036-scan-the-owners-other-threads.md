@@ -19,13 +19,14 @@ The rule, as rule 16 of the playbook's section 3:
 
 The card showed the rule text with "your other threads" for "the owner's other threads", and with the shorter sentence "Approval still needs its button."
 
-**Our reading:** the words "or the owner's word in the orchestrator's session" are ours. They were not on the card; the merge rules already count the owner's typed word (playbook, section 3, rule 3).
+**Our reading:** the words "or the owner's word in the orchestrator's session" are ours. They were not on the card; the merge rules already count the owner's typed word (playbook, section 3, rule 3). So is the helper that can only read: a thread may hold pasted text that tries to give orders, and the session that may push and merge shouldn't load it.
 
 ## Alternatives
 
 1. The owner brings each request to the orchestrator: not chosen; that is what failed, and the owner asked for the scan to be on the orchestrator's side.
 2. A scan on a timer: not proposed; ADR 0022 has no scheduled checks, and ADR 0024 allows one timer, which pulls work.
 3. Open and read every thread: not proposed; private threads would be read for nothing.
+4. Titles only, and the owner names the threads to open: offered on the card, not chosen. The owner knows that titles and fitting threads are read.
 
 ## Standard
 
