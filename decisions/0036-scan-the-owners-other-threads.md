@@ -47,6 +47,7 @@ Until a limit is lifted, the report names that source as not listed.
 - The stall is noticed at one of those moments, not exactly after an hour; no timer is added.
 - The rule is advisory: no hook runs the scan yet, so it is "claimed, not enforced" (heuristic H4).
 - Risk: a title alone misleads, and a request stays unseen or a private thread is opened. An opened thread that turns out private is closed, and nothing from it is recorded.
+- Layers ([0034](0034-layered-controls.md)): the state of this limit's layers and its review date are kept in the private approval record.
 
 ## Remediation plan
 
