@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: MIT
 """Decide whether a change lies inside what the owner allowed in a plan. merge-gated.sh enforces the answer.
 
-Usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < records.toml
+Usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < answers and records
+Input: the captured answers, an empty line, then the plan records. Answers come first, so that no line of the records
+can pass as an answer.
 Prints what the owner was asked and one line per changed file. Exit 0: every file is allowed. Anything else: refuse.
-This script trusts the records it is given; merge-gated.sh takes them from one agreed, published place only.
+This script trusts the input it is given; merge-gated.sh takes it from one agreed, published place only.
 
 The record of a plan (one TOML table per plan; an unknown field is an error):
   [plans."small-fixes@2026-12-29"]
@@ -12,19 +14,36 @@ The record of a plan (one TOML table per plan; an unknown field is an error):
   approved = 2026-12-29
   question = "The question on the owner's button, word for word."
   answer = "The answer the owner chose."
-  list = "The list of what it allows, as the button showed it."
+  answer_id = "ans-0123456789abcdef"           # the captured answer, or "not captured": such a plan merges nothing
+  list = "The text of the chosen option, the kinds and paths below included (see the card)."
   kinds = ["documents", "tests", "comments"]   # that list for the machine; "behaviour" is any other change
   documents = ["docs/**/*.md"]                 # paths: * stays inside one folder, ** crosses folders,
-                                               # no slash at the start or the end
+                                               # no slash at the start or the end, no comma, semicolon or parenthesis
   tests = ["src/test/**"]                      # a kind in the list needs its paths, "behaviour" too
-  owner_only = ["docs/decisions"]              # optional: never on this plan, nor anything below it, in any letter case
+  owner_only = ["**/decisions", ".github"]     # never on this plan, nor anything below it, in any letter case
   ends = 2026-12-30T11:00:00-06:00             # optional, with its time zone
+
+Where a kind is allowed, owner_only must cover the paths in OWNERS: decision records, rule files for agents, .claude and
+.github. No kind's own paths may cover those in NEVER: for documents and tests also main code.
+
+The card, so that the owner sees what is enforced and the gate can compare it:
+  - the question holds "(plan <plan>@<version>)", the name of the record;
+  - the option that approves starts with "Yes"; no other option and no typed answer approves, nor a yes with a note;
+  - the text of that option holds, once, what the record allows, its paths in the record's order:
+    "Allowed in owner/repo: documents (docs/**/*.md); tests (src/test/**); comments. Only you: **/decisions, .github."
+    and with an end: "Allowed in owner/repo until 2026-12-30 11:00:00-06:00: ...".
+
+A captured answer is one JSON object in one line: id, question, options (each with label and description), answer, notes
+and whatever else the capture keeps. The id is "ans-" and the first 16 hex digits of the SHA-256 of the object without
+its id, as JSON in UTF-8 with sorted keys and no spaces. Question, answer and list of a plan must be its words.
 
 Default deny: what is not proved to be a document, a test or a comment counts as behaviour.
 JUDGE marks what is allowed but not proved: behaviour, every test (is it stricter?) and every new document.
 """
 import ast
 import datetime
+import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -35,8 +54,17 @@ import tomllib
 KINDS = ("documents", "tests", "comments", "behaviour")
 PATHS_OF_KINDS = ("documents", "tests", "behaviour")
 PATH_FIELDS = (*PATHS_OF_KINDS, "owner_only")
-TEXT_FIELDS = ("repository", "question", "answer", "list")
+TEXT_FIELDS = ("repository", "question", "answer", "answer_id", "list")
 FIELDS = {"approved", "kinds", "ends", *TEXT_FIELDS, *PATH_FIELDS}
+NOT_CAPTURED = "not captured"
+ROOT_OWNERS = ("decisions/0001-first.md", "CLAUDE.md", "AGENTS.md", ".claude/settings.json", ".github/workflows/build.yml")
+OWNERS = (*ROOT_OWNERS, "docs/decisions/0001-first.md", "docs/CLAUDE.md", "docs/AGENTS.md")
+MAIN_CODE_SAMPLES = ("src/main/java/app/Main.java", "core/src/main/java/app/Main.java", "src/app.py", "app/main.py",
+                     "scripts/release.py", "build.gradle")
+NEVER = {"documents": (*MAIN_CODE_SAMPLES, *ROOT_OWNERS), "tests": (*MAIN_CODE_SAMPLES, *ROOT_OWNERS), "behaviour": ROOT_OWNERS}
+CARD_SEPARATORS = re.compile(r"[,;()]")
+ON_THE_CARD = re.compile(r"Allowed in (\S+?)(?: until ([^;()]+?))?: (.*?)\. Only you: (.+?)\.(?=\s|$)", re.DOTALL)
+MAIN_CODE = re.compile(r"(?:^|/)src/main/")
 REGULAR_FILES = ("100644", "100755")
 
 
@@ -50,9 +78,16 @@ class CannotTell(Exception):
 
 # --- The record: what the owner allowed ---
 
+def read_input(stream):
+    answers, empty_line, records = stream.read().partition(b"\n\n")
+    if not empty_line:
+        raise Refused("the captured answers or the plan records are missing")
+    return answers, records
+
+
 def read_plan(records, name, repository, now):
     try:
-        plans = tomllib.load(records).get("plans", {})
+        plans = tomllib.loads(records.decode("utf-8")).get("plans", {})
     except ValueError as error:
         raise Refused(f"the plan records are not TOML: {error}") from error
     plan = plans.get(name) if isinstance(plans, dict) else None
@@ -88,14 +123,90 @@ def problem_in(plan):
         for pattern in plan.get(field, []):
             if pattern != pattern.strip("/"):
                 return f'{field}: write "{pattern.strip("/")}", without a slash at the start or the end'
+            if CARD_SEPARATORS.search(pattern):
+                return f"{field}: a path can't hold a comma, a semicolon or a parenthesis, as in '{pattern}'"
     for kind in PATHS_OF_KINDS:
         if kind in plan["kinds"] and not plan.get(kind):
             return f"the kind {kind} needs its list of paths"
+    return opened_too_far(plan)
+
+
+def opened_too_far(plan):
+    """What a record opens that no record may open, or None."""
+    for sample in OWNERS:
+        if plan["kinds"] and not is_owner_only(sample, plan.get("owner_only", [])):
+            return f"owner_only must cover {sample}"
+    for kind, samples in NEVER.items():
+        for sample in samples:
+            if matches(sample, plan.get(kind, [])):
+                return f"{kind} must not cover {sample}"
     return None
 
 
 def is_texts(value):
     return isinstance(value, list) and all(isinstance(item, str) and item for item in value)
+
+
+# --- The captured answer: what the owner was asked and chose ---
+
+def require_captured_yes(plan, name, answers):
+    """Refuses a plan that is not, word for word, what the owner said yes to on the card of this plan."""
+    captured = captured_answer(answers, plan["answer_id"])
+    for field in ("question", "answer"):
+        if plan[field] != captured[field]:
+            raise Refused(f"the {field} is not the captured one")
+    chosen = [option for option in captured["options"] if option["label"] == captured["answer"]]
+    if len(chosen) != 1:
+        raise Refused("the captured answer is none of the options of its button, so the owner chose no list")
+    if not re.match(r"Yes\b", captured["answer"]):
+        raise Refused(f"the captured answer doesn't approve: it is '{captured['answer']}'")
+    if plan["list"] != chosen[0]["description"]:
+        raise Refused("the list is not the captured one")
+    if captured["notes"]:
+        raise Refused("the owner added words: ask again with them in the card")
+    if f"(plan {name})" not in plan["question"]:
+        raise Refused(f"the card is not for the plan '{name}': its question doesn't name it")
+    if plan["list"].count("Allowed in ") != 1 or allowed_on_card(plan["list"]) != allowed_by(plan):
+        raise Refused(f"the kinds and paths are not those on the card: the record allows {allowed_by(plan)}")
+
+
+def allowed_by(plan):
+    """(repository, end, kinds with their paths, the owner's paths) of a record."""
+    kinds = [(kind, plan[kind] if kind in PATHS_OF_KINDS else []) for kind in plan["kinds"]]
+    return plan["repository"], str(plan.get("ends", "")), kinds, plan.get("owner_only", [])
+
+
+def allowed_on_card(text):
+    """The same as the card shows it, or None when it can't be read."""
+    shown = ON_THE_CARD.search(text)
+    if not shown:
+        return None
+    repository, end, kinds, owners = shown.groups()
+    parts = [re.fullmatch(r"(\w+)(?: \((.+)\))?", part) for part in kinds.split("; ")] if kinds else []
+    if None in parts:
+        return None
+    return repository, end or "", [(part[1], part[2].split(", ") if part[2] else []) for part in parts], owners.split(", ")
+
+
+def captured_answer(answers, answer_id):
+    if answer_id == NOT_CAPTURED:
+        raise Refused("the owner's answer was not captured; ask the owner to confirm the plan on a button")
+    try:
+        saved = [json.loads(line) for line in answers.splitlines()]
+        found = [answer for answer in saved if answer["id"] == answer_id]
+    except (ValueError, TypeError, KeyError) as error:
+        raise Refused(f"the captured answers cannot be read: {type(error).__name__}") from error
+    if not found:
+        raise Refused(f"there is no captured answer '{answer_id}'")
+    if any(id_of(answer) != answer_id for answer in found):
+        raise Refused(f"the captured answer '{answer_id}' was changed after it was saved")
+    return found[0]
+
+
+def id_of(answer):
+    rest = {key: value for key, value in answer.items() if key != "id"}
+    text = json.dumps(rest, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return "ans-" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 # --- The change: what the pull request does ---
@@ -148,7 +259,7 @@ def kind_of(plan, clone, path, status, old_mode, new_mode, old_blob, new_blob):
     if not after.strip():
         return "behaviour", "the file is emptied"
     for kind in ("documents", "tests"):
-        if matches(path, plan.get(kind, [])):
+        if matches(path, plan.get(kind, [])) and not MAIN_CODE.search(path):
             return kind, ""
     if status == "A":
         return "behaviour", "a new file"
@@ -253,8 +364,10 @@ CODE_OF = {"java": java_code, "rs": rust_code, "py": python_code, "sh": shell_co
 
 # --- The decision ---
 
-def decide(records, name, repository, clone, base, head):
+def decide(stream, name, repository, clone, base, head):
+    answers, records = read_input(stream)
     plan = read_plan(records, name, repository, datetime.datetime.now(datetime.timezone.utc))
+    require_captured_yes(plan, name, answers)
     print(f"PLAN {name}, approved {plan['approved']}, allows: {', '.join(plan['kinds']) or 'nothing'}")
     for field in ("question", "answer", "list"):
         print(textwrap.indent(f"{field}: {plan[field].strip()}", "  "))
@@ -282,7 +395,7 @@ def main(arguments):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     if len(arguments) != 5:
-        raise Refused("usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < records.toml")
+        raise Refused("usage: plan_scope.py <plan>@<version> <owner/repo> <clone> <base sha> <head sha> < answers and records")
     decide(sys.stdin.buffer, *arguments)
 
 
