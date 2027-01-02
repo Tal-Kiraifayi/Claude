@@ -12,8 +12,8 @@ ADR 0028 lets the merge gate enforce the record of a plan. ADR 0034 asks for a c
 
 - **The card shows what is enforced.** Its question names the plan, "(plan <plan>@<version>)". The option that approves starts with "Yes", and its text holds the closed list as the gate reads it: the repository, an end if there is one, each kind with its paths, and the paths that stay the owner's. The form is in the header of `plan_scope.py`.
 - **The answer is captured, not copied out.** Whoever runs the orchestrator saves each answered approval card as one line of JSON (question, options, answer, notes, id) in a file beside the plan records. The id is made from the content. How the line is captured is the project's own.
-- **A plan names its answer** in the required field `answer_id`. Its question, answer, list and notes must be the captured words, and its repository, end, kinds and paths those on the card.
-- **Only a chosen "Yes" approves.** Another option or a typed answer backs no plan.
+- **A plan names its answer** in the required field `answer_id`. Its question, answer and list must be the captured words, and its repository, end, kinds and paths, compared one by one, those on the card.
+- **Only a chosen "Yes" approves.** Another option or a typed answer backs no plan, and neither does a yes with words added beside it: the card is asked again with them in it.
 - **Where a kind is allowed, `owner_only` is required** and covers decision records, rule files for agents, `.claude` and `.github`.
 - **No kind's own paths cover** a workflow, a rule file or the decision records at the root; those of documents and tests don't cover main code either. The gate tries sample paths against the record, and never counts a file under `src/main/` as a document or a test.
 - **Any doubt means no:** an answer that is missing, changed, unreadable or marked "not captured" merges nothing.
@@ -37,4 +37,4 @@ ADR 0028 lets the merge gate enforce the record of a plan. ADR 0034 asks for a c
 
 **Measure:** plans in use whose words equal a captured answer, counted at each release review. Target: all.
 
-**Undo:** revert the merge, and take `answer_id` and `notes` out of the records in the same step.
+**Undo:** revert the merge, and take `answer_id` out of the records in the same step.

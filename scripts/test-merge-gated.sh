@@ -181,8 +181,8 @@ small="small-fixes@2026-12-29"
 asked="May small fixes merge by themselves? (plan $small)"
 words="Changes to documents, tests and comments."
 allowed="documents (docs/**/*.md); tests (src/test/**, scripts/test_*); comments"
-# card <kinds and paths as the card shows them> [place and end]: saves the owner's yes to them, which small_record then uses.
-card() { save_answer "$asked" "Yes, every day" "$words Allowed in ${2-owner/repo}: $1. $only_you"; small_answer="$answer_id"; small_list="$saved_list"; }
+# card <kinds and paths as the card shows them> [place and end] [the owner's paths]: saves the owner's yes to them, which small_record then uses.
+card() { save_answer "$asked" "Yes, every day" "$words Allowed in ${2-owner/repo}: $1. ${3-$only_you}"; small_answer="$answer_id"; small_list="$saved_list"; }
 small_record() { # small_record [line to add] [line to drop, as a sed pattern]
   sed "${2:+/$2/d}" <<EOF
 [plans."$small"]
@@ -528,12 +528,21 @@ record_case card_kind_added "$not_shown" 'kinds = ["documents", "tests", "commen
 behaviour = ["src/main/**"]' '^kinds'
 record_case card_path_added "$not_shown" 'documents = ["docs/**/*.md", "README.md"]' '^documents'
 record_case card_owner_path_dropped "$not_shown" 'owner_only = ["docs/decisions", "decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"]' '^owner_only'
-# What the owner typed beside the button is part of the answer.
+# A path that holds the card's own separators could look like several: one text here, two paths on the card.
+card "$allowed" "owner/repo" "Only you: docs/decisions/*, decisions, **/CLAUDE.md, **/AGENTS.md, **/.claude, .github, docs/release-notes, LICENSE."
+record_case card_two_paths_in_one_text "owner_only: a path can't hold" "owner_only = [$owner_paths, \"docs/release-notes, LICENSE\"]" '^owner_only'
+record_case card_paths_as_a_list PASS "owner_only = [$owner_paths, \"docs/release-notes\", \"LICENSE\"]" '^owner_only'
+card "$allowed"
+for sign in ',' ';' '(' ')'; do
+  for field in documents tests owner_only behaviour; do
+    record_case "path_with_${sign}_in_$field" "$field: a path can't hold" "$field = [\"docs/a${sign}b\"]" "^$field"
+  done
+done
+# A yes with words beside it is not the yes that the card shows.
 save_answer "$asked" "Yes, every day" "$text" "Not on Sundays – ever."
-record_case answer_notes_left_out "the notes are not the captured ones" "answer_id = \"$answer_id\"" '^answer_id'
-record_case answer_notes_repeated PASS "answer_id = \"$answer_id\"
+record_case answer_with_added_words "the owner added words: ask again with them in the card" "answer_id = \"$answer_id\"" '^answer_id'
+record_case answer_with_added_words_repeated "unknown field notes" "answer_id = \"$answer_id\"
 notes = \"Not on Sundays – ever.\"" '^answer_id'
-record_case answer_notes_made_up "the notes are not the captured ones" 'notes = "Releases too."'
 # The captured answers themselves: changed after they were saved, damaged, or not there.
 kept="$STUB_ANSWERS"
 answers_case() { STUB_ANSWERS="$work/$1.jsonl" scope_case "$1" "$2" "$word"; }
