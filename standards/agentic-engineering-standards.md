@@ -1,6 +1,6 @@
 # Agentic engineering standards (SOP)
 
-Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.14, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
+Applies to every code session, in every repository, for any agent (Claude, Codex, Copilot). Covers application code, IaC, scripts, pipelines, skills, prompts, agent designs and the processes around them. Version 2.15, 2027-01-01. Owner: the repository owner. Source of truth: this repository; copies elsewhere are pointers. Every decision that changes it gets an ADR in `decisions/`.
 
 This page is loaded into every session, so it holds only what every session needs. **Open another page at its event, not earlier.** What the owner asked is answered first; a check that the answer doesn't need waits until after it, and is then done, not dropped.
 
@@ -25,6 +25,7 @@ Pages are in `standards/` of this repository (`Tal-Kiraifayi/Claude`), wherever 
 | Start, each checkpoint, or the owner mentions a model | `model-upgrade.md`, section 2: compare with the newest model |
 | Before a push, a task's start or end, a card, a stop or cancel, a long run | `session-restart-and-resume.md`, section 3: checkpoint first |
 | A planned handover or restart | the same, section 4 |
+| Start, each checkpoint, before going idle | `../playbooks/session-harness-playbook.md`, section 3, rule 16: look through the owner's other threads |
 | A decision that may be class H | `decision-heuristics.md` |
 | Every worker or planner model decision (tiers 2 and 3); each release or sprint review | `design-standard.md`, section 6: log each decision; at the review, recurring escalations with the same answer become candidate rules |
 | Work is pulled | register row "Pull model" |
