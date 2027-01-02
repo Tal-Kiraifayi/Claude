@@ -38,3 +38,4 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0033](0033-reassess-rules-when-cited.md) | A rule cited as a reason is cited with why it was made; when that reason no longer holds, the session proposes the change to the owner | Accepted |
 | [0034](0034-layered-controls.md) | Every limit on agents has two independent layers, one of them a contract with a closed list; interactive agent sessions keep the owner's one login; amends 0015 | Accepted |
 | [0035](0035-personal-data-in-repositories.md) | Personal data never goes into a public repository; a private one may hold it only if its README says it is made for it | Accepted |
+| [0036](0036-scan-the-owners-other-threads.md) | Each orchestrator looks through the owner's other threads for requests that belong to our work | Accepted |
