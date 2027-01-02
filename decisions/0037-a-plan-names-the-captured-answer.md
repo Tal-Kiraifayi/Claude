@@ -10,10 +10,12 @@ ADR 0028 lets the merge gate enforce the record of a plan. ADR 0034 asks for a c
 
 ## Decision
 
-- **The answer is captured, not copied out.** Whoever runs the orchestrator saves each answered button as one line of JSON (question, options, answer, notes, id) in a file beside the plan records. The id is made from the content. The format is in the header of `plan_scope.py`; how the line is captured is the project's own.
-- **A plan names its answer** in the required field `answer_id`. Its question, answer, list and notes must be the captured words; the list is the text of the option the owner chose.
+- **The card shows what is enforced.** Its question names the plan, "(plan <plan>@<version>)". The option that approves starts with "Yes", and its text holds the closed list as the gate reads it: the repository, an end if there is one, each kind with its paths, and the paths that stay the owner's. The form is in the header of `plan_scope.py`.
+- **The answer is captured, not copied out.** Whoever runs the orchestrator saves each answered approval card as one line of JSON (question, options, answer, notes, id) in a file beside the plan records. The id is made from the content. How the line is captured is the project's own.
+- **A plan names its answer** in the required field `answer_id`. Its question, answer, list and notes must be the captured words, and its repository, end, kinds and paths those on the card.
+- **Only a chosen "Yes" approves.** Another option or a typed answer backs no plan.
 - **Where a kind is allowed, `owner_only` is required** and covers decision records, rule files for agents, `.claude` and `.github`.
-- **Documents and tests never cover** main code, a workflow or a rule file. The gate tries sample paths against the record, and never counts a file under `src/main/` as either.
+- **No kind's own paths cover** a workflow, a rule file or the decision records at the root; those of documents and tests don't cover main code either. The gate tries sample paths against the record, and never counts a file under `src/main/` as a document or a test.
 - **Any doubt means no:** an answer that is missing, changed, unreadable or marked "not captured" merges nothing.
 - **One schema.** The fields join the record of ADR 0028; there is no second format.
 
@@ -26,8 +28,9 @@ ADR 0028 lets the merge gate enforce the record of a plan. ADR 0034 asks for a c
 
 ## Consequences
 
-- A plan in use needs a captured answer before its next merge. A plan from before this rule needs one confirmation by the owner.
-- The list must stand in the text of the option the owner chooses. An answer typed freely authorizes one change, not a standing plan.
+- A plan in use needs a captured answer before its next merge. A plan from before this rule needs a new card.
+- The card is written before it is asked, with the list in the option's text. Few, wide paths keep it short.
+- A changed plan needs a new card, a narrower one too.
 - A project that uses the plugin keeps the answers file beside its plan records (`answers_path` at the top of `merge-gated.sh`).
 
 **Why the rule exists, and when to look at it again** (ADR 0033): a yes counts for what the owner read. Look again when the forge can record the owner's approval itself.

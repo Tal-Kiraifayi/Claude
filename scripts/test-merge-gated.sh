@@ -4,6 +4,7 @@
 # Needs bash, git, Python 3.11 or later, and jq (the stub applies the gate's own jq filters, as gh does).
 #
 # Usage: test-merge-gated.sh [path-to-merge-gated.sh]
+# The sections run side by side, GATE_TEST_JOBS at a time (default 4), each on its own copy of the fixture.
 # Prints one line per case and ends with "ALL PASS" or "FAILED: n"; exits non-zero on any failure.
 set -u
 
@@ -133,15 +134,19 @@ save_answer() { # save_answer <question> <answer> <the chosen option's text> [no
   rest=$(jq -ncS --arg q "$1" --arg a "$2" --arg l "$3" --arg n "${4-}" --arg label "${5-$2}" \
     '{call: "made-up", question: $q, answer: $a, notes: $n, options: [{label: $label, description: $l}, {label: "Not now", description: "Each one asks."}]}' \
     | tr -d '\r')
+  saved_question="$1"; saved_list="$3"
   answer_id="ans-$(printf '%s' "$rest" | sha256sum | cut -c1-16)"
   printf '%s\n' "$rest" | jq -c --arg id "$answer_id" '{id: $id} + .' | tr -d '\r' >> "$STUB_ANSWERS"
 }
-owner_paths='"docs/decisions/*", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_paths='"docs/decisions/*", "decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+
+only_you="Only you: docs/decisions/*, decisions, **/CLAUDE.md, **/AGENTS.md, **/.claude, .github."
 
 no_threads='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":true}]}}}}}'
 one_thread='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":false}]}}}}}'
 
 failures=0
+p='{"name":"build","bucket":"pass"}'
 # run_case <name> <expected text> <checks lines, one per read> [threads json] [approved sha] [mode] [interval]
 #          [timeout] [read timeout] [most seconds the run may take]
 run_case() {
@@ -158,7 +163,72 @@ run_case() {
   else echo "pass  $name"; fi
 }
 
-p='{"name":"build","bucket":"pass"}'
+# --plan: the merge records which plan version authorized it. plan_case <name> <title> <args after the sha...>
+plan_case() {
+  local name="$1" title="$2"; shift 2
+  local dir="$work/$name"; mkdir -p "$dir"
+  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
+  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_BASE="$base_sha" STUB_TITLE="$title" \
+             STUB_RECORDS="$records" MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
+             GATE_READ_TIMEOUT="${PLAN_READ_TIMEOUT:-10}" bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
+}
+check() { # check <name> <condition result 0/1>
+  if [ "$2" -eq 0 ]; then echo "pass  $1"; else echo "FAIL  $1: out='$plan_out' args='$(cat "$plan_dir/merge_args" 2>/dev/null)'"; failures=$((failures + 1)); fi
+}
+last_line() { printf '%s' "${plan_out##*$'\n'}"; }
+# The scope of a plan: the change must be one that the list on the owner's button allows.
+small="small-fixes@2026-12-29"
+asked="May small fixes merge by themselves? (plan $small)"
+words="Changes to documents, tests and comments."
+allowed="documents (docs/**/*.md); tests (src/test/**, scripts/test_*); comments"
+# card <kinds and paths as the card shows them> [place and end]: saves the owner's yes to them, which small_record then uses.
+card() { save_answer "$asked" "Yes, every day" "$words Allowed in ${2-owner/repo}: $1. $only_you"; small_answer="$answer_id"; small_list="$saved_list"; }
+small_record() { # small_record [line to add] [line to drop, as a sed pattern]
+  sed "${2:+/$2/d}" <<EOF
+[plans."$small"]
+repository = "owner/repo"
+approved = 2026-12-29
+question = "$asked"
+answer = "Yes, every day"
+answer_id = "$small_answer"
+list = "$small_list"
+kinds = ["documents", "tests", "comments"]
+documents = ["docs/**/*.md"]
+tests = ["src/test/**", "scripts/test_*"]
+owner_only = [$owner_paths]
+EOF
+  printf '%s\n' "${1-}"
+}
+# change <shell code run in the clone, on the base>: sets changed_sha.
+# The same change twice in a row is made once.
+change() { [ "$1" != "${last_change-}" ] || return 0; last_change="$1"; in_clone checkout -q --detach "$base_sha" && ( cd "$clone" && eval "$1" ) && changed_sha=$(commit_all change); }
+# scope_case <name> <expected text, or PASS> <change> [gate argument...]
+scope_case() {
+  local name="$1" expect="$2"; change "$3" || { echo "FAIL  $name: the fixture could not be made"; failures=$((failures + 1)); return; }
+  shift 3; [ $# -gt 0 ] || set -- --plan "$small"
+  local dir="$work/$name"; mkdir -p "$dir"; plan_dir="$dir"
+  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
+  plan_out=$(PATH="${SCOPE_PATH:-}$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="${SCOPE_BASE:-$base_sha}" \
+             STUB_RECORDS="${SCOPE_RECORDS-$records}" MERGE_GATE_RECORDS=stranger/records:plans.toml MERGE_GATE_CLONE="${SCOPE_CLONE-$clone}" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
+             bash "$gate" owner/repo 7 "$changed_sha" "$@" 2>&1)
+  if [ "$expect" = PASS ]; then
+    [[ "$(last_line)" == "MERGED owner/repo#7"* && "$plan_out" == *"Changes to documents, tests and comments."* ]]
+  else # refused before any check is read, and never merged
+    [[ "$plan_out" == *"$expect"* && "$(last_line)" == "NOT MERGED: "* && ! -f "$dir/merged" && ! -f "$dir/reads" ]]
+  fi
+  check "$name" $?
+}
+word='sed -i s/twice/once/ docs/guide.md'
+judged() { [[ "$plan_out" == *"JUDGE    $1"* ]]; check "$2" $?; } # judged <file> <name>: the last case leaves it to a person
+stricter='echo "    assert 2 == 2" >> scripts/test_release.py'
+
+record_case() { # record_case <name> <expected text, or PASS> [line to add] [line to drop]
+  small_record "${3-}" "${4-}" > "$bad_records"; SCOPE_RECORDS="$bad_records" scope_case "$1" "$2" "$word"
+}
+
+# --- The sections ---
+
+section_checks() {
 # Three and four reads, one second apart: more time than the default, so that a busy machine does not fail them.
 run_case late_check_that_fails "checks not passed: build=pass, neoforge=fail" "[$p]
 [$p,{\"name\":\"neoforge\",\"bucket\":\"pending\"}]
@@ -192,25 +262,14 @@ run_case merges_when_all_hold "MERGED owner/repo#7" "[$p]" "$no_threads" "$head_
 for c in thread_read_error_refused thread_count_garbage_refused head_read_error_refused; do
   [ ! -f "$work/$c/merged" ] || { echo "FAIL  $c: merged"; failures=$((failures + 1)); }
 done
+}
 
-# --plan: the merge records which plan version authorized it. plan_case <name> <title> <args after the sha...>
-plan_case() {
-  local name="$1" title="$2"; shift 2
-  local dir="$work/$name"; mkdir -p "$dir"
-  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
-  plan_out=$(PATH="$work/bin:$PATH" STUB="$dir" STUB_HEAD="$head_sha" STUB_BASE="$base_sha" STUB_TITLE="$title" \
-             STUB_RECORDS="$records" MERGE_GATE_CLONE="$clone" GATE_INTERVAL=1 GATE_TIMEOUT=4 \
-             GATE_READ_TIMEOUT="${PLAN_READ_TIMEOUT:-10}" bash "$gate" owner/repo 7 "$head_sha" "$@" 2>&1); plan_dir="$dir"
-}
-check() { # check <name> <condition result 0/1>
-  if [ "$2" -eq 0 ]; then echo "pass  $1"; else echo "FAIL  $1: out='$plan_out' args='$(cat "$plan_dir/merge_args" 2>/dev/null)'"; failures=$((failures + 1)); fi
-}
-last_line() { printf '%s' "${plan_out##*$'\n'}"; }
+section_plans() {
 plan="release/plan-9#2"; ver="v1.2_rc-3"
 longest="$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))"
-save_answer "Which?" "Yes" "Any fix."
 for name in "$plan@$ver" "$longest"; do
-  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "Which?"\nanswer = "Yes"\nanswer_id = "%s"\nlist = "Any fix."\nkinds = ["behaviour"]\nbehaviour = ["**"]\nowner_only = [%s]\n' "$name" "$answer_id" "$owner_paths"
+  save_answer "Which? (plan $name)" "Yes" "Any fix. Allowed in owner/repo: behaviour (src/**). $only_you"
+  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "%s"\nanswer = "Yes"\nanswer_id = "%s"\nlist = "%s"\nkinds = ["behaviour"]\nbehaviour = ["src/**"]\nowner_only = [%s]\n' "$name" "$saved_question" "$answer_id" "$saved_list" "$owner_paths"
 done > "$records"
 plan_case plan_merge "Add a thing" --plan "$plan@$ver"
 expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha" --body "Add a thing
@@ -265,49 +324,9 @@ plan_case check_twice "Add a thing" --check-only --check-only
 [[ "$plan_out" == "NOT MERGED: --check-only given twice"* && ! -f "$plan_dir/merged" && ! -f "$plan_dir/reads" ]]; check check_only_twice_refused $?
 plan_case plan_max_ok "Add a thing" --plan "$longest" --check-only
 [[ "$(last_line)" == "ALL GATES HOLD"* ]]; check plan_max_lengths_accepted $?
-
-# The scope of a plan: the change must be one that the list on the owner's button allows.
-small="small-fixes@2026-12-29"
-save_answer "May small fixes merge by themselves?" "Yes, every day" "Changes to documents, tests and comments."; small_answer="$answer_id"
-small_record() { # small_record [line to add] [line to drop, as a sed pattern]
-  sed "${2:+/$2/d}" <<EOF
-[plans."$small"]
-repository = "owner/repo"
-approved = 2026-12-29
-question = "May small fixes merge by themselves?"
-answer = "Yes, every day"
-answer_id = "$small_answer"
-list = "Changes to documents, tests and comments."
-kinds = ["documents", "tests", "comments"]
-documents = ["docs/**/*.md"]
-tests = ["src/test/**", "scripts/test_*"]
-owner_only = [$owner_paths]
-EOF
-  printf '%s\n' "${1-}"
 }
-small_record > "$records"
-# change <shell code run in the clone, on the base>: sets changed_sha.
-change() { in_clone checkout -q --detach "$base_sha" && ( cd "$clone" && eval "$1" ) && changed_sha=$(commit_all change); }
-# scope_case <name> <expected text, or PASS> <change> [gate argument...]
-scope_case() {
-  local name="$1" expect="$2"; change "$3" || { echo "FAIL  $name: the fixture could not be made"; failures=$((failures + 1)); return; }
-  shift 3; [ $# -gt 0 ] || set -- --plan "$small"
-  local dir="$work/$name"; mkdir -p "$dir"; plan_dir="$dir"
-  printf '%s\n' "[$p]" > "$dir/checks"; printf '%s' "$no_threads" > "$dir/threads"
-  plan_out=$(PATH="${SCOPE_PATH:-}$work/bin:$PATH" STUB="$dir" STUB_HEAD="$changed_sha" STUB_BASE="${SCOPE_BASE:-$base_sha}" \
-             STUB_RECORDS="${SCOPE_RECORDS-$records}" MERGE_GATE_RECORDS=stranger/records:plans.toml MERGE_GATE_CLONE="${SCOPE_CLONE-$clone}" GATE_INTERVAL=1 GATE_TIMEOUT=20 \
-             bash "$gate" owner/repo 7 "$changed_sha" "$@" 2>&1)
-  if [ "$expect" = PASS ]; then
-    [[ "$(last_line)" == "MERGED owner/repo#7"* && "$plan_out" == *"Changes to documents, tests and comments."* ]]
-  else # refused before any check is read, and never merged
-    [[ "$plan_out" == *"$expect"* && "$(last_line)" == "NOT MERGED: "* && ! -f "$dir/merged" && ! -f "$dir/reads" ]]
-  fi
-  check "$name" $?
-}
-word='sed -i s/twice/once/ docs/guide.md'
-judged() { [[ "$plan_out" == *"JUDGE    $1"* ]]; check "$2" $?; } # judged <file> <name>: the last case leaves it to a person
-stricter='echo "    assert 2 == 2" >> scripts/test_release.py'
 
+section_allows() {
 # What the list allows.
 scope_case scope_documents_only PASS "$word"
 [[ "$plan_out" == *"in scope  docs/guide.md: documents"* ]]; check changed_document_is_in_scope $?
@@ -330,7 +349,9 @@ scope_case scope_like_549_new_class "OUTSIDE  src/main/NewClass.java" "$word; ec
 scope_case scope_like_555_number "OUTSIDE  src/main/Gate.java" "$word; $stricter; sed -i 's/>= 8/>= 7/' src/main/Gate.java"
 scope_case scope_like_559_text "OUTSIDE  src/main/Gate.java" "$word; $stricter; sed -i 's,http://one,https://two,' src/main/Gate.java"
 scope_case scope_like_563_shell "OUTSIDE  scripts/install.sh" "$word; $stricter; sed -i 's/^build()/COPY=\"\"\nbuild()/' scripts/install.sh"
+}
 
+section_looks_like() {
 # Looks like a comment, a test or a document, and is not one.
 scope_case scope_shell_line_ends "OUTSIDE  scripts/install.sh" "sed -i 's/$/\\r/' scripts/install.sh"
 scope_case scope_shell_one_carriage_return "OUTSIDE  scripts/install.sh" "sed -i 's/^echo.*/&\\r/' scripts/install.sh"
@@ -386,7 +407,9 @@ SCOPE_BASE="$changed_sha" scope_case scope_conflict "conflicts with its base" "$
 side=$(in_clone commit-tree -m side -p "$base_sha" "$base_sha^{tree}"); other=$(in_clone commit-tree -m other -p "$base_sha" "$base_sha^{tree}")
 one=$(in_clone commit-tree -m one -p "$side" -p "$other" "$base_sha^{tree}"); two=$(in_clone commit-tree -m two -p "$other" -p "$side" "$base_sha^{tree}")
 SCOPE_BASE="$one" scope_case scope_two_forks "left its base at more than one commit" "git checkout -q --detach $two; $word"
+}
 
+section_late() {
 # The base is read again before the merge: another branch, or the same one further on, was not compared.
 late_case() { # late_case <name> <expected text> <base read later, or nothing> [gate argument...]
   local name="$1" expect="$2" later="$3"; shift 3; change "$word"
@@ -411,12 +434,15 @@ STUB_RECORDS_LATER="$records" scope_case records_moved_on PASS "$word"
 # A plan that ends while the checks run. The clock is the real one, so each case waits about 20 seconds.
 ends_soon() {
   STUB_CHECKS_AFTER=$(( $(date +%s) + 20 )); export STUB_CHECKS_AFTER
+  card "$allowed" "owner/repo until $(date -u -d "@$STUB_CHECKS_AFTER" '+%Y-%m-%d %H:%M:%S+00:00')"
   small_record "ends = $(date -u -d "@$STUB_CHECKS_AFTER" +%Y-%m-%dT%H:%M:%SZ)" > "$work/soon.toml"
 }
 ends_soon; LATE_RECORDS="$work/soon.toml" late_case plan_ends_meanwhile "ended at" ""
 ends_soon; LATE_RECORDS="$work/soon.toml" late_case plan_ends_meanwhile_check_only "ended at" "" --check-only
 unset STUB_CHECKS_AFTER
+}
 
+section_records() {
 # The record. Each broken one is refused, whatever the change is.
 # The gate itself names the one place of the records; neither an option nor the environment points elsewhere.
 scope_case record_place_not_from_environment PASS "$word"
@@ -428,12 +454,10 @@ STUB_RECORDS_NODE='{"data":{"node":{"nameWithOwner":"owner/records","defaultBran
   scope_case record_commit_unreadable "cannot read the plan records" "$word"
 SCOPE_RECORDS="$work/none.toml" scope_case record_file_missing "cannot read the plan records" "$word"
 scope_case record_missing "no record of the plan 'other@1'" "$word" --plan other@1
-bad_records="$work/bad.toml"
-record_case() { # record_case <name> <expected text, or PASS> [line to add] [line to drop]
-  small_record "${3-}" "${4-}" > "$bad_records"; SCOPE_RECORDS="$bad_records" scope_case "$1" "$2" "$word"
-}
 record_case record_other_repository "for owner/other, not owner/repo" 'repository = "owner/other"' '^repository'
+card "$allowed" Owner/Repo
 record_case record_repository_any_letter_case PASS 'repository = "Owner/Repo"' '^repository'
+card "$allowed"
 record_case record_not_toml "the plan records are not TOML" 'kinds = ['
 record_case record_twice "the plan records are not TOML" "[plans.\"$small\"]"
 record_case record_unknown_field "unknown field" 'owner_onyl = ["docs/*"]'
@@ -452,12 +476,19 @@ for field in documents tests owner_only; do
 done
 record_case record_slash_behaviour "behaviour: write \"src\"" 'behaviour = ["src/"]'
 record_case record_only_a_slash "owner_only: " 'owner_only = ["/"]' '^owner_only'
+card ""
 record_case record_no_kind_allows_nothing "OUTSIDE  docs/guide.md" 'kinds = []' '^kinds'
+card "$allowed"
 record_case record_ended "ended" 'ends = 2026-12-30T11:00:00-06:00'
 record_case record_end_without_zone "ends" 'ends = 2999-12-30T11:00:00'
 [[ "$plan_out" == *"ends must be"* ]]; check record_end_without_zone_says_so $?
+card "$allowed" "owner/repo until 2999-12-30 11:00:00-06:00"
 record_case record_not_ended PASS 'ends = 2999-12-30T11:00:00-06:00'
+record_case record_end_left_out "the kinds and paths are not those on the card"
+card "$allowed"
+}
 
+section_answers() {
 # The contract of a record: it names the answer the owner gave, and it repeats that answer's words.
 record_case answer_not_named "answer_id must be" "" '^answer_id'
 record_case answer_not_captured "was not captured" 'answer_id = "not captured"' '^answer_id'
@@ -467,13 +498,38 @@ record_case answer_reworded "the answer is not the captured one" 'answer = "Yes"
 record_case answer_list_reworded "the list is not the captured one" 'list = "Changes to documents, tests, comments and code."' '^list'
 save_answer "May the kennel be painted?" "Yes, in red" "One coat of paint."
 record_case answer_of_another_plan "is not the captured one" "answer_id = \"$answer_id\"" '^answer_id'
-asked="May small fixes merge by themselves?"; words="Changes to documents, tests and comments."
-save_answer "$asked" "Yes, every day" "$words" "" "Yes, every other day"
-record_case answer_typed_instead_of_chosen "none of the options" "answer_id = \"$answer_id\"" '^answer_id'
-save_answer "$asked" "Not now" "$words" "" "Yes, every day"
-record_case answer_was_no "the answer is not the captured one" "answer_id = \"$answer_id\"" '^answer_id'
+# Only the chosen option counts, and only one that starts with "Yes" approves.
+text="$words Allowed in owner/repo: $allowed. $only_you"
+approval_case() { # approval_case <name> <expected> <answer> [label of its option]
+  save_answer "$asked" "$3" "$text" "" "${4-$3}"
+  record_case "$1" "$2" "answer_id = \"$answer_id\"
+answer = \"$3\"" '^answer'
+}
+approval_case answer_typed_instead_of_chosen "none of the options" "Yes, every day" "Yes, every other day"
+approval_case answer_not_now "doesn't approve" "Not yet"
+approval_case answer_sounds_like_yes "doesn't approve" "Yesterday's list"
+approval_case answer_yes_in_the_middle "doesn't approve" "No, not yes"
+approval_case answer_plain_yes PASS "Yes"
+# The card names its plan, and shows the kinds and paths that the gate enforces.
+card_case() { # card_case <name> <expected> <question> <list> [line to add] [line to drop]
+  save_answer "$3" "Yes, every day" "$4"
+  record_case "$1" "$2" "answer_id = \"$answer_id\"
+question = \"$3\"
+list = \"$4\"
+${5-}" "^answer_id\|^question\|^list${6:+\|$6}"
+}
+card_case card_without_its_plan "the card is not for the plan" "May small fixes merge by themselves?" "$text"
+card_case card_of_another_plan "the card is not for the plan" "May the pond be cleaned? (plan pond@2026-12-29)" "$text"
+card_case card_of_another_repository "the kinds and paths are not those on the card" "$asked" "${text/owner\/repo/owner/pond}"
+card_case card_without_the_closed_list "the kinds and paths are not those on the card" "$asked" "$words"
+card_case card_with_two_lists "the kinds and paths are not those on the card" "$asked" "$text Allowed in owner/repo: behaviour (src/main/**). $only_you"
+not_shown="the kinds and paths are not those on the card"
+record_case card_kind_added "$not_shown" 'kinds = ["documents", "tests", "comments", "behaviour"]
+behaviour = ["src/main/**"]' '^kinds'
+record_case card_path_added "$not_shown" 'documents = ["docs/**/*.md", "README.md"]' '^documents'
+record_case card_owner_path_dropped "$not_shown" 'owner_only = ["docs/decisions", "decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"]' '^owner_only'
 # What the owner typed beside the button is part of the answer.
-save_answer "$asked" "Yes, every day" "$words" "Not on Sundays – ever."
+save_answer "$asked" "Yes, every day" "$text" "Not on Sundays – ever."
 record_case answer_notes_left_out "the notes are not the captured ones" "answer_id = \"$answer_id\"" '^answer_id'
 record_case answer_notes_repeated PASS "answer_id = \"$answer_id\"
 notes = \"Not on Sundays – ever.\"" '^answer_id'
@@ -490,25 +546,36 @@ answers_case answers_not_there "cannot read the captured answers"
 { echo; cat "$kept"; } > "$work/answers_after_an_empty_line.jsonl"
 answers_case answers_after_an_empty_line "NOT MERGED"
 { cat "$kept" "$kept"; } > "$work/answers_twice.jsonl"; answers_case answers_twice PASS
+}
+
+section_limits() {
 # What no record may open. Where a kind is allowed, these paths stay the owner's.
 record_case contract_without_owner_only "owner_only must cover" "" '^owner_only'
 owner_case() { record_case "$1" "owner_only must cover $2" "owner_only = [$3]" '^owner_only'; }
-owner_case contract_decisions docs/decisions/ '"**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
-owner_case contract_rules_claude CLAUDE.md '"docs/decisions", "**/AGENTS.md", "**/.claude", ".github"'
-owner_case contract_rules_agents AGENTS.md '"docs/decisions", "**/CLAUDE.md", "**/.claude", ".github"'
-owner_case contract_rules_in_folders docs/CLAUDE.md '"docs/decisions", "CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
-owner_case contract_settings .claude/ '"docs/decisions", "**/CLAUDE.md", "**/AGENTS.md", ".github"'
-owner_case contract_workflows .github/ '"docs/decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude"'
+owner_case contract_root_decisions decisions/0001 '"docs/decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_decisions docs/decisions/ '"decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_rules_claude CLAUDE.md '"docs/decisions", "decisions", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_rules_agents AGENTS.md '"docs/decisions", "decisions", "**/CLAUDE.md", "**/.claude", ".github"'
+owner_case contract_rules_in_folders docs/CLAUDE.md '"docs/decisions", "decisions", "decisions", "CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_settings .claude/ '"docs/decisions", "decisions", "**/CLAUDE.md", "**/AGENTS.md", ".github"'
+owner_case contract_workflows .github/ '"docs/decisions", "decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude"'
 for field in documents tests; do
   for paths in '**' '**/*.java' 'src/**' 'core/**' '**/*.py' 'scripts/*' '.github/**' '**/*.yml' '**/*.md' 'CLAUDE.md' '.claude/**'; do
     record_case "contract_${field}_${paths//[\/*]/_}" "$field must not cover" "$field = [\"$paths\"]" "^$field"
   done
 done
+for paths in '**' '*' '.github/**' '**/*.yml' '**/*.md' '.claude/**' 'decisions/**'; do
+  record_case "contract_behaviour_${paths//[\/*]/_}" "behaviour must not cover" "kinds = [\"behaviour\"]
+behaviour = [\"$paths\"]" '^kinds'
+done
 # A module the samples don't name: its main code is no test, whatever the record calls it.
+card "documents (docs/**/*.md); tests (plugin/**); comments"
 small_record 'tests = ["plugin/**"]' '^tests' > "$bad_records"
 SCOPE_RECORDS="$bad_records" scope_case contract_main_code_of_any_module "OUTSIDE  plugin/src/main/Door.java: behaviour" 'mkdir -p plugin/src/main; echo "class Door {}" > plugin/src/main/Door.java'
 SCOPE_RECORDS="$bad_records" scope_case contract_tests_of_any_module PASS 'mkdir -p plugin/src/test; echo "class DoorTest {}" > plugin/src/test/DoorTest.java'
+}
 
+section_unreadable() {
 # A change that cannot be read.
 SCOPE_CLONE="" scope_case diff_clone_not_named "MERGE_GATE_CLONE" "$word"
 SCOPE_CLONE="$work/nowhere" scope_case diff_no_clone "cannot read the change" "$word"
@@ -524,11 +591,33 @@ SCOPE_CLONE="" scope_case option_clone_refuse "OUTSIDE  scripts/release.py" 'sed
 SCOPE_CLONE="" scope_case option_clone_pass PASS "$word" --plan "$small" --clone "$clone"
 record_case record_behaviour_without_paths "behaviour needs its list" 'kinds = ["behaviour"]' '^kinds'
 # A plan that allows behaviour passes, and the gate names the files that only a person can hold against the list.
+card "documents (docs/**/*.md); behaviour (src/main/**)"
 small_record 'kinds = ["documents", "behaviour"]
 behaviour = ["src/main/**"]' '^kinds' > "$bad_records"
 SCOPE_RECORDS="$bad_records" scope_case behaviour_named PASS 'sed -i "s/>= 8/>= 7/" src/main/Gate.java'
 judged src/main/Gate.java behaviour_is_left_to_a_person
 SCOPE_RECORDS="$bad_records" scope_case behaviour_in_another_place "OUTSIDE  scripts/install.sh" 'sed -i "s/^build()/COPY=1\nbuild()/" scripts/install.sh'
 SCOPE_RECORDS="$bad_records" scope_case behaviour_not_owner_only "OUTSIDE  docs/decisions/0001-wolf.md" 'echo x > docs/decisions/0001-wolf.md'
+}
 
-if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $failures"; exit 1; fi
+# run_section <name>: on its own copy of the fixture, with the yes of the small plan. Its last line says that it got to its end.
+run_section() {
+  section="$1"; mkdir -p "$work/$section"; cp -r "$clone" "$work/$section/clone"; clone="$work/$section/clone"
+  records="$work/$section/records.toml"; bad_records="$work/$section/bad.toml"; STUB_ANSWERS="$work/$section/answers.jsonl"
+  card "$allowed"; small_record > "$records"
+  "section_$section"
+  echo "END $section, $failures failed"
+}
+all=$(sed -n 's/^section_\([a-z_]*\)() {$/\1/p' "$here/${0##*/}")
+[ -n "$all" ] || { echo "no section found" >&2; exit 2; }
+for section in $all; do
+  while [ "$(jobs -rp | wc -l)" -ge "${GATE_TEST_JOBS:-4}" ]; do sleep 0.5; done
+  run_section "$section" > "$work/$section.out" 2>&1 &
+done
+wait
+for section in $all; do
+  cat "$work/$section.out"
+  grep -q "^END $section, 0 failed$" "$work/$section.out" || failures=$((failures + 1))
+done
+echo "$(cat "$work"/*.out | grep -c '^pass') passed"
+if [ "$failures" -eq 0 ]; then echo "ALL PASS"; else echo "FAILED: $(cat "$work"/*.out | grep -c '^FAIL') in $failures section(s)"; exit 1; fi
