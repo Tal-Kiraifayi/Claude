@@ -32,6 +32,7 @@ Disposition: **Adapt** NIST SP 800-53 Rev 5: PT-3 (the purposes for processing p
 - 0007 and 0016 keep their text; their status lines point here.
 - Deleting a file leaves it in git's history. The README's "how it is deleted" has to cover the history too.
 - Risk: a private repository is made public later, and its history with it. The check before each push doesn't see a change made between pushes.
+- Layers ([0034](0034-layered-controls.md)): the state of this limit's layers and its review date are kept in the private approval record.
 
 ## How it is checked
 
