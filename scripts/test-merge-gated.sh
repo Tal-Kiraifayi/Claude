@@ -79,7 +79,8 @@ sed -i 's/top >= 8/top >= 4/' "$clone/src/main/Gate.java"; head_sha=$(commit_all
 # `pr view --json title` gives $STUB_TITLE (or ERROR, or STALL); `pr view --json baseRefName,baseRefOid` gives $STUB_BASE
 # on main, and from the second read on $STUB_BASE_LATER if set. The gate under test names the records' repository by an
 # id; only for that id the stub answers owner/records, and gives $STUB_RECORDS only at the commit of its default branch.
-# From the second read on it gives $STUB_RECORDS_LATER, if set, at a later commit.
+# From the second read on it gives $STUB_RECORDS_LATER, if set, at a later commit. At both commits it gives the captured
+# answers, $STUB_ANSWERS.
 # With $STUB_CHECKS_AFTER (seconds since 1970) the checks are not read before that time.
 STUB_RECORDS_ID=$(sed -n 's/^records_repository="\(.*\)"$/\1/p' "$gate"); export STUB_RECORDS_ID
 mkdir -p "$work/bin"
@@ -114,6 +115,8 @@ case "$1 $2" in
                  jq -r "$(filter "$@")" < "$STUB/threads";;
   "api repos/owner/records/contents/sop/approved-plans.toml?ref=1111111111111111111111111111111111111111") touch "$STUB/records_read"; cat "$STUB_RECORDS";;
   "api repos/owner/records/contents/sop/approved-plans.toml?ref=2222222222222222222222222222222222222222") cat "$STUB_RECORDS_LATER";;
+  "api repos/owner/records/contents/sop/owner-answers.jsonl?ref=1111111111111111111111111111111111111111" | \
+  "api repos/owner/records/contents/sop/owner-answers.jsonl?ref=2222222222222222222222222222222222222222") cat "$STUB_ANSWERS";;
   "api repos/"*) echo "HTTP 404: Not Found" >&2; exit 1;;
   "pr merge") echo merged > "$STUB/merged"; shift 2; printf '%s\n' "$@" > "$STUB/merge_args";;
   *) echo "stub gh: unexpected call: $*" >&2; exit 3;;
@@ -121,6 +124,19 @@ esac
 STUB
 chmod +x "$work/bin/gh"
 [ "$(PATH="$work/bin:$PATH" command -v gh)" = "$work/bin/gh" ] || { echo "the stub gh is not the one that would run" >&2; exit 2; }
+
+# An answer as the capture saves it, one JSON object per line. Its id is made from the rest of it: keys sorted, no spaces,
+# then the first 16 hex digits of the SHA-256. jq and sha256sum make it here, so the rule is checked by other tools.
+STUB_ANSWERS="$work/owner-answers.jsonl"; export STUB_ANSWERS
+save_answer() { # save_answer <question> <answer> <the chosen option's text> [notes] [label of that option]: sets answer_id
+  local rest
+  rest=$(jq -ncS --arg q "$1" --arg a "$2" --arg l "$3" --arg n "${4-}" --arg label "${5-$2}" \
+    '{call: "made-up", question: $q, answer: $a, notes: $n, options: [{label: $label, description: $l}, {label: "Not now", description: "Each one asks."}]}' \
+    | tr -d '\r')
+  answer_id="ans-$(printf '%s' "$rest" | sha256sum | cut -c1-16)"
+  printf '%s\n' "$rest" | jq -c --arg id "$answer_id" '{id: $id} + .' | tr -d '\r' >> "$STUB_ANSWERS"
+}
+owner_paths='"docs/decisions/*", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
 
 no_threads='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":true}]}}}}}'
 one_thread='{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false},"nodes":[{"isResolved":false}]}}}}}'
@@ -192,8 +208,9 @@ check() { # check <name> <condition result 0/1>
 last_line() { printf '%s' "${plan_out##*$'\n'}"; }
 plan="release/plan-9#2"; ver="v1.2_rc-3"
 longest="$(printf 'a%.0s' $(seq 1 80))@$(printf 'v%.0s' $(seq 1 40))"
+save_answer "Which?" "Yes" "Any fix."
 for name in "$plan@$ver" "$longest"; do
-  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "Which?"\nanswer = "Yes"\nlist = "Any fix."\nkinds = ["behaviour"]\nbehaviour = ["**"]\n' "$name"
+  printf '[plans."%s"]\nrepository = "owner/repo"\napproved = 2026-12-29\nquestion = "Which?"\nanswer = "Yes"\nanswer_id = "%s"\nlist = "Any fix."\nkinds = ["behaviour"]\nbehaviour = ["**"]\nowner_only = [%s]\n' "$name" "$answer_id" "$owner_paths"
 done > "$records"
 plan_case plan_merge "Add a thing" --plan "$plan@$ver"
 expected_args=$(printf '%s\n' 7 --repo owner/repo --merge --match-head-commit "$head_sha" --body "Add a thing
@@ -251,6 +268,7 @@ plan_case plan_max_ok "Add a thing" --plan "$longest" --check-only
 
 # The scope of a plan: the change must be one that the list on the owner's button allows.
 small="small-fixes@2026-12-29"
+save_answer "May small fixes merge by themselves?" "Yes, every day" "Changes to documents, tests and comments."; small_answer="$answer_id"
 small_record() { # small_record [line to add] [line to drop, as a sed pattern]
   sed "${2:+/$2/d}" <<EOF
 [plans."$small"]
@@ -258,11 +276,12 @@ repository = "owner/repo"
 approved = 2026-12-29
 question = "May small fixes merge by themselves?"
 answer = "Yes, every day"
+answer_id = "$small_answer"
 list = "Changes to documents, tests and comments."
 kinds = ["documents", "tests", "comments"]
 documents = ["docs/**/*.md"]
 tests = ["src/test/**", "scripts/test_*"]
-owner_only = ["docs/decisions/*", "**/CLAUDE.md"]
+owner_only = [$owner_paths]
 EOF
   printf '%s\n' "${1-}"
 }
@@ -420,7 +439,7 @@ record_case record_twice "the plan records are not TOML" "[plans.\"$small\"]"
 record_case record_unknown_field "unknown field" 'owner_onyl = ["docs/*"]'
 record_case record_unknown_kind "kinds" 'kinds = ["documents", "messages"]' '^kinds'
 record_case record_without_question "question must be" "" '^question'
-record_case record_without_answer "answer must be" "" '^answer'
+record_case record_without_answer "answer must be" "" '^answer ='
 record_case record_without_list "list must be" "" '^list'
 record_case record_empty_list "list must be" 'list = " "' '^list'
 record_case record_without_date "approved" "" '^approved'
@@ -438,6 +457,57 @@ record_case record_ended "ended" 'ends = 2026-12-30T11:00:00-06:00'
 record_case record_end_without_zone "ends" 'ends = 2999-12-30T11:00:00'
 [[ "$plan_out" == *"ends must be"* ]]; check record_end_without_zone_says_so $?
 record_case record_not_ended PASS 'ends = 2999-12-30T11:00:00-06:00'
+
+# The contract of a record: it names the answer the owner gave, and it repeats that answer's words.
+record_case answer_not_named "answer_id must be" "" '^answer_id'
+record_case answer_not_captured "was not captured" 'answer_id = "not captured"' '^answer_id'
+record_case answer_unknown "no captured answer" 'answer_id = "ans-0000000000000000"' '^answer_id'
+record_case answer_question_reworded "the question is not the captured one" 'question = "May fixes merge by themselves?"' '^question'
+record_case answer_reworded "the answer is not the captured one" 'answer = "Yes"' '^answer ='
+record_case answer_list_reworded "the list is not the captured one" 'list = "Changes to documents, tests, comments and code."' '^list'
+save_answer "May the kennel be painted?" "Yes, in red" "One coat of paint."
+record_case answer_of_another_plan "is not the captured one" "answer_id = \"$answer_id\"" '^answer_id'
+asked="May small fixes merge by themselves?"; words="Changes to documents, tests and comments."
+save_answer "$asked" "Yes, every day" "$words" "" "Yes, every other day"
+record_case answer_typed_instead_of_chosen "none of the options" "answer_id = \"$answer_id\"" '^answer_id'
+save_answer "$asked" "Not now" "$words" "" "Yes, every day"
+record_case answer_was_no "the answer is not the captured one" "answer_id = \"$answer_id\"" '^answer_id'
+# What the owner typed beside the button is part of the answer.
+save_answer "$asked" "Yes, every day" "$words" "Not on Sundays – ever."
+record_case answer_notes_left_out "the notes are not the captured ones" "answer_id = \"$answer_id\"" '^answer_id'
+record_case answer_notes_repeated PASS "answer_id = \"$answer_id\"
+notes = \"Not on Sundays – ever.\"" '^answer_id'
+record_case answer_notes_made_up "the notes are not the captured ones" 'notes = "Releases too."'
+# The captured answers themselves: changed after they were saved, damaged, or not there.
+kept="$STUB_ANSWERS"
+answers_case() { STUB_ANSWERS="$work/$1.jsonl" scope_case "$1" "$2" "$word"; }
+sed 's/tests and comments/tests and code/' "$kept" > "$work/answers_edited.jsonl"
+answers_case answers_edited "changed after it was saved"
+{ cat "$kept"; echo '<<<<<<< ours'; } > "$work/answers_damaged.jsonl"
+answers_case answers_damaged "the captured answers cannot be read"
+: > "$work/answers_empty.jsonl"; answers_case answers_empty "no captured answer"
+answers_case answers_not_there "cannot read the captured answers"
+{ echo; cat "$kept"; } > "$work/answers_after_an_empty_line.jsonl"
+answers_case answers_after_an_empty_line "NOT MERGED"
+{ cat "$kept" "$kept"; } > "$work/answers_twice.jsonl"; answers_case answers_twice PASS
+# What no record may open. Where a kind is allowed, these paths stay the owner's.
+record_case contract_without_owner_only "owner_only must cover" "" '^owner_only'
+owner_case() { record_case "$1" "owner_only must cover $2" "owner_only = [$3]" '^owner_only'; }
+owner_case contract_decisions docs/decisions/ '"**/CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_rules_claude CLAUDE.md '"docs/decisions", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_rules_agents AGENTS.md '"docs/decisions", "**/CLAUDE.md", "**/.claude", ".github"'
+owner_case contract_rules_in_folders docs/CLAUDE.md '"docs/decisions", "CLAUDE.md", "**/AGENTS.md", "**/.claude", ".github"'
+owner_case contract_settings .claude/ '"docs/decisions", "**/CLAUDE.md", "**/AGENTS.md", ".github"'
+owner_case contract_workflows .github/ '"docs/decisions", "**/CLAUDE.md", "**/AGENTS.md", "**/.claude"'
+for field in documents tests; do
+  for paths in '**' '**/*.java' 'src/**' 'core/**' '**/*.py' 'scripts/*' '.github/**' '**/*.yml' '**/*.md' 'CLAUDE.md' '.claude/**'; do
+    record_case "contract_${field}_${paths//[\/*]/_}" "$field must not cover" "$field = [\"$paths\"]" "^$field"
+  done
+done
+# A module the samples don't name: its main code is no test, whatever the record calls it.
+small_record 'tests = ["plugin/**"]' '^tests' > "$bad_records"
+SCOPE_RECORDS="$bad_records" scope_case contract_main_code_of_any_module "OUTSIDE  plugin/src/main/Door.java: behaviour" 'mkdir -p plugin/src/main; echo "class Door {}" > plugin/src/main/Door.java'
+SCOPE_RECORDS="$bad_records" scope_case contract_tests_of_any_module PASS 'mkdir -p plugin/src/test; echo "class DoorTest {}" > plugin/src/test/DoorTest.java'
 
 # A change that cannot be read.
 SCOPE_CLONE="" scope_case diff_clone_not_named "MERGE_GATE_CLONE" "$word"

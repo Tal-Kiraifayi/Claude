@@ -8,9 +8,10 @@
 # Usage: merge-gated.sh <owner/repo> <pr-number> <approved-head-sha> [--check-only]
 #          [--plan <plan>@<version> [--clone <folder>]]
 # --plan merges on an approval given in advance. plan_scope.py, beside this script, looks the plan up in the records,
-# prints what the owner was asked, answered and shown, and compares every changed file with the kinds of change the
-# record allows. Files marked JUDGE are allowed but not proved: hold them against the list (run --check-only first).
-# The records are one TOML file in one agreed repository, set below (records_repository, records_path). No option and
+# compares it with the owner's answer as it was captured, prints what the owner was asked, answered and shown, and
+# compares every changed file with the kinds of change the record allows. Files marked JUDGE are allowed but not proved: hold them against the list (run --check-only first).
+# The records are one TOML file, and the captured answers one file beside it, in one agreed repository, set below
+# (records_repository, records_path, answers_path). No option and
 # no variable points elsewhere. They are read from GitHub, at the commit its default branch is at, never from a file on
 # this machine. Tests replace gh itself, as for every other gate, so there is no switch for a local file.
 # The change is read from a local clone that holds both commits (--clone, or MERGE_GATE_CLONE). No record, another
@@ -30,6 +31,7 @@ set -u
 # Another place is a change to this script, by pull request.
 records_repository="R_kgDOWa_kbA"
 records_path="sop/approved-plans.toml"
+answers_path="sop/owner-answers.jsonl"
 
 fail() { echo "NOT MERGED: $*" >&2; exit 1; }
 
@@ -61,7 +63,7 @@ case "$head" in "$approved"*) ;; *) fail "head $head is not the approved $approv
 
 read_base() { gh pr view "$pr" --repo "$repo" --json baseRefName,baseRefOid -q '"\(.baseRefName) \(.baseRefOid)"'; }
 
-# Sets records_text and records_read (file name and commit, for the merge commit), and says the full place here only.
+# Sets records_text, answers_text and records_read (file name and commit, for the merge commit), and says the full place here only.
 read_records() {
   local query found place commit
   query='query($id:ID!){node(id:$id){... on Repository{nameWithOwner defaultBranchRef{target{oid}}}}}'
@@ -72,12 +74,15 @@ read_records() {
   place="${found% *}"; commit="${found#* }"
   records_text=$(gh api "repos/$place/contents/$records_path?ref=$commit" -H "Accept: application/vnd.github.raw") \
     || fail "cannot read the plan records $place:$records_path at $commit"
+  answers_text=$(gh api "repos/$place/contents/$answers_path?ref=$commit" -H "Accept: application/vnd.github.raw") \
+    || fail "cannot read the captured answers $place:$answers_path at $commit"
   echo "RECORDS $place:$records_path at $commit"
   records_read="${records_path##*/}@$commit"
 }
 
 decide_scope() {
-  "$python" -I "$(dirname "$0")/plan_scope.py" "$plan" "$repo" "$clone" "${base#* }" "$head" <<< "$records_text"
+  printf '%s\n\n%s\n' "$answers_text" "$records_text" \
+    | "$python" -I "$(dirname "$0")/plan_scope.py" "$plan" "$repo" "$clone" "${base#* }" "$head"
 }
 
 # The scope of the plan comes before the wait for the checks: a change outside it is refused at once.
@@ -102,7 +107,7 @@ require_plan_still_holds() {
   read_records
   decide_scope > /dev/null || fail "the plan $plan no longer covers this pull request"
 }
-python=""; base=""; records_text=""; records_read=""
+python=""; base=""; records_text=""; answers_text=""; records_read=""
 [ -z "$plan" ] || require_plan_scope
 
 # Wait for every check to finish: up to GATE_TIMEOUT seconds (default 600), reading every GATE_INTERVAL (default 20).

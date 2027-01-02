@@ -30,10 +30,11 @@ Architecture decision records in the MADR style (https://adr.github.io/). One de
 | [0024](0024-pull-work-enforced-by-hooks.md) | Pulling work is enforced by a hook and a timed pull, with limits by lane and merges of documents and tests on the gates; amends 0019 and 0022 | Accepted |
 | [0025](0025-deep-module-and-interface-comment-wording.md) | Sharpen the deep-module and interface-comment exceptions (C3, C4) from the authors' published discussion | Proposed |
 | [0026](0026-short-core-sop.md) | The SOP is a short core; its other sections are read on their trigger | Accepted |
-| [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) | The merge gate enforces the scope of the owner's yes, from a record of each plan; amends 0019 | Accepted |
+| [0028](0028-merge-gate-enforces-the-scope-of-a-plan.md) | The merge gate enforces the scope of the owner's yes, from a record of each plan; amends 0019 | Accepted, amended by 0035 |
 | [0029](0029-pattern-before-wording.md) | Pattern before wording: no text goes to the owner until the situation, cause, industry pattern and the reader's action are named | Accepted |
 | [0030](0030-one-glossary-and-words-with-several-meanings.md) | One glossary for all standards; a word may have several meanings when its immediate context shows which | Accepted |
 | [0031](0031-change-types-from-impact-and-the-way-applied.md) | A change gets its type (standard, normal, emergency) from its impact and from the way it is applied; one table, one page; amends 0019 | Accepted |
 | [0032](0032-reuse-before-a-new-record.md) | A new stored record, level set or identifier list names the closest existing one and says why it can't be read from there | Accepted |
 | [0033](0033-reassess-rules-when-cited.md) | A rule cited as a reason is cited with why it was made; when that reason no longer holds, the session proposes the change to the owner | Accepted |
 | [0034](0034-layered-controls.md) | Every limit on agents has two independent layers, one of them a contract with a closed list; interactive agent sessions keep the owner's one login; amends 0015 | Accepted |
+| [0035](0035-a-plan-names-the-captured-answer.md) | A plan names the owner's captured answer, and the merge gate compares the two; amends 0028 | Accepted |
