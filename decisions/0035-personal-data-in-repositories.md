@@ -31,6 +31,7 @@ Disposition: **Adapt** NIST SP 800-53 Rev 5: PT-3 (the purposes for processing p
 - A private repository whose README doesn't say so holds no personal data. Being private is not enough.
 - 0007 and 0016 keep their text; their status lines point here.
 - Deleting a file leaves it in git's history. The README's "how it is deleted" has to cover the history too.
+- An AI app's own session record on the device keeps what the session read. Our reading: it is no copy in the sense of the rule, because the app makes it, but the data is there. So the README's "how it is deleted" has to cover these records too.
 - Risk: a private repository is made public later, and its history with it. The check before each push doesn't see a change made between pushes.
 - Layers ([0034](0034-layered-controls.md)): the state of this limit's layers and its review date are kept in the private approval record.
 
@@ -40,7 +41,8 @@ Disposition: **Adapt** NIST SP 800-53 Rev 5: PT-3 (the purposes for processing p
 |---|---|---|
 | The repository is still private | Read its visibility on the forge before the push | By hand; not automated yet |
 | The README names whose data, what kind, who may read it and how it is deleted | Read it before the push | By hand; not automated yet |
-| No secrets | The secret scan (secrets standard, section 7) | Automated where the project has set it up |
+| The README names the AI service that is about to read | Look before reading, not only before a push. Not named: stop | By hand; not automated yet |
+| No secrets | The secret scan (secrets standard, section 7), over the commits that are about to leave, before the push. It fails or can't run: no push | A pre-push hook where the project has set it up; otherwise by hand |
 | No personal data or local paths in a public repository | The privacy scan (`ai_role_TPM.md`, section 4) | Automated where the project has set it up |
 | Agents read it only when the owner's task names it, and copy nothing elsewhere | Only when the owner's task, quoted in the brief, names it; the reviewer looks at where results went | By hand; not automated yet |
 
